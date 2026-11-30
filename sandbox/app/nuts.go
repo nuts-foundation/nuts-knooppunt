@@ -64,19 +64,26 @@ func organizationContextCredential(cfg nutsConfig) map[string]any {
 	}
 }
 
-// practitionerContextCredential states who is acting: the Dezi number and role
-// code from the practitioner's Dezi sign-in, which the PDP needs for the Mitz
-// consent check (component/pdp/mitz.go). Like the organization context, it sets
-// no issuer and no credentialSubject.id, for the same reason.
+// employeeCredential states who is acting, as a NutsEmployeeCredential in the
+// shape the Nuts node itself issues for a user session (nuts-node
+// auth/api/iam/user.go): identifier, name and roleName, filled from the
+// practitioner's Dezi sign-in. roleName carries the role code rather than the
+// role's name, because the PDP passes user_role to Mitz as a code
+// (component/pdp/mitz.go). Like the organization context, it sets no issuer and
+// no credentialSubject.id, for the same reason.
 //
 // This is a caller assertion too: the requesting organization vouches for its
 // practitioner, and nothing checks the claim against Dezi: the sandbox does not
 // hand the node the attestation.
-func practitionerContextCredential(session authSession) map[string]any {
+func employeeCredential(session authSession) map[string]any {
 	return map[string]any{
-		"@context":          []string{"https://www.w3.org/2018/credentials/v1"},
-		"type":              []string{"VerifiableCredential", "SandboxPractitionerContextCredential"},
-		"credentialSubject": map[string]any{"identifier": session.DeziNumber, "role": session.RoleCode},
+		"@context": []string{"https://www.w3.org/2018/credentials/v1", "https://nuts.nl/credentials/v1"},
+		"type":     []string{"VerifiableCredential", "NutsEmployeeCredential"},
+		"credentialSubject": map[string]any{
+			"identifier": session.DeziNumber,
+			"name":       session.fullName(),
+			"roleName":   session.RoleCode,
+		},
 	}
 }
 
@@ -107,7 +114,7 @@ func (c *nutsClient) requestToken(ctx context.Context, session authSession, auth
 		"token_type": "Bearer",
 		"credentials": []map[string]any{
 			organizationContextCredential(c.cfg),
-			practitionerContextCredential(session),
+			employeeCredential(session),
 		},
 	})
 	if err != nil {

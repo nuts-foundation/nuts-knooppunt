@@ -682,8 +682,8 @@ should compose these primitives and partials.
   derived `Session` view model.
 - `page.Session` and the `topbar` partial (E2).
 - The service access token (E4): `POST /demo/authorize` asks the Nuts node for a token with two
-  self-asserted credentials, the organization context and the practitioner context from the
-  session, introspects the token it gets back, and requires and renders `user_id`, `user_role`,
+  self-asserted credentials, the organization context and a NutsEmployeeCredential for the
+  session's practitioner, introspects the token it gets back, and requires and renders `user_id`, `user_role`,
   `organization_ura`, `organization_name` and `organization_facility_type`. Compose only; see the
   note under Configuration.
 

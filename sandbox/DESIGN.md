@@ -519,10 +519,10 @@ section 3 fallback triggers occur.
 ### E2 Dezi login and session (GF Authentication)
 
 The split-screen mock Dezi login and a backend session carrying the practitioner claims (name, role, UZI number, URA),
-displayed permanently in the top bar. The access-token request states the practitioner's Dezi number and role code as
-a self-asserted `SandboxPractitionerContextCredential`, next to the organization context; the resulting claims feed the
-PDP input downstream, where the Mitz consent check needs them. Nothing checks that statement against Dezi: the
-requesting organization vouches for its practitioner.
+displayed permanently in the top bar. The access-token request states the practitioner's Dezi number, name and role
+code as a self-asserted `NutsEmployeeCredential`, next to the organization context; the resulting claims feed the PDP
+input downstream, where the Mitz consent check needs them. Nothing checks that statement against Dezi: the requesting
+organization vouches for its practitioner.
 
 The mock VC issuer is not involved. Request-scoped credentials are passed as unsigned self-asserted JSON and rejected if they carry an issuer, and the
 organization identity is a wallet-held `X509Credential` derived from a UZI certificate, which cannot be self-asserted

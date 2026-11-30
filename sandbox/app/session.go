@@ -93,8 +93,7 @@ func (a authSession) view() Session {
 	// title as though Dezi had asserted it. A real EHR may well know a title
 	// from its own personnel records, but it would not be learning it here.
 	// What this view shows is what the attestation carries, and no more.
-	name := strings.TrimSpace(strings.Join([]string{a.Initials, a.SurnamePrefix, a.Surname}, " "))
-	name = strings.Join(strings.Fields(name), " ")
+	name := a.fullName()
 
 	// The role and organization are shown as the attestation spells them,
 	// in Dutch. Translating them meant a hardcoded table of role codes and
@@ -105,6 +104,12 @@ func (a authSession) view() Session {
 		Name:        name,
 		Description: fmt.Sprintf("%s · UZI %s · %s", a.RoleName, a.DeziNumber, a.OrgName),
 	}
+}
+
+// fullName is the practitioner's name as the attestation spells it: initials,
+// surname prefix and surname, without a title.
+func (a authSession) fullName() string {
+	return strings.Join(strings.Fields(strings.Join([]string{a.Initials, a.SurnamePrefix, a.Surname}, " ")), " ")
 }
 
 // lockOwner derives the demo-lock owner from a session. It hashes rather than

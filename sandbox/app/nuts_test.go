@@ -88,19 +88,19 @@ func TestOrganizationContextCredentialMatchesBGZPolicy(t *testing.T) {
 	require.Equal(t, configuredFacilityType, fields["organization_facility_type"])
 }
 
-func TestPractitionerContextCredentialShape(t *testing.T) {
+func TestEmployeeCredentialShape(t *testing.T) {
 	// Values unlike the fixture persona's, so a credential that ignored the
 	// session and stated a default would not pass.
-	cred := practitionerContextCredential(authSession{DeziNumber: "900009999", RoleCode: "30.000"})
+	cred := employeeCredential(authSession{DeziNumber: "900009999", Initials: "J.", SurnamePrefix: "van", Surname: "Dijk", RoleCode: "30.000"})
 
-	require.Equal(t, []string{"https://www.w3.org/2018/credentials/v1"}, cred["@context"])
-	require.Equal(t, []string{"VerifiableCredential", "SandboxPractitionerContextCredential"}, cred["type"])
-	require.Equal(t, map[string]any{"identifier": "900009999", "role": "30.000"}, cred["credentialSubject"])
+	require.Equal(t, []string{"https://www.w3.org/2018/credentials/v1", "https://nuts.nl/credentials/v1"}, cred["@context"])
+	require.Equal(t, []string{"VerifiableCredential", "NutsEmployeeCredential"}, cred["type"])
+	require.Equal(t, map[string]any{"identifier": "900009999", "name": "J. van Dijk", "roleName": "30.000"}, cred["credentialSubject"])
 }
 
 // The same rule as the organization context: the node fills in both fields.
-func TestPractitionerContextCredentialOmitsIssuerAndSubjectID(t *testing.T) {
-	cred := practitionerContextCredential(testSession())
+func TestEmployeeCredentialOmitsIssuerAndSubjectID(t *testing.T) {
+	cred := employeeCredential(testSession())
 
 	require.NotContains(t, cred, "issuer", "the node rejects a caller-supplied issuer")
 	subject, ok := cred["credentialSubject"].(map[string]any)
@@ -109,10 +109,10 @@ func TestPractitionerContextCredentialOmitsIssuerAndSubjectID(t *testing.T) {
 }
 
 // The PDP needs user_id and user_role for the Mitz consent check, and the
-// practitioner context is the only credential on this path that carries them.
-func TestPractitionerContextCredentialMatchesBGZPolicy(t *testing.T) {
-	fields := resolveBGZDescriptor(t, "id_sandbox_practitioner_context",
-		practitionerContextCredential(authSession{DeziNumber: "900009999", RoleCode: "30.000"}))
+// employee credential is the only credential on this path that carries them.
+func TestEmployeeCredentialMatchesBGZPolicy(t *testing.T) {
+	fields := resolveBGZDescriptor(t, "id_employee_credential",
+		employeeCredential(authSession{DeziNumber: "900009999", RoleCode: "30.000"}))
 	require.Equal(t, "900009999", fields["user_id"])
 	require.Equal(t, "30.000", fields["user_role"])
 }
@@ -185,14 +185,14 @@ func fakeNode(t *testing.T) *httptest.Server {
 			require.Equal(t, "bgz", body.Scope)
 			require.Equal(t, "Bearer", body.TokenType, "omitting this yields DPoP")
 			require.Nil(t, body.IdToken, "the sandbox does not hand the node the Dezi attestation")
-			require.Len(t, body.Credentials, 2, "the organization context and the practitioner context")
+			require.Len(t, body.Credentials, 2, "the organization context and the employee credential")
 			var practitioner map[string]any
 			for _, credential := range body.Credentials {
-				if slices.Contains(credential.Type, "SandboxPractitionerContextCredential") {
+				if slices.Contains(credential.Type, "NutsEmployeeCredential") {
 					practitioner = credential.CredentialSubject
 				}
 			}
-			require.Equal(t, map[string]any{"identifier": "900001234", "role": "01.022"}, practitioner,
+			require.Equal(t, map[string]any{"identifier": "900001234", "name": "S. el Amrani", "roleName": "01.022"}, practitioner,
 				"the practitioner must be the one the session signed in as")
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "the-token", "token_type": "Bearer"})
@@ -358,7 +358,7 @@ func TestRequestTokenSendsTheConfiguredValues(t *testing.T) {
 		"the credential must be built from this client's config, not from a default one")
 	practitioner, ok := credentials[1].(map[string]any)
 	require.True(t, ok)
-	require.Equal(t, map[string]any{"identifier": session.DeziNumber, "role": session.RoleCode}, practitioner["credentialSubject"],
+	require.Equal(t, map[string]any{"identifier": session.DeziNumber, "name": session.fullName(), "roleName": session.RoleCode}, practitioner["credentialSubject"],
 		"the practitioner must come from the session the request is made for")
 }
 

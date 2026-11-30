@@ -25,14 +25,14 @@
           }
         },
         {
-          "id": "id_sandbox_practitioner_context",
-          "name": "Sandbox practitioner context",
-          "purpose": "Establishing who is acting: the practitioner the requester signed in through Dezi, stated by the requesting organization itself. Self-asserted, so it is worth what the requester is worth: nothing checks it against Dezi or against the organization the token names. The PDP needs both values for the Mitz consent check (component/pdp/mitz.go).",
+          "id": "id_employee_credential",
+          "name": "Practitioner",
+          "purpose": "Establishing who is acting: the practitioner as the requesting organization states it, in a self-asserted NutsEmployeeCredential. Self-asserted, so it is worth what the requester is worth: nothing checks it against the organization the token names. The PDP needs both values for the Mitz consent check (component/pdp/mitz.go), which takes the role as a code, so roleName carries the role code.",
           "constraints": {
             "fields": [
-              { "path": ["$.type"], "filter": { "type": "string", "const": "SandboxPractitionerContextCredential" } },
+              { "path": ["$.type"], "filter": { "type": "string", "const": "NutsEmployeeCredential" } },
               { "id": "user_id", "path": ["$.credentialSubject.identifier"], "filter": { "type": "string" } },
-              { "id": "user_role", "path": ["$.credentialSubject.role"], "filter": { "type": "string" } }
+              { "id": "user_role", "path": ["$.credentialSubject.roleName"], "filter": { "type": "string" } }
             ]
           }
         },

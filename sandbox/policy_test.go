@@ -77,7 +77,7 @@ func TestBGZPolicyIsValid(t *testing.T) {
 	}
 	require.Equal(t, map[string]bool{
 		"id_uzicert_uracredential":        true,
-		"id_sandbox_practitioner_context": true,
+		"id_employee_credential":          true,
 		"id_sandbox_organization_context": true,
 	}, ids, "all three credentials must be selected by one definition")
 }
@@ -371,11 +371,11 @@ var credentialSigningKey = sync.OnceValue(func() *rsa.PrivateKey {
 func practitionerCredential(t *testing.T, userID, role string) vc.VerifiableCredential {
 	t.Helper()
 	cred, err := vc.ParseVerifiableCredential(fmt.Sprintf(`{
-		"@context": ["https://www.w3.org/2018/credentials/v1"],
-		"type": ["VerifiableCredential", "SandboxPractitionerContextCredential"],
+		"@context": ["https://www.w3.org/2018/credentials/v1", "https://nuts.nl/credentials/v1"],
+		"type": ["VerifiableCredential", "NutsEmployeeCredential"],
 		"issuer": "did:web:example.com:org",
 		"issuanceDate": "2024-01-01T00:00:00Z",
-		"credentialSubject": {"id": "did:web:example.com:org", "identifier": %q, "role": %q}
+		"credentialSubject": {"id": "did:web:example.com:org", "identifier": %q, "name": "T. Tester", "roleName": %q}
 	}`, userID, role))
 	require.NoError(t, err)
 	return *cred

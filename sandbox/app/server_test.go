@@ -745,11 +745,11 @@ func nodeVouchingForTheToken(t *testing.T) *httptest.Server {
 			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
 			var practitioner map[string]string
 			for _, credential := range body.Credentials {
-				if slices.Contains(credential.Type, "SandboxPractitionerContextCredential") {
+				if slices.Contains(credential.Type, "NutsEmployeeCredential") {
 					practitioner = credential.CredentialSubject
 				}
 			}
-			require.Equal(t, map[string]string{"identifier": "900001234", "role": "01.022"}, practitioner,
+			require.Equal(t, map[string]string{"identifier": "900001234", "name": "S. el Amrani", "roleName": "01.022"}, practitioner,
 				"the route must state the session's practitioner")
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"access_token":"the-token"}`))

@@ -87,7 +87,7 @@ func TestExchangeBuildsASessionFromTheAttestation(t *testing.T) {
 	require.False(t, session.ExpiresAt.IsZero())
 }
 
-// The practitioner context states the Dezi number and the role, and the
+// The employee credential states the Dezi number and the role, and the
 // source's Mitz check refuses a request without either, so a sign-in that
 // lacks one is refused here rather than as a denial at the source.
 func TestSessionFromAttestationRequiresTheClaimsItStates(t *testing.T) {

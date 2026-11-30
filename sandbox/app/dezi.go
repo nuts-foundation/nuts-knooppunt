@@ -154,12 +154,12 @@ func (c *deziClient) exchange(ctx context.Context, code, verifier string) (authS
 
 // sessionFromAttestation reads the claims the interface and E4 need. It refuses
 // an attestation without the Dezi number, the organization or the role: the
-// practitioner context states the number and the role, and the source's Mitz
+// employee credential states the number and the role, and the source's Mitz
 // check refuses a request that lacks either (component/pdp/mitz.go). Nothing
 // verifies the signature: the attestation comes from this backend's own
 // back-channel call to the Dezi userinfo endpoint, and the practitioner it names
 // reaches the Nuts node only as the requesting organization's own statement
-// (practitionerContextCredential).
+// (employeeCredential).
 func sessionFromAttestation(attestation string) (authSession, error) {
 	parts := strings.Split(attestation, ".")
 	if len(parts) != 3 {
