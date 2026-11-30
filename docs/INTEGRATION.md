@@ -598,7 +598,16 @@ mitz:
 
 ## Authentication
 
-This chapter describes how to use the Knooppunt to perform data exchanges, leveraging GF Authentication.
+This chapter describes how to use the Knooppunt to authenticate data exchanges.
+
+The generic functions have not specified authentication and authorization yet. Until they do, the Knooppunt uses what
+the Nuts node offers: the requesting organization proves who it is with the credentials in its wallet, and states the
+rest in self-asserted credentials, such as who its end user is and, where the use case asks for it, the patient's
+enrollment. Which credential types those are depends on the authorization server's access policy: the default policy for
+`medicatieoverdracht-gf` expects a `HealthCareProfessionalDelegationCredential` and a `PatientEnrollmentCredential`, the
+GF Sandbox's bgz policy a `NutsEmployeeCredential`. Nothing verifies a self-asserted credential beyond the
+organization's own identity: the organization vouches for it, whatever the credential type is called. This is an interim
+solution: once the generic functions specify authentication and authorization, the Knooppunt implements that instead.
 
 The EHR will need to:
 
@@ -610,9 +619,6 @@ The Knooppunt will:
 
 - Perform access token requests at remote EHRs for outbound data exchanges (Nuts node).
 - Validate the credentials of the requesting party for inbound data exchanges (Nuts node).
-
-The Knooppunt does not authenticate end users: information about the end user is the requesting organization's own
-statement, which that organization vouches for.
 
 For more information on the Knooppunt's authentication endpoints, see
 the [Nuts node API reference](https://nuts-node.readthedocs.io/en/v6.2/pages/integrating/api.html).
