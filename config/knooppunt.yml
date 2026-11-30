@@ -41,8 +41,9 @@ lrza:
   #      keyfile: "/path/to/tenant-signing-key.pem"
 
 # NVI (GF Localization) configuration
-# Enabled by default; when enabled, baseurl must be set.
 nvi:
+  # Disabled by default; when enabled, baseurl must be set.
+  enabled: true
   # Base URL of the NVI service
   baseurl: "http://localhost:7050/fhir/nvi"
 

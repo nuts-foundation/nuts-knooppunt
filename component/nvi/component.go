@@ -25,13 +25,12 @@ import (
 
 func DefaultConfig() Config {
 	return Config{
-		Enabled:  true,
 		Audience: "nvi",
 	}
 }
 
 type Config struct {
-	// Enabled turns on GF Localization (the NVI client). Defaults to true.
+	// Enabled turns on GF Localization (the NVI client). Defaults to false, until it is ready for the pilot.
 	Enabled     bool   `koanf:"enabled"`
 	FHIRBaseURL string `koanf:"baseurl"`
 	Audience    string `koanf:"audience"`

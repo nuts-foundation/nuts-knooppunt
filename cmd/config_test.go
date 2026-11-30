@@ -17,9 +17,9 @@ func TestLoadConfig_Default(t *testing.T) {
 	assert.False(t, config.Nuts.Enabled)
 	assert.Equal(t, "", config.MCSDAdmin.FHIRBaseURL)
 
-	// Only GF Addressing (LRZA) and GF Localization (NVI) are enabled by default
+	// Only GF Addressing (LRZA) is enabled by default
 	assert.True(t, config.LRZA.Enabled)
-	assert.True(t, config.NVI.Enabled)
+	assert.False(t, config.NVI.Enabled)
 	assert.False(t, config.MITZ.Enabled)
 	assert.False(t, config.PDP.Enabled)
 	assert.False(t, config.MCSD.Enabled)

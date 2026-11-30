@@ -44,7 +44,7 @@ The Knooppunt requires a FHIR server for the mCSD Directories, you can use HAPI 
 This chapter describes when/how to deploy specific generic functions of the Knooppunt.
 
 See [CONFIGURATION.md](./CONFIGURATION.md) for detailed configuration options.
-Only GF Addressing (LRZA) and GF Localization (NVI) are enabled by default; see [Components](./CONFIGURATION.md#components) for how to enable the others.
+Only GF Addressing (LRZA) is enabled by default; see [Components](./CONFIGURATION.md#components) for how to enable the others.
 
 ### Addressing
 
@@ -93,7 +93,7 @@ Set [`mcsdadmin.enabled`](./CONFIGURATION.md) to `true` and [`mcsdadmin.fhirbase
 
 To enable the NVI-endpoint of the Knooppunt, you need to provide a base URL for the NVI service, as provided by the ministry of health (VWS).
 
-Set [`nvi.baseurl`](./CONFIGURATION.md) to the base URL of the NVI service. The NVI component is enabled by default; set [`nvi.enabled`](./CONFIGURATION.md) to `false` to disable it.
+Set [`nvi.enabled`](./CONFIGURATION.md) to `true` and [`nvi.baseurl`](./CONFIGURATION.md) to the base URL of the NVI service.
 
 > **_NOTE:_** During preliminary testing, an example NVI is available on this URL:
 >    ```

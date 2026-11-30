@@ -230,8 +230,7 @@ config:
   #   lrzabaseurl: "https://lrza.example.com/fhir"
   #   querybaseurl: "http://fhir:8080/fhir"
 
-  # GF Localization (NVI). Enabled by default. Requires baseurl, so set it or
-  # set enabled: false.
+  # GF Localization (NVI). Disabled by default. Requires baseurl.
   # nvi:
   #   enabled: true
   #   baseurl: "https://nvi.example.com/fhir"

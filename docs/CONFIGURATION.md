@@ -20,7 +20,7 @@ Each component is turned on or off with its `enabled` option:
 | Component                       | Option              | Default | Required when enabled    |
 |---------------------------------|---------------------|---------|--------------------------|
 | LRZA (GF Addressing)            | `lrza.enabled`      | `true`  | `lrza.lrzabaseurl`       |
-| NVI (GF Localization)           | `nvi.enabled`       | `true`  | `nvi.baseurl`            |
+| NVI (GF Localization)           | `nvi.enabled`       | `false` | `nvi.baseurl`            |
 | Mitz (GF Consent)               | `mitz.enabled`      | `false` | `mitz.mitzbase`          |
 | Policy Decision Point (PDP)     | `pdp.enabled`       | `false` | -                        |
 | mCSD update client              | `mcsd.enabled`      | `false` | `mcsd.query.fhirbaseurl` |
@@ -80,7 +80,7 @@ enable NUTS node as embedded service within your Knooppunt, those variables are 
 | `KNPT_LRZA_REGISTRATION_SIGNING_<URA>_KEYFILE` | `lrza.registration.signing.<ura>.keyfile` | (Optional) Per tenant URA: PEM private key of the signing certificate (not used for .p12/.pfx). |
 | `KNPT_LRZA_REGISTRATION_SIGNING_<URA>_KEYPASSWORD` | `lrza.registration.signing.<ura>.keypassword` | (Optional) Per tenant URA: password of a .p12/.pfx signing certificate. |
 | **Localization / NVI**                |                                  |                                                                                                                                                                                                                                                               |
-| `KNPT_NVI_ENABLED`                    | `nvi.enabled`                    | Enable GF Localization (NVI).<br/>Defaults to `true`.                                                                                                                                                                                                         |
+| `KNPT_NVI_ENABLED`                    | `nvi.enabled`                    | Enable GF Localization (NVI).<br/>Defaults to `false`.                                                                                                                                                                                                        |
 | `KNPT_NVI_BASEURL`                    | `nvi.baseurl`                    | Base URL of the NVI service. Required when `nvi.enabled` is `true`.                                                                                                                                                                                           |
 | `KNPT_NVI_AUDIENCE`                   | `nvi.audience`                   | Name of the NVI service, used for creating BSN transport tokens. When using fake pseudonymization, set to `nvi`. Otherwise, set to the URA number of the NVI (for the test environment, this is `90000901`).<br/>Defaults to `nvi`.                           |
 | **Pseudonymization**                  |                                  |                                                                                                                                                                                                                                                               |

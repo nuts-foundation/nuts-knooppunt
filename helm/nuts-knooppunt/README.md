@@ -75,21 +75,19 @@ Components are turned on or off under `config` (rendered into `knooppunt.yml`). 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `config.lrza.enabled` | GF Addressing (LRZA). Requires `config.lrza.lrzabaseurl`. | `true` |
-| `config.nvi.enabled` | GF Localization (NVI). Requires `config.nvi.baseurl`. | `true` |
+| `config.nvi.enabled` | GF Localization (NVI). Requires `config.nvi.baseurl`. | `false` |
 | `config.mitz.enabled` | Mitz connector. Requires `config.mitz.mitzbase`. | `false` |
 | `config.pdp.enabled` | Policy Decision Point. | `false` |
 | `config.mcsd.enabled` | mCSD update client. Requires `config.mcsd.query.fhirbaseurl`. | `false` |
 | `config.mcsdadmin.enabled` | mCSD admin web interface. Requires `config.mcsdadmin.fhirbaseurl`. | `false` |
 
-LRZA and NVI are enabled by default, so the Knooppunt fails to start until you set their base URLs, or disable them:
+LRZA is enabled by default, so the Knooppunt fails to start until you set its base URL, or disable it:
 
 ```yaml
 config:
   lrza:
     lrzabaseurl: "https://lrza.example.com/fhir"
     querybaseurl: "http://fhir:8080/fhir"
-  nvi:
-    baseurl: "https://nvi.example.com/fhir"
 ```
 
 ### Database Storage Configuration

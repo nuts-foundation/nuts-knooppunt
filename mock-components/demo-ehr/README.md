@@ -282,6 +282,7 @@ Enable NVI (Notified Pull Index) with the FHIR base URL:
 
 ```yaml
 nvi:
+  enabled: true
   baseurl: "http://localhost:7050/fhir/nvi"
 ```
 
@@ -327,6 +328,7 @@ Here's a complete example of the required sections in `config/knooppunt.yml`:
 strictmode: false
 
 nvi:
+  enabled: true
   baseurl: "http://localhost:7050/fhir/nvi"
 
 # This example synchronizes through the mCSD update client instead of the LRZA component

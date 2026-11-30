@@ -47,11 +47,12 @@ extraEnv:
   - name: OTEL_BSP_SCHEDULE_DELAY
     value: "250"
 
-# The NVI component is enabled by default and needs baseurl. Matches
+# The NVI component is disabled by default and needs baseurl. Matches
 # docker-compose.yml's KNPT_NVI_BASEURL: http://hapi-fhir:7050/fhir/nvi -
 # same "/fhir/<tenant>" shape, our fhir service instead of hapi-fhir.
 config:
   nvi:
+    enabled: true
     baseurl: "http://fhir:8080/fhir/nvi"
     # The NVI's URA, the recipient the knooppunt pseudonymizes for: what
     # mock-prs registers a key for (docs/CONFIGURATION.md).

@@ -313,6 +313,7 @@ Three sections in `knooppunt.yml` are required:
 ```yaml
 # NVI service endpoint and audience (URA of the NVI service provider)
 nvi:
+  enabled: true
   baseurl: "https://nvi.proeftuin.gf.irealisatie.nl/v1-poc/fhir"
   audience: "90000901"
 
