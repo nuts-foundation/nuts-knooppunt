@@ -114,6 +114,9 @@ type DirectoryUpdateReport struct {
 }
 
 func New(config Config) (*Component, error) {
+	if config.QueryDirectory.FHIRBaseURL == "" {
+		return nil, fmt.Errorf("query.fhirbaseurl must be configured when mCSD component is enabled")
+	}
 	// Create HTTP client with optional OAuth2 authentication
 	var httpClient *http.Client
 	var err error

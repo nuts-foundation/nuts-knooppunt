@@ -51,28 +51,32 @@ func Start(ctx context.Context, config Config) error {
 	if config.MCSD.Enabled {
 		mcsdUpdateClient, err := mcsd.New(config.MCSD)
 		if err != nil {
-			return errors.Wrap(err, "failed to create mCSD Update Client")
+			return errors.Wrap(err, "failed to create mCSD component")
 		}
 		components = append(components, mcsdUpdateClient)
 	} else {
-		slog.InfoContext(ctx, "mCSD update client is disabled")
+		logDisabled(ctx, "mCSD", "mcsd", config.MCSD.QueryDirectory.FHIRBaseURL != "" || len(config.MCSD.AdministrationDirectories) > 0)
 	}
 
 	if config.MCSDAdmin.Enabled {
-		components = append(components, mcsdadmin.New(config.MCSDAdmin))
+		mcsdAdminComponent, err := mcsdadmin.New(config.MCSDAdmin)
+		if err != nil {
+			return errors.Wrap(err, "failed to create mCSD admin component")
+		}
+		components = append(components, mcsdAdminComponent)
 	} else {
-		slog.InfoContext(ctx, "mCSD admin component is disabled")
+		logDisabled(ctx, "mCSD admin", "mcsdadmin", config.MCSDAdmin.FHIRBaseURL != "")
 	}
 
 	var lrzaClient *lrza.Component
 	if config.LRZA.Enabled {
 		lrzaClient, err = lrza.New(config.LRZA)
 		if err != nil {
-			return errors.Wrap(err, "failed to create LRZA sync client")
+			return errors.Wrap(err, "failed to create LRZA component")
 		}
 		components = append(components, lrzaClient)
 	} else {
-		slog.InfoContext(ctx, "LRZA component is disabled")
+		logDisabled(ctx, "LRZA", "lrza", config.LRZA.LRZABaseUrl != "")
 	}
 
 	if config.Nuts.Enabled {
@@ -87,7 +91,7 @@ func Start(ctx context.Context, config Config) error {
 		}
 		components = append(components, nutsNode)
 	} else {
-		slog.InfoContext(ctx, "Nuts node is disabled")
+		logDisabled(ctx, "Nuts node", "nuts", false)
 	}
 
 	// Create AuthN component
@@ -105,7 +109,7 @@ func Start(ctx context.Context, config Config) error {
 		components = append(components, mitzComponent)
 		consentChecker = mitzComponent
 	} else {
-		slog.InfoContext(ctx, "MITZ component is disabled")
+		logDisabled(ctx, "MITZ", "mitz", config.MITZ.MitzBase != "")
 	}
 
 	// Create PDP component
@@ -117,7 +121,7 @@ func Start(ctx context.Context, config Config) error {
 		}
 		components = append(components, pdpComponent)
 	} else {
-		slog.InfoContext(ctx, "PDP component is disabled")
+		logDisabled(ctx, "PDP", "pdp", config.PDP.PIP.URL != "")
 	}
 
 	// Create NVI component
@@ -131,7 +135,7 @@ func Start(ctx context.Context, config Config) error {
 		}
 		components = append(components, nviComponent)
 	} else {
-		slog.InfoContext(ctx, "NVI component is disabled")
+		logDisabled(ctx, "NVI", "nvi", config.NVI.FHIRBaseURL != "")
 	}
 
 	components = append(components, &strictAPIServer{
@@ -180,4 +184,14 @@ func Start(ctx context.Context, config Config) error {
 		fmt.Printf("Error stopping tracing component: %v\n", err)
 	}
 	return nil
+}
+
+// logDisabled logs that a component is disabled. When the component has settings
+// anyway, it warns: the operator probably meant to enable it.
+func logDisabled(ctx context.Context, name string, configKey string, configured bool) {
+	if configured {
+		slog.WarnContext(ctx, fmt.Sprintf("%s component is disabled, but it has settings. Set %s.enabled to true to use it.", name, configKey))
+		return
+	}
+	slog.InfoContext(ctx, name+" component is disabled")
 }

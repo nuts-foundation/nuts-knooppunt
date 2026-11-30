@@ -34,6 +34,23 @@ func mockEndpoints(mux *http.ServeMux, responses map[string]*string) {
 	}
 }
 
+func TestNew(t *testing.T) {
+	t.Run("missing query directory", func(t *testing.T) {
+		component, err := New(DefaultConfig())
+		require.Error(t, err)
+		assert.Nil(t, component)
+		assert.Contains(t, err.Error(), "query.fhirbaseurl must be configured")
+	})
+}
+
+// testConfig returns DefaultConfig with a query directory, which New requires.
+// Tests that need a working query directory replace fhirQueryClient after New.
+func testConfig() Config {
+	config := DefaultConfig()
+	config.QueryDirectory = DirectoryConfig{FHIRBaseURL: "http://example.com/query/fhir"}
+	return config
+}
+
 func TestComponent_update_regression(t *testing.T) {
 	organizationHistoryResponse, err := os.ReadFile("test/regression_lrza_organization_history_response.json")
 	require.NoError(t, err)
@@ -65,7 +82,7 @@ func TestComponent_update_regression(t *testing.T) {
 	server := httptest.NewServer(mux)
 
 	localClient := &test.StubFHIRClient{}
-	config := DefaultConfig()
+	config := testConfig()
 	config.AdministrationDirectories = map[string]DirectoryConfig{
 		"lrza": {
 			FHIRBaseURL: server.URL,
@@ -167,7 +184,7 @@ func TestComponent_update(t *testing.T) {
 	org1DirOrganizationHistoryPage1Response = strings.ReplaceAll(org1DirOrganizationHistoryPage1Response, "{{ORG1_DIR_BASEURL}}", orgDir1BaseURL)
 
 	localClient := &test.StubFHIRClient{}
-	config := DefaultConfig()
+	config := testConfig()
 	config.AdministrationDirectories = map[string]DirectoryConfig{
 		"rootDir": {
 			FHIRBaseURL: rootDirServer.URL,
@@ -307,7 +324,7 @@ func TestComponent_incrementalUpdates(t *testing.T) {
 	rootDirServer := httptest.NewServer(rootDirMux)
 
 	localClient := &test.StubFHIRClient{}
-	config := DefaultConfig()
+	config := testConfig()
 	config.AdministrationDirectories = map[string]DirectoryConfig{
 		"rootDir": {
 			FHIRBaseURL: rootDirServer.URL,
@@ -506,7 +523,7 @@ func TestComponent_multipleDirsSameFHIRBaseURL(t *testing.T) {
 
 	// Setup component
 	localClient := &test.StubFHIRClient{}
-	config := DefaultConfig()
+	config := testConfig()
 	config.AdministrationDirectories = map[string]DirectoryConfig{
 		"root": {FHIRBaseURL: rootDirServer.URL},
 	}
@@ -582,7 +599,7 @@ func TestComponent_updateFromDirectory(t *testing.T) {
 		server := startMockServer(t, map[string]string{
 			"/fhir/Organization/_history": "test/bugs/233-no-bundle-request/organization_response.json",
 		})
-		component, err := New(DefaultConfig())
+		component, err := New(testConfig())
 		require.NoError(t, err)
 		report, err := component.updateFromDirectory(ctx, server.URL+"/fhir", []string{"Organization"}, false, "")
 		require.NoError(t, err)
@@ -605,7 +622,7 @@ func TestComponent_updateFromDirectory(t *testing.T) {
 		defer server.Close()
 
 		capturingClient := &test.StubFHIRClient{}
-		config := DefaultConfig()
+		config := testConfig()
 		config.QueryDirectory = DirectoryConfig{
 			FHIRBaseURL: "http://example.com/local/fhir",
 		}
@@ -756,7 +773,7 @@ func TestComponent_updateFromDirectory(t *testing.T) {
 			w.Write([]byte(`{"resourceType": "Bundle", "type": "history", "entry": []}`))
 		})
 
-		config := DefaultConfig()
+		config := testConfig()
 		config.QueryDirectory = DirectoryConfig{
 			FHIRBaseURL: "http://example.com/local/fhir",
 		}
@@ -989,7 +1006,7 @@ func TestComponent_updateFromDirectory(t *testing.T) {
 			w.Write([]byte(emptyBundle))
 		})
 
-		config := DefaultConfig()
+		config := testConfig()
 		config.QueryDirectory = DirectoryConfig{FHIRBaseURL: "http://example.com/local/fhir"}
 		config.AdministrationDirectories = map[string]DirectoryConfig{
 			"test-dir": {FHIRBaseURL: server.URL + "/fhir"},
@@ -1091,7 +1108,7 @@ func TestComponent_updateFromDirectory(t *testing.T) {
 			w.Write([]byte(emptyBundle))
 		})
 
-		config := DefaultConfig()
+		config := testConfig()
 		config.QueryDirectory = DirectoryConfig{
 			FHIRBaseURL: "http://example.com/local/fhir",
 		}
@@ -1256,7 +1273,7 @@ func TestComponent_updateFromDirectory(t *testing.T) {
 
 		// Create component with custom DirectoryResourceTypes that includes Practitioner
 		customResourceTypes := []string{"Organization", "Endpoint", "Practitioner"}
-		config := DefaultConfig()
+		config := testConfig()
 		config.QueryDirectory = DirectoryConfig{
 			FHIRBaseURL: "http://example.com/local/fhir",
 		}
@@ -1352,7 +1369,7 @@ func startMockServer(t *testing.T, filesToServe map[string]string) *httptest.Ser
 
 func TestComponent_registerAdministrationDirectory(t *testing.T) {
 	t.Run("excludes administration directory by exact URL match", func(t *testing.T) {
-		config := DefaultConfig()
+		config := testConfig()
 		config.ExcludeAdminDirectories = []string{"http://example.com/fhir"}
 		component, err := New(config)
 		require.NoError(t, err)
@@ -1364,7 +1381,7 @@ func TestComponent_registerAdministrationDirectory(t *testing.T) {
 	})
 
 	t.Run("excludes administration directory with trailing slash trimmed", func(t *testing.T) {
-		config := DefaultConfig()
+		config := testConfig()
 		config.ExcludeAdminDirectories = []string{
 			"http://example.com/fhir",
 		}
@@ -1379,7 +1396,7 @@ func TestComponent_registerAdministrationDirectory(t *testing.T) {
 	})
 
 	t.Run("matches exclusion list entries with trailing slashes", func(t *testing.T) {
-		config := DefaultConfig()
+		config := testConfig()
 		config.ExcludeAdminDirectories = []string{
 			"http://example.com/fhir/", // Exclusion list has trailing slash
 		}
@@ -1394,7 +1411,7 @@ func TestComponent_registerAdministrationDirectory(t *testing.T) {
 	})
 
 	t.Run("matches with both having trailing slashes", func(t *testing.T) {
-		config := DefaultConfig()
+		config := testConfig()
 		config.ExcludeAdminDirectories = []string{
 			"http://example.com/fhir/", // Both have trailing slash
 		}
@@ -1408,7 +1425,7 @@ func TestComponent_registerAdministrationDirectory(t *testing.T) {
 	})
 
 	t.Run("allows administration directory not in exclusion list", func(t *testing.T) {
-		config := DefaultConfig()
+		config := testConfig()
 		config.ExcludeAdminDirectories = []string{
 			"http://excluded.com/fhir",
 		}
@@ -1424,7 +1441,7 @@ func TestComponent_registerAdministrationDirectory(t *testing.T) {
 
 	t.Run("excludes own query directory from being registered as admin directory", func(t *testing.T) {
 		ownFHIRBaseURL := "http://localhost:8080/fhir"
-		config := DefaultConfig()
+		config := testConfig()
 		config.QueryDirectory = DirectoryConfig{
 			FHIRBaseURL: ownFHIRBaseURL,
 		}
@@ -1442,7 +1459,7 @@ func TestComponent_registerAdministrationDirectory(t *testing.T) {
 	})
 
 	t.Run("excludes multiple directories", func(t *testing.T) {
-		config := DefaultConfig()
+		config := testConfig()
 		config.ExcludeAdminDirectories = []string{
 			"http://excluded1.com/fhir",
 			"http://excluded2.com/fhir",
@@ -1467,7 +1484,7 @@ func TestComponent_registerAdministrationDirectory(t *testing.T) {
 	})
 
 	t.Run("empty exclusion list allows all directories", func(t *testing.T) {
-		config := DefaultConfig()
+		config := testConfig()
 		config.ExcludeAdminDirectories = []string{}
 		component, err := New(config)
 		require.NoError(t, err)
@@ -1479,7 +1496,7 @@ func TestComponent_registerAdministrationDirectory(t *testing.T) {
 	})
 
 	t.Run("invalid URL returns error even if in exclusion list", func(t *testing.T) {
-		config := DefaultConfig()
+		config := testConfig()
 		config.ExcludeAdminDirectories = []string{
 			"not-a-valid-url",
 		}
@@ -2424,7 +2441,7 @@ func TestComponent_authFlow(t *testing.T) {
 	defer adminDirServer.Close()
 
 	// Create component with OAuth2 auth configuration
-	config := DefaultConfig()
+	config := testConfig()
 	config.QueryDirectory = DirectoryConfig{
 		FHIRBaseURL: queryDirServer.URL,
 	}

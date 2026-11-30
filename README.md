@@ -13,8 +13,8 @@ See [mock-components/demo-ehr/README.md](mock-components/demo-ehr/README.md) for
 ## Endpoints
 
 - Health check endpoint: [http://localhost:8081/status](http://localhost:8081/status)
-- mCSD Admin Application: [http://localhost:8080/mcsdadmin](http://localhost:8080/mcsdadmin)
-- mCSD Update Client force update: [POST http://localhost:8081/mcsd/update](http://localhost:8081/mcsd/update)
+- mCSD Admin Application (requires `mcsdadmin.enabled`): [http://localhost:8080/mcsdadmin](http://localhost:8080/mcsdadmin)
+- mCSD Update Client force update (requires `mcsd.enabled`): [POST http://localhost:8081/mcsd/update](http://localhost:8081/mcsd/update)
 - NVI FHIR gateway endpoints:
   - Registration endpoint: [POST http://localhost:8081/nvi](http://localhost:8081/nvi) (transaction Bundle) or [POST http://localhost:8081/nvi/List](http://localhost:8081/nvi/List) (single `List`)
   - Search endpoint: [GET http://localhost:8081/nvi/List](http://localhost:8081/nvi/List)

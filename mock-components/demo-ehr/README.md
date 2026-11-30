@@ -291,6 +291,8 @@ Configure mCSD directories for organization discovery and routing:
 
 ```yaml
 mcsd:
+  # The mCSD update client is disabled by default
+  enabled: true
   # Root directories to synchronize from
   admin:
     "lrza":
@@ -312,6 +314,7 @@ Configure the admin interface FHIR endpoint:
 
 ```yaml
 mcsdadmin:
+  enabled: true
   # Base URL for FHIR server used by admin interface
   fhirbaseurl: "http://localhost:7050/fhir/knpt-mcsd-admin"
 ```
@@ -326,7 +329,12 @@ strictmode: false
 nvi:
   baseurl: "http://localhost:7050/fhir/nvi"
 
+# This example synchronizes through the mCSD update client instead of the LRZA component
+lrza:
+  enabled: false
+
 mcsd:
+  enabled: true
   admin:
     "lrza":
       fhirbaseurl: "https://knooppunt-test.nuts-services.nl/lrza/mcsd"
@@ -338,6 +346,7 @@ mcsd:
     - "http://localhost:7050/fhir/knpt-mcsd-admin"
 
 mcsdadmin:
+  enabled: true
   fhirbaseurl: "http://localhost:7050/fhir/knpt-mcsd-admin"
 ```
 

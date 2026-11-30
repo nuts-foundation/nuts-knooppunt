@@ -46,11 +46,13 @@ type Component struct {
 
 var client fhirclient.Client
 
-func New(config Config) *Component {
+func New(config Config) (*Component, error) {
+	if config.FHIRBaseURL == "" {
+		return nil, fmt.Errorf("fhirbaseurl must be configured when mCSD admin component is enabled")
+	}
 	baseURL, err := url.Parse(config.FHIRBaseURL)
 	if err != nil {
-		slog.Error("Failed to start MCSD admin component, invalid FHIRBaseURL", logging.Error(err))
-		return nil
+		return nil, fmt.Errorf("invalid mCSD admin FHIR base URL (url=%s): %w", config.FHIRBaseURL, err)
 	}
 
 	// Create HTTP client with optional OAuth2 authentication
@@ -59,8 +61,7 @@ func New(config Config) *Component {
 		slog.Info("MCSD admin: OAuth2 authentication configured", slog.String("token_endpoint", config.Auth.TokenEndpoint))
 		httpClient, err = httpauth.NewOAuth2HTTPClient(config.Auth, tracing.WrapTransport(nil))
 		if err != nil {
-			slog.Error("Failed to create OAuth2 HTTP client for MCSD admin", logging.Error(err))
-			return nil
+			return nil, fmt.Errorf("failed to create OAuth2 HTTP client for mCSD admin: %w", err)
 		}
 	} else {
 		httpClient = tracing.NewHTTPClient()
@@ -71,7 +72,7 @@ func New(config Config) *Component {
 	return &Component{
 		config:     config,
 		fhirClient: client,
-	}
+	}, nil
 }
 
 func (c Component) Start() error {

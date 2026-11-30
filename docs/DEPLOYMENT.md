@@ -44,6 +44,7 @@ The Knooppunt requires a FHIR server for the mCSD Directories, you can use HAPI 
 This chapter describes when/how to deploy specific generic functions of the Knooppunt.
 
 See [CONFIGURATION.md](./CONFIGURATION.md) for detailed configuration options.
+Only GF Addressing (LRZA) and GF Localization (NVI) are enabled by default; see [Components](./CONFIGURATION.md#components) for how to enable the others.
 
 ### Addressing
 
@@ -78,7 +79,7 @@ same server.
 The Knooppunt contains a web-application to manually manage the mCSD Administration Directory entries (e.g. create organizations and endpoints).
 This web-application uses the mCSD Administration Directory FHIR API to create/update/delete these resources.
 
-Set [`mcsdadmin.fhirbaseurl`](./CONFIGURATION.md) to the FHIR base URL of the mCSD Administration Directory to use the embedded mCSD Admin (web-)Application.
+Set [`mcsdadmin.enabled`](./CONFIGURATION.md) to `true` and [`mcsdadmin.fhirbaseurl`](./CONFIGURATION.md) to the FHIR base URL of the mCSD Administration Directory to use the embedded mCSD Admin (web-)Application.
 
 > **_NOTE:_**
 > Alternatively, the vendor can choose to manage the mCSD Administration Directory outside the Knooppunt,
@@ -92,7 +93,7 @@ Set [`mcsdadmin.fhirbaseurl`](./CONFIGURATION.md) to the FHIR base URL of the mC
 
 To enable the NVI-endpoint of the Knooppunt, you need to provide a base URL for the NVI service, as provided by the ministry of health (VWS).
 
-Set [`nvi.baseurl`](./CONFIGURATION.md) to the base URL of the NVI service.
+Set [`nvi.baseurl`](./CONFIGURATION.md) to the base URL of the NVI service. The NVI component is enabled by default; set [`nvi.enabled`](./CONFIGURATION.md) to `false` to disable it.
 
 > **_NOTE:_** During preliminary testing, an example NVI is available on this URL:
 >    ```

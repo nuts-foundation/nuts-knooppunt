@@ -29,6 +29,8 @@ Configure the MITZ component in `knooppunt.yml`:
 
 ```yaml
 mitz:
+  # The MITZ component is disabled by default
+  enabled: true
   # MITZ base URL (paths are hardcoded in code)
   mitzbase: "https://tst-api.mijn-mitz.nl"
 

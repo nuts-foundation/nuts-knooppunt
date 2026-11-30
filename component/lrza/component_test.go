@@ -260,6 +260,15 @@ func TestNewTransport(t *testing.T) {
 	})
 }
 
+func TestNew(t *testing.T) {
+	t.Run("missing lrzabaseurl", func(t *testing.T) {
+		c, err := New(Config{QueryBaseUrl: "http://query.example/fhir"})
+		require.Error(t, err)
+		assert.Nil(t, c)
+		assert.Contains(t, err.Error(), "lrzabaseurl must be configured")
+	})
+}
+
 func TestNew_ClientsAreBounded(t *testing.T) {
 	source, err := newSourceHTTPClient(Config{LRZABaseUrl: "http://lrza.example/fhir"})
 	require.NoError(t, err)
