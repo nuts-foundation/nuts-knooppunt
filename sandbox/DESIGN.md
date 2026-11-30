@@ -522,7 +522,8 @@ The split-screen mock Dezi login and a backend session carrying the practitioner
 displayed permanently in the top bar. The access-token request states the practitioner's Dezi number, name and role
 code as a self-asserted `NutsEmployeeCredential`, next to the organization context; the resulting claims feed the PDP
 input downstream, where the Mitz consent check needs them. Nothing checks that statement against Dezi: the requesting
-organization vouches for its practitioner.
+organization vouches for its practitioner, whatever the credential type is called. This is an interim solution: once the
+generic functions specify authentication and authorization, the sandbox follows them.
 
 The mock VC issuer is not involved. Request-scoped credentials are passed as unsigned self-asserted JSON and rejected if they carry an issuer, and the
 organization identity is a wallet-held `X509Credential` derived from a UZI certificate, which cannot be self-asserted
