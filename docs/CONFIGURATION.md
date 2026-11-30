@@ -17,15 +17,15 @@ Configuration is loaded in the following order (later sources override earlier o
 
 Each component is turned on or off with its `enabled` option:
 
-| Component                       | Option              | Default | Required when enabled    |
-|---------------------------------|---------------------|---------|--------------------------|
-| LRZA (GF Addressing)            | `lrza.enabled`      | `true`  | `lrza.lrzabaseurl`       |
-| NVI (GF Localization)           | `nvi.enabled`       | `false` | `nvi.baseurl`            |
-| Mitz (GF Consent)               | `mitz.enabled`      | `false` | `mitz.mitzbase`          |
-| Policy Decision Point (PDP)     | `pdp.enabled`       | `false` | -                        |
-| mCSD update client              | `mcsd.enabled`      | `false` | `mcsd.query.fhirbaseurl` |
-| mCSD admin web interface        | `mcsdadmin.enabled` | `false` | `mcsdadmin.fhirbaseurl`  |
-| Embedded Nuts node              | `nuts.enabled`      | `false` | -                        |
+| Component                       | Option              | Default |
+|---------------------------------|---------------------|---------|
+| LRZA (GF Addressing)            | `lrza.enabled`      | `true`  |
+| NVI (GF Localization)           | `nvi.enabled`       | `false` |
+| Mitz (GF Consent)               | `mitz.enabled`      | `false` |
+| Policy Decision Point (PDP)     | `pdp.enabled`       | `false` |
+| mCSD update client              | `mcsd.enabled`      | `false` |
+| mCSD admin web interface        | `mcsdadmin.enabled` | `false` |
+| Embedded Nuts node              | `nuts.enabled`      | `false` |
 
 - An enabled component without its required option fails startup.
 - A disabled component that has other options set logs a warning at startup, since it was probably meant to be enabled.
