@@ -602,22 +602,20 @@ This chapter describes how to use the Knooppunt to perform data exchanges, lever
 
 The EHR will need to:
 
-- Integrate with Dezi to have its end-users log in
-- Store the decrypted ID token from Dezi for use in data exchanges
 - Use the Knooppunt to request access tokens for data exchanges
+- Pass what the use case asks for, such as the end user and the patient's enrollment, as self-asserted credentials in
+  that request
 
 The Knooppunt will:
 
-- Perform access token request at remote EHRs for outbound data exchanges (Nuts node).
-    - If user is involved: take the attestation ("verklaring") the Dezi OIDC UserInfo object, to include in the access
-      token request
-- Validate the organization credentials and end-user credential (Dezi) for inbound data exchanges (Nuts node).
-    - Note: make sure the Nuts node trusts the right Dezi JKU using the `vcr.dezi.allowedjku` property. See
-      the [Nuts configuration guide](https://nuts-node.readthedocs.io/en/project-gf/pages/deployment/configuration.html#server-options)
-      for more information.
+- Perform access token requests at remote EHRs for outbound data exchanges (Nuts node).
+- Validate the credentials of the requesting party for inbound data exchanges (Nuts node).
+
+The Knooppunt does not authenticate end users: information about the end user is the requesting organization's own
+statement, which that organization vouches for.
 
 For more information on the Knooppunt's authentication endpoints, see
-the [Nuts node API reference](https://nuts-node.readthedocs.io/en/project-gf/pages/integrating/api.html).
+the [Nuts node API reference](https://nuts-node.readthedocs.io/en/v6.2/pages/integrating/api.html).
 
 ### Getting an access token
 
@@ -629,13 +627,32 @@ Content-Type: application/json
 
 {
   "authorization_server": "https://example.com/oauth2",
-  "scope": "some-scope",
-  "id_token": "eyJhbGci..."
+  "scope": "medicatieoverdracht-gf",
+  "credentials": [
+    {
+      "@context": ["https://www.w3.org/2018/credentials/v1"],
+      "type": ["VerifiableCredential", "HealthCareProfessionalDelegationCredential"],
+      "credentialSubject": {
+        "registeredBy": "http://fhir.nl/fhir/NamingSystem/uzi-nr-pers|000012345",
+        "roleCode": "http://fhir.nl/fhir/NamingSystem/role-code-pers|01.015",
+        "facilityType": "Z3"
+      }
+    },
+    {
+      "@context": ["https://www.w3.org/2018/credentials/v1"],
+      "type": ["VerifiableCredential", "PatientEnrollmentCredential"],
+      "credentialSubject": {
+        "patientId": "http://fhir.nl/fhir/NamingSystem/bsn|{bsn}",
+        "registeredBy": "urn:oid:2.16.528.1.1007.3.1.12345"
+      }
+    }
+  ]
 }
 ```
 
-To provide an end-user identity, include the `id_token` field with the decrypted ID token from Dezi.
-If no end-user identity is required, you may omit the `id_token` field.
+The `credentials` are self-asserted: leave out `issuer` and `credentialSubject.id`, the Nuts node fills both in with the
+requester's DID. Which credentials an authorization server expects depends on its access policy; the example matches
+the default policy for `medicatieoverdracht-gf` (`config/policy/accesspolicy.json`).
 
 Note that to successfully negotiate an access token, the local Nuts node must have been loaded with the right
 credentials.
@@ -652,7 +669,7 @@ Content-Type: application/x-www-form-urlencoded
 token=eyJhbGciOi...
 ```
 
-The response contains claims about the requesting party and if provided, claims about the end-user (Dezi).
+The response contains claims about the requesting party and, if the request carried them, about the end user.
 
 Example:
 
@@ -671,9 +688,6 @@ Example:
   "organization_name": "Hospital East",
   "organization_city": "Amsterdam",
   "user_id": "87654321",
-  "user_initials": "J.",
-  "user_surname_prefix": "van der",
-  "user_surname": "Broek",
   "user_role": "01.041"
 }
 ```

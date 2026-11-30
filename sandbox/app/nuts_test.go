@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/nuts-foundation/go-did/vc"
-	"github.com/nuts-foundation/nuts-node/vcr/pe"
+	"github.com/nuts-foundation/nuts-node/v6/vcr/pe"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nuts-foundation/nuts-knooppunt/test/testdata/vectors/plataan"

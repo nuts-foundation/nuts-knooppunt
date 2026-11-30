@@ -15,9 +15,9 @@ import (
 	"github.com/nuts-foundation/nuts-knooppunt/component"
 	"github.com/nuts-foundation/nuts-knooppunt/lib/logging"
 	"github.com/nuts-foundation/nuts-knooppunt/lib/netutil"
-	"github.com/nuts-foundation/nuts-node/cmd"
-	"github.com/nuts-foundation/nuts-node/core"
-	httpEngine "github.com/nuts-foundation/nuts-node/http"
+	"github.com/nuts-foundation/nuts-node/v6/cmd"
+	"github.com/nuts-foundation/nuts-node/v6/core"
+	httpEngine "github.com/nuts-foundation/nuts-node/v6/http"
 	"github.com/spf13/pflag"
 )
 
