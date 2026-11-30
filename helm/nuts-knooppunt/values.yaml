@@ -251,6 +251,15 @@ config:
     #   - "PractitionerRole"
     #   - "Practitioner"
 
+  # GF Addressing (LRZA) and GF Localization (NVI) are enabled by default and
+  # require their base URLs: the knooppunt fails to start without them.
+  # Set enabled: false to run without one.
+  # lrza:
+  #   lrzabaseurl: "https://lrza.example.com/fhir"
+  #   querybaseurl: "http://fhir:8080/fhir"
+  # nvi:
+  #   baseurl: "https://nvi.example.com/fhir"
+
   # mCSD Admin configuration (web interface)
   # mcsdadmin:
   #   enabled: true
