@@ -331,7 +331,8 @@ nvi:
   enabled: true
   baseurl: "http://localhost:7050/fhir/nvi"
 
-# This example synchronizes through the mCSD update client instead of the LRZA component
+# This example synchronizes through the mCSD update client instead of the LRZA component.
+# Remove the other lrza settings, otherwise the Knooppunt warns that LRZA has settings but is disabled.
 lrza:
   enabled: false
 

@@ -41,13 +41,7 @@ func Start(ctx context.Context, config Config) error {
 	}
 
 	var err error
-	httpComponent := libHTTPComponent.New(config.HTTP, publicMux, internalMux)
-	statusComponent := status.New()
-	components := []component.Lifecycle{
-		statusComponent,
-		httpComponent,
-	}
-
+	var components []component.Lifecycle
 	if config.MCSD.Enabled {
 		mcsdUpdateClient, err := mcsd.New(config.MCSD)
 		if err != nil {
@@ -67,6 +61,10 @@ func Start(ctx context.Context, config Config) error {
 	} else {
 		logDisabled(ctx, "mCSD admin", "mcsdadmin", config.MCSDAdmin.FHIRBaseURL != "")
 	}
+
+	httpComponent := libHTTPComponent.New(config.HTTP, publicMux, internalMux)
+	statusComponent := status.New()
+	components = append(components, statusComponent, httpComponent)
 
 	var lrzaClient *lrza.Component
 	if config.LRZA.Enabled {

@@ -351,7 +351,8 @@ fhir:
 
 # Policy Enforcement Point for Zorgcentrum De Zonnebloem (data holder on the
 # AC1 demo path - the seeded pool patients live in its tenant).
-# Set enabled: true to deploy it.
+# Set enabled: true to deploy it. It asks the Knooppunt's PDP for decisions,
+# so also set config.pdp.enabled: true.
 pep-zonnebloem:
   enabled: false
   fullnameOverride: pep-zonnebloem
@@ -363,7 +364,8 @@ pep-zonnebloem:
     dataHolderOrganizationUra: "00000020"
 
 # Policy Enforcement Point for Ziekenhuis De Plataan (requester on the AC1
-# demo path). Set enabled: true to deploy it.
+# demo path). Set enabled: true to deploy it. It asks the Knooppunt's PDP for
+# decisions, so also set config.pdp.enabled: true.
 pep-plataan:
   enabled: false
   fullnameOverride: pep-plataan

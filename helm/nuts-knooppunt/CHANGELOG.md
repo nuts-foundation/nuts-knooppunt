@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Set `config.nvi.enabled`, `config.mitz.enabled`, `config.pdp.enabled`, `config.mcsd.enabled` or
   `config.mcsdadmin.enabled` to `true` to use them.
 - `config.mcsd` is no longer set by default.
+- The bundled PEPs (`pep-zonnebloem`, `pep-plataan`) ask the Knooppunt's PDP for decisions, so they now also need
+  `config.pdp.enabled: true`.
 
 ## [0.1.3] - 2025-01-12
 

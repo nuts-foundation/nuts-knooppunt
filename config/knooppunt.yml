@@ -40,13 +40,6 @@ lrza:
   #      certfile: "/path/to/tenant-signing-cert.pem"
   #      keyfile: "/path/to/tenant-signing-key.pem"
 
-# NVI (GF Localization) configuration
-nvi:
-  # Disabled by default; when enabled, baseurl must be set.
-  enabled: true
-  # Base URL of the NVI service
-  baseurl: "http://localhost:7050/fhir/nvi"
-
 # mCSD Admin configuration
 mcsdadmin:
   # Disabled by default; when enabled, fhirbaseurl must be set.
