@@ -4,9 +4,3 @@
 # to accept a finding whose fix cannot be applied yet, put the last day of the
 # acceptance after the ID (GO-2026-0000 2027-01-31). Remove an entry when the
 # workflow warns that it is no longer reported.
-
-# nuts-node advisory GHSA-9hmg-827w-9rhj. The Go vulnerability database lists no
-# fixed version for this module path, but the pinned nuts-node commit (22ceb753)
-# already contains the fix (41eecd456c90). Goes away when the knooppunt moves to
-# github.com/nuts-foundation/nuts-node/v6.
-GO-2026-5291

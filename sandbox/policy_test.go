@@ -21,8 +21,8 @@ import (
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
 	"github.com/nuts-foundation/go-did/vc"
-	"github.com/nuts-foundation/nuts-node/vcr/pe"
-	v2 "github.com/nuts-foundation/nuts-node/vcr/pe/schema/v2"
+	"github.com/nuts-foundation/nuts-node/v6/vcr/pe"
+	v2 "github.com/nuts-foundation/nuts-node/v6/vcr/pe/schema/v2"
 	"github.com/stretchr/testify/require"
 )
 

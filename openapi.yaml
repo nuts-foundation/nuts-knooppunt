@@ -15,7 +15,7 @@ info:
     [mitz-public.openapi.yaml](https://github.com/nuts-foundation/nuts-knooppunt/blob/main/mitz-public.openapi.yaml).
     Everything under `/nuts` is proxied straight through to the embedded
     Nuts node; see the
-    [Nuts node API reference](https://nuts-node.readthedocs.io/en/project-gf/pages/integrating/api.html)
+    [Nuts node API reference](https://nuts-node.readthedocs.io/en/v6.2/pages/integrating/api.html)
     for those endpoints.
   version: "1.0"
 security: []
