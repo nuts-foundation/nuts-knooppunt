@@ -82,6 +82,8 @@ func DefaultConfig() Config {
 }
 
 type Config struct {
+	// Enabled turns on the mCSD update client. Defaults to false.
+	Enabled                   bool                       `koanf:"enabled"`
 	AdministrationDirectories map[string]DirectoryConfig `koanf:"admin"`
 	QueryDirectory            DirectoryConfig            `koanf:"query"`
 	ExcludeAdminDirectories   []string                   `koanf:"adminexclude"`

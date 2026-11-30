@@ -79,6 +79,7 @@ var clockSkewBuffer = 2 * time.Second
 
 func DefaultConfig() Config {
 	return Config{
+		Enabled: true,
 		Registration: RegistrationConfig{
 			URAAssignerKVK: coding.DefaultURAAssignerKVK,
 		},
@@ -86,6 +87,8 @@ func DefaultConfig() Config {
 }
 
 type Config struct {
+	// Enabled turns on GF Addressing: the LRZA sync client and registration proxy. Defaults to true.
+	Enabled bool `koanf:"enabled"`
 	// LRZABaseUrl is the base URL of the trusted source directory (the LRZA) to sync from.
 	LRZABaseUrl string `koanf:"lrzabaseurl"`
 	// QueryBaseUrl is the base URL of the local mCSD query directory that synced resources are
@@ -201,6 +204,9 @@ type syncRun struct {
 }
 
 func New(config Config) (*Component, error) {
+	if config.LRZABaseUrl == "" {
+		return nil, fmt.Errorf("lrzabaseurl must be configured when the LRZA component is enabled")
+	}
 	sourceBaseURL, err := url.Parse(config.LRZABaseUrl)
 	if err != nil {
 		return nil, fmt.Errorf("invalid LRZA source FHIR base URL (url=%s): %w", config.LRZABaseUrl, err)

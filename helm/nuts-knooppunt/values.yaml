@@ -221,6 +221,8 @@ config:
 
   # mCSD (Mobile Care Services Discovery) configuration
   mcsd:
+    # Disabled by default
+    # enabled: true
     # Administration directories to synchronize from
     # admin:
     #   "example-org":
@@ -251,10 +253,12 @@ config:
 
   # mCSD Admin configuration (web interface)
   # mcsdadmin:
+  #   enabled: true
   #   fhirbaseurl: "http://fhir:8080/fhir"
 
   # MITZ Connector configuration
   # mitz:
+  #   enabled: true
   #   mitzbase: "http://mitz-server:8087/tst-us/mitz"
   #   gatewaysystem: "urn:oid:2.16.840.1.113883.2.4.6.6.1"
   #   sourcesystem: "urn:oid:2.16.840.1.113883.2.4.6.6.90000017"

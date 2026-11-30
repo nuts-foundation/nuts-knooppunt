@@ -22,7 +22,7 @@ import (
 
 func DefaultConfig() Config {
 	return Config{
-		Enabled: true,
+		Enabled: false,
 		PIP: PIPConfig{
 			URL: "",
 		},

@@ -47,8 +47,7 @@ extraEnv:
   - name: OTEL_BSP_SCHEDULE_DELAY
     value: "250"
 
-# The NVI component is disabled unless baseurl is set
-# (component/nvi/component.go: Enabled() is FHIRBaseURL != ""). Matches
+# The NVI component is enabled by default and needs baseurl. Matches
 # docker-compose.yml's KNPT_NVI_BASEURL: http://hapi-fhir:7050/fhir/nvi -
 # same "/fhir/<tenant>" shape, our fhir service instead of hapi-fhir.
 config:
@@ -57,7 +56,7 @@ config:
     # The NVI's URA, the recipient the knooppunt pseudonymizes for: what
     # mock-prs registers a key for (docs/CONFIGURATION.md).
     audience: "90000901"
-  # component/mitz.Enabled() requires mitzbase. BGZ authorization needs it: its
+  # Mitz is disabled by default. BGZ authorization needs it: its
   # policy requires Mitz consent, which mock-mitz's closed-question endpoint
   # answers. notifyendpoint becomes the channel.endpoint of the consent
   # subscriptions the sandbox creates, so mock-mitz delivers its notifications
@@ -68,6 +67,7 @@ config:
   # notification posted to knooppunt.test.gf.nuts.nl is relayed like one from
   # mock-mitz.
   mitz:
+    enabled: true
     mitzbase: "http://mock-mitz:8080"
     notifyendpoint: "http://nuts-knooppunt:8080/mitz/notify"
     notifyforwardurl: "http://gf-sandbox-mitz-notify:8093/mitz/notify"
@@ -78,6 +78,7 @@ config:
   # single-data-holder (Zonnebloem), fine while it is the only organization
   # serving data through a PEP.
   pdp:
+    enabled: true
     pip:
       url: "http://fhir:8080/fhir/sunflower-patients"
   # Same gap again, for addressing. Matches docker-compose.yml's

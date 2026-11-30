@@ -31,6 +31,8 @@ import (
 )
 
 type Config struct {
+	// Enabled turns on the mCSD admin web interface. Defaults to false.
+	Enabled     bool                  `koanf:"enabled"`
 	FHIRBaseURL string                `koanf:"fhirbaseurl"`
 	Auth        httpauth.OAuth2Config `koanf:"auth"`
 }

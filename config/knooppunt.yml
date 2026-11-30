@@ -5,7 +5,7 @@ strictmode: false
 
 # LRZA synchronization configuration
 # Syncs the trusted national LRZA mCSD directory into the local query directory.
-# The sync client is only enabled when lrzabaseurl is set.
+# Enabled by default; when enabled, lrzabaseurl must be set.
 lrza:
   # Base URL of the trusted LRZA source directory to synchronize from
   lrzabaseurl: "https://adressering.proeftuin.gf.irealisatie.nl/poc/FHIR/fhir"
@@ -40,8 +40,15 @@ lrza:
   #      certfile: "/path/to/tenant-signing-cert.pem"
   #      keyfile: "/path/to/tenant-signing-key.pem"
 
+# NVI (GF Localization) configuration
+# Enabled by default; when enabled, baseurl must be set.
+nvi:
+  # Base URL of the NVI service
+  baseurl: "http://localhost:7050/fhir/nvi"
+
 # mCSD Admin configuration
 mcsdadmin:
+  enabled: true
   # Base URL for FHIR server used by admin interface
   fhirbaseurl: "http://localhost:8080/fhir"
 
@@ -52,6 +59,7 @@ nuts:
 
 # MITZ Connector configuration
 mitz:
+  enabled: true
   # MITZ base URL (paths are hardcoded in code)
   mitzbase: "http://localhost:8087/tst-us/mitz"
   # Gateway system OID (optional)

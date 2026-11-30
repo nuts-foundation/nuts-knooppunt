@@ -171,6 +171,7 @@ func start(t *testing.T, options startOptions) Details {
 		FHIRBaseURL: testData.Knooppunt.MCSD.QueryFHIRBaseURL.String(),
 	}
 	config.NVI = nvi.Config{
+		Enabled:     true,
 		FHIRBaseURL: testData.NVI.FHIRBaseURL.String(),
 		Audience:    "nvi",
 	}
@@ -192,6 +193,7 @@ func start(t *testing.T, options startOptions) Details {
 	// fixed port; the internal URL startKnooppunt returns is another listener.
 	notifyIntake := startNotifyIntake(t)
 	config.MITZ = mitz.Config{
+		Enabled:          true,
 		MitzBase:         mockMitz.GetURL(),
 		GatewaySystem:    "test-gateway",
 		SourceSystem:     "test-source",
@@ -233,6 +235,7 @@ func StartMITZ(t *testing.T) MITZDetails {
 	knooppuntInternalURL := startKnooppunt(t, cmd.Config{
 		HTTP: http.TestConfig(),
 		MITZ: mitz.Config{
+			Enabled:        true,
 			MitzBase:       mockMITZ.GetURL(),
 			NotifyEndpoint: "http://localhost:8080/consent/notify",
 			GatewaySystem:  "test-gateway",
@@ -272,6 +275,7 @@ func StartPEP(t *testing.T, config PEPTestConfig) PEPDetails {
 			},
 		},
 		MITZ: mitz.Config{
+			Enabled:       true,
 			MitzBase:      mockMitz.GetURL(),
 			GatewaySystem: "test-gateway",
 			SourceSystem:  "test-source",

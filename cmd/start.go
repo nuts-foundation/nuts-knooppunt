@@ -40,29 +40,39 @@ func Start(ctx context.Context, config Config) error {
 		return errors.Wrap(err, "failed to start tracing component")
 	}
 
-	mcsdUpdateClient, err := mcsd.New(config.MCSD)
-	if err != nil {
-		return errors.Wrap(err, "failed to create mCSD Update Client")
-	}
+	var err error
 	httpComponent := libHTTPComponent.New(config.HTTP, publicMux, internalMux)
 	statusComponent := status.New()
 	components := []component.Lifecycle{
-		mcsdUpdateClient,
-		mcsdadmin.New(config.MCSDAdmin),
 		statusComponent,
 		httpComponent,
 	}
 
-	// The LRZA sync client is only registered when a trusted source directory is configured.
+	if config.MCSD.Enabled {
+		mcsdUpdateClient, err := mcsd.New(config.MCSD)
+		if err != nil {
+			return errors.Wrap(err, "failed to create mCSD Update Client")
+		}
+		components = append(components, mcsdUpdateClient)
+	} else {
+		slog.InfoContext(ctx, "mCSD update client is disabled")
+	}
+
+	if config.MCSDAdmin.Enabled {
+		components = append(components, mcsdadmin.New(config.MCSDAdmin))
+	} else {
+		slog.InfoContext(ctx, "mCSD admin component is disabled")
+	}
+
 	var lrzaClient *lrza.Component
-	if config.LRZA.LRZABaseUrl != "" {
+	if config.LRZA.Enabled {
 		lrzaClient, err = lrza.New(config.LRZA)
 		if err != nil {
 			return errors.Wrap(err, "failed to create LRZA sync client")
 		}
 		components = append(components, lrzaClient)
 	} else {
-		slog.InfoContext(ctx, "LRZA sync client is disabled (LRZA base URL not configured)")
+		slog.InfoContext(ctx, "LRZA component is disabled")
 	}
 
 	if config.Nuts.Enabled {
@@ -87,7 +97,7 @@ func Start(ctx context.Context, config Config) error {
 	// Create MITZ component
 	var consentChecker mitz.ConsentChecker
 	var mitzComponent *mitz.Component
-	if config.MITZ.Enabled() {
+	if config.MITZ.Enabled {
 		mitzComponent, err = mitz.New(config.MITZ)
 		if err != nil {
 			return errors.Wrap(err, "failed to create MITZ component")
@@ -106,11 +116,13 @@ func Start(ctx context.Context, config Config) error {
 			return errors.Wrap(err, "failed to create PDP component")
 		}
 		components = append(components, pdpComponent)
+	} else {
+		slog.InfoContext(ctx, "PDP component is disabled")
 	}
 
 	// Create NVI component
 	var nviComponent *nvi.Component
-	if config.NVI.Enabled() {
+	if config.NVI.Enabled {
 		pseudoComponent := pseudonymisation.New(config.Pseudonymisation, authnComponent.MinVWSHTTPClient)
 
 		nviComponent, err = nvi.New(config.NVI, authnComponent.MinVWSHTTPClient, pseudoComponent)
