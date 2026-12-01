@@ -5,7 +5,7 @@ strictmode: false
 
 # LRZA synchronization configuration
 # Syncs the trusted national LRZA mCSD directory into the local query directory.
-# The sync client is only enabled when lrzabaseurl is set.
+# Enabled by default; when enabled, lrzabaseurl must be set.
 lrza:
   # Base URL of the trusted LRZA source directory to synchronize from
   lrzabaseurl: "https://adressering.proeftuin.gf.irealisatie.nl/poc/FHIR/fhir"
@@ -42,6 +42,8 @@ lrza:
 
 # mCSD Admin configuration
 mcsdadmin:
+  # Disabled by default; when enabled, fhirbaseurl must be set.
+  enabled: true
   # Base URL for FHIR server used by admin interface
   fhirbaseurl: "http://localhost:8080/fhir"
 
@@ -52,6 +54,8 @@ nuts:
 
 # MITZ Connector configuration
 mitz:
+  # Disabled by default; when enabled, mitzbase must be set.
+  enabled: true
   # MITZ base URL (paths are hardcoded in code)
   mitzbase: "http://localhost:8087/tst-us/mitz"
   # Gateway system OID (optional)
@@ -88,6 +92,7 @@ authn:
         - "http://localhost:8080/auth/test-callback"
 
 pdp:
+  # Disabled by default.
   enabled: true
   pip: 
     url: http://localhost:7050/fhir/policy-information-point

@@ -67,6 +67,30 @@ helm install my-nuts-knooppunt . -f my-values.yaml
 | `ingress.hosts` | Ingress hostnames | `[{host: chart-example.local}]` |
 | `replicaCount` | Number of replicas | `1` |
 
+### Knooppunt Components
+
+Components are turned on or off under `config` (rendered into `knooppunt.yml`). See
+[docs/CONFIGURATION.md](../../docs/CONFIGURATION.md#components) for all options.
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `config.lrza.enabled` | GF Addressing (LRZA). Requires `config.lrza.lrzabaseurl`. | `true` |
+| `config.nvi.enabled` | GF Localization (NVI). Requires `config.nvi.baseurl`. | `false` |
+| `config.mitz.enabled` | Mitz connector. Requires `config.mitz.mitzbase`. | `false` |
+| `config.pdp.enabled` | Policy Decision Point. | `false` |
+| `config.mcsd.enabled` | mCSD update client. Requires `config.mcsd.query.fhirbaseurl`. | `false` |
+| `config.mcsdadmin.enabled` | mCSD admin web interface. Requires `config.mcsdadmin.fhirbaseurl`. | `false` |
+| `config.nuts.enabled` | Embedded Nuts node. The chart sets it to `true`; the Knooppunt's own default is `false`. | `true` |
+
+LRZA is enabled by default, so the Knooppunt fails to start until you set its base URL, or disable it:
+
+```yaml
+config:
+  lrza:
+    lrzabaseurl: "https://lrza.example.com/fhir"
+    querybaseurl: "http://fhir:8080/fhir"
+```
+
 ### Database Storage Configuration
 
 The PostgreSQL database storage sizes are now configurable:

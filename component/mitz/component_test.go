@@ -38,7 +38,7 @@ func TestNew(t *testing.T) {
 		component, err := New(config)
 		require.Error(t, err)
 		assert.Nil(t, component)
-		assert.Contains(t, err.Error(), "mitzbase must be configured")
+		assert.Contains(t, err.Error(), "mitz.mitzbase must be configured")
 	})
 
 	t.Run("invalid mitzbase", func(t *testing.T) {

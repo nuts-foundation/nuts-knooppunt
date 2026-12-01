@@ -51,7 +51,7 @@ Then, configure:
 ### Triggering synchronization
 
 To synchronize remote mCSD Directories to your local query directory, use the following endpoint to trigger a
-synchronization:
+synchronization (requires `mcsd.enabled: true`):
 
 ```http
 POST http://localhost:8081/mcsd/update
@@ -80,7 +80,7 @@ It will return a JSON report of the update per mCSD Administration Directory tha
 The Knooppunt contains a web-application to manually manage the mCSD Administration Directory entries (e.g. create
 organizations and endpoints).
 
-You can find the mCSD Admin application at:
+You can find the mCSD Admin application (requires `mcsdadmin.enabled: true`) at:
 
 ```http
 http://localhost:8080/mcsdadmin
@@ -313,6 +313,7 @@ Three sections in `knooppunt.yml` are required:
 ```yaml
 # NVI service endpoint and audience (URA of the NVI service provider)
 nvi:
+  enabled: true
   baseurl: "https://nvi.proeftuin.gf.irealisatie.nl/v1-poc/fhir"
   audience: "90000901"
 
@@ -531,6 +532,7 @@ Set the `notify_endpoint` in your Knooppunt configuration (`knooppunt.yml`):
 
 ```yaml
 mitz:
+  enabled: true
   mitzbase: "https://tst-api.mijn-mitz.nl/tst-us/mitz"
   notify_endpoint: "https://your-platform.example.com/mitz/notify"
   # ... other MITZ settings

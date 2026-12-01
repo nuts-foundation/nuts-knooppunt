@@ -30,12 +30,10 @@ func DefaultConfig() Config {
 }
 
 type Config struct {
+	// Enabled turns on GF Localization (the NVI client). Defaults to false, until it is ready for the pilot.
+	Enabled     bool   `koanf:"enabled"`
 	FHIRBaseURL string `koanf:"baseurl"`
 	Audience    string `koanf:"audience"`
-}
-
-func (c Config) Enabled() bool {
-	return c.FHIRBaseURL != ""
 }
 
 var _ component.Lifecycle = (*Component)(nil)
@@ -48,12 +46,15 @@ type Component struct {
 }
 
 func New(config Config, httpClientFn authn.HTTPClientProvider, pseudonymizer pseudonymisation.Pseudonymizer) (*Component, error) {
+	if config.FHIRBaseURL == "" {
+		return nil, fmt.Errorf("nvi.baseurl must be configured when NVI component is enabled (or set nvi.enabled to false)")
+	}
 	baseURL, err := url.Parse(config.FHIRBaseURL)
 	if err != nil {
 		return nil, err
 	}
 	if config.Audience == "" {
-		return nil, fmt.Errorf("audience must be configured when NVI component is enabled")
+		return nil, fmt.Errorf("nvi.audience must be configured when NVI component is enabled (or set nvi.enabled to false)")
 	}
 
 	return &Component{

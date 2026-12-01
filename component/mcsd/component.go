@@ -82,6 +82,8 @@ func DefaultConfig() Config {
 }
 
 type Config struct {
+	// Enabled turns on the mCSD update client. Defaults to false.
+	Enabled                   bool                       `koanf:"enabled"`
 	AdministrationDirectories map[string]DirectoryConfig `koanf:"admin"`
 	QueryDirectory            DirectoryConfig            `koanf:"query"`
 	ExcludeAdminDirectories   []string                   `koanf:"adminexclude"`
@@ -112,6 +114,9 @@ type DirectoryUpdateReport struct {
 }
 
 func New(config Config) (*Component, error) {
+	if config.QueryDirectory.FHIRBaseURL == "" {
+		return nil, fmt.Errorf("mcsd.query.fhirbaseurl must be configured when mCSD component is enabled (or set mcsd.enabled to false)")
+	}
 	// Create HTTP client with optional OAuth2 authentication
 	var httpClient *http.Client
 	var err error

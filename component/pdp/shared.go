@@ -253,6 +253,7 @@ type PIPConfig struct {
 }
 
 type Config struct {
+	// Enabled turns on the PDP component. Defaults to false.
 	Enabled bool      `koanf:"enabled"`
 	PIP     PIPConfig `koanf:"pip"`
 }

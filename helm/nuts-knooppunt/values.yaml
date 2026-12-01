@@ -219,51 +219,60 @@ config:
       address: ":8081"  # TCP address for internal HTTP interface
       # url: ""  # Optional: Internal base URL (e.g., http://internal.example.com). If not specified, defaults to http://<hostname>:<port>
 
-  # mCSD (Mobile Care Services Discovery) configuration
-  mcsd:
-    # Administration directories to synchronize from
-    # admin:
-    #   "example-org":
-    #     fhirbaseurl: "https://fhir.example.org/fhir"
-    #   "another-org":
-    #     fhirbaseurl: "https://fhir.another-org.com/fhir"
+  # Components. Each is turned on or off with its "enabled" option; see
+  # docs/CONFIGURATION.md#components. Enabling a component without its required
+  # option fails startup. Setting options of a disabled component logs a warning.
 
-    # Local FHIR directory configuration (query directory)
-    query:
-      fhirbaseurl: "http://fhir:8080/fhir"
+  # GF Addressing (LRZA). Enabled by default. Requires lrzabaseurl, so set it or
+  # set enabled: false.
+  # lrza:
+  #   enabled: true
+  #   lrzabaseurl: "https://lrza.example.com/fhir"
+  #   querybaseurl: "http://fhir:8080/fhir"
 
-    # Exclude administration directories from being registered
-    # Use this to prevent your own FHIR server from being added as an admin directory
-    # This avoids syncing your own resources back to yourself
-    adminexclude:
-      - "http://fhir:8080/fhir"  # Exclude own query directory
-      # - "https://fhir.other-excluded.org/fhir"  # Add more exclusions as needed
+  # GF Localization (NVI). Disabled by default. Requires baseurl.
+  # nvi:
+  #   enabled: true
+  #   baseurl: "https://nvi.example.com/fhir"
 
-    # Resource types to synchronize from discovered mCSD directories
-    # If not specified, defaults to: Organization, Endpoint, Location, HealthcareService, PractitionerRole, Practitioner
-    # directoryresourcetypes:
-    #   - "Organization"
-    #   - "Endpoint"
-    #   - "Location"
-    #   - "HealthcareService"
-    #   - "PractitionerRole"
-    #   - "Practitioner"
-
-  # mCSD Admin configuration (web interface)
-  # mcsdadmin:
-  #   fhirbaseurl: "http://fhir:8080/fhir"
-
-  # MITZ Connector configuration
+  # MITZ Connector. Disabled by default. Requires mitzbase.
   # mitz:
+  #   enabled: true
   #   mitzbase: "http://mitz-server:8087/tst-us/mitz"
   #   gatewaysystem: "urn:oid:2.16.840.1.113883.2.4.6.6.1"
   #   sourcesystem: "urn:oid:2.16.840.1.113883.2.4.6.6.90000017"
   #   notifyendpoint: "http://nuts-knooppunt:8080/mitz/notify"
   #   notifyforwardurl: "http://ehr:8080/consent-notifications"
 
-  # PDP (Policy Decision Point) configuration
+  # PDP (Policy Decision Point). Disabled by default.
   # pdp:
   #   enabled: true
+  #   pip:
+  #     url: "http://fhir:8080/fhir/policy-information-point"
+
+  # mCSD update client. Disabled by default. Requires query.fhirbaseurl.
+  # mcsd:
+  #   enabled: true
+  #   # Administration directories to synchronize from
+  #   admin:
+  #     "example-org":
+  #       fhirbaseurl: "https://fhir.example.org/fhir"
+  #   # Local FHIR directory configuration (query directory)
+  #   query:
+  #     fhirbaseurl: "http://fhir:8080/fhir"
+  #   # Exclude administration directories from being registered, e.g. your own
+  #   # query directory, so your own resources aren't synced back to yourself
+  #   adminexclude:
+  #     - "http://fhir:8080/fhir"
+  #   # Resource types to synchronize from discovered mCSD directories. Defaults to:
+  #   # Organization, Endpoint, Location, HealthcareService, PractitionerRole, Practitioner
+  #   directoryresourcetypes:
+  #     - "Organization"
+
+  # mCSD admin web interface. Disabled by default. Requires fhirbaseurl.
+  # mcsdadmin:
+  #   enabled: true
+  #   fhirbaseurl: "http://fhir:8080/fhir"
 
   # Nuts node configuration. Enabled by default, matching config/knooppunt.yml:
   # without this the embedded nuts-node never starts, and everything under
@@ -342,7 +351,8 @@ fhir:
 
 # Policy Enforcement Point for Zorgcentrum De Zonnebloem (data holder on the
 # AC1 demo path - the seeded pool patients live in its tenant).
-# Set enabled: true to deploy it.
+# Set enabled: true to deploy it. It asks the Knooppunt's PDP for decisions,
+# so also set config.pdp.enabled: true.
 pep-zonnebloem:
   enabled: false
   fullnameOverride: pep-zonnebloem
@@ -354,7 +364,8 @@ pep-zonnebloem:
     dataHolderOrganizationUra: "00000020"
 
 # Policy Enforcement Point for Ziekenhuis De Plataan (requester on the AC1
-# demo path). Set enabled: true to deploy it.
+# demo path). Set enabled: true to deploy it. It asks the Knooppunt's PDP for
+# decisions, so also set config.pdp.enabled: true.
 pep-plataan:
   enabled: false
   fullnameOverride: pep-plataan

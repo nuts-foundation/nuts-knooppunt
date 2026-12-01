@@ -17,6 +17,14 @@ func TestLoadConfig_Default(t *testing.T) {
 	assert.False(t, config.Nuts.Enabled)
 	assert.Equal(t, "", config.MCSDAdmin.FHIRBaseURL)
 
+	// Only GF Addressing (LRZA) is enabled by default
+	assert.True(t, config.LRZA.Enabled)
+	assert.False(t, config.NVI.Enabled)
+	assert.False(t, config.MITZ.Enabled)
+	assert.False(t, config.PDP.Enabled)
+	assert.False(t, config.MCSD.Enabled)
+	assert.False(t, config.MCSDAdmin.Enabled)
+
 	// MCSD should have default DirectoryResourceTypes
 	expectedResourceTypes := []string{"Organization", "Endpoint", "Location", "HealthcareService", "PractitionerRole", "Practitioner"}
 	assert.Equal(t, expectedResourceTypes, config.MCSD.DirectoryResourceTypes)

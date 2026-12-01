@@ -26,6 +26,8 @@ import (
 
 // Config holds the configuration for the MITZ component
 type Config struct {
+	// Enabled turns on the Mitz component. Defaults to false.
+	Enabled        bool `koanf:"enabled"`
 	tlsutil.Config `koanf:",squash"`
 	MitzBase       string `koanf:"mitzbase"`
 	GatewaySystem  string `koanf:"gatewaysystem"`
@@ -35,10 +37,6 @@ type Config struct {
 	// NotifyForwardURL is where a received notification is relayed to, unchanged.
 	// Empty leaves /mitz/notify acknowledging and discarding.
 	NotifyForwardURL string `koanf:"notifyforwardurl"`
-}
-
-func (c Config) Enabled() bool {
-	return c.MitzBase != ""
 }
 
 var _ component.Lifecycle = (*Component)(nil)
@@ -64,7 +62,7 @@ const (
 // New creates a new MITZ component
 func New(config Config) (*Component, error) {
 	if config.MitzBase == "" {
-		return nil, fmt.Errorf("mitzbase must be configured when MITZ component is enabled")
+		return nil, fmt.Errorf("mitz.mitzbase must be configured when MITZ component is enabled (or set mitz.enabled to false)")
 	}
 
 	// Parse base URL and construct subscription endpoint

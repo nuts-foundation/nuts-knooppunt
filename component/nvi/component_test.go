@@ -351,6 +351,12 @@ func TestComponent_RegisterNVIList(t *testing.T) {
 }
 
 func TestNew(t *testing.T) {
+	t.Run("missing baseurl", func(t *testing.T) {
+		component, err := New(Config{Audience: "nvi"}, nil, nil)
+		require.Error(t, err)
+		assert.Nil(t, component)
+		assert.Contains(t, err.Error(), "nvi.baseurl must be configured")
+	})
 	t.Run("does not modify the HTTP client from the provider", func(t *testing.T) {
 		var requestCount atomic.Int32
 		nviServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
