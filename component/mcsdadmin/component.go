@@ -48,7 +48,7 @@ var client fhirclient.Client
 
 func New(config Config) (*Component, error) {
 	if config.FHIRBaseURL == "" {
-		return nil, fmt.Errorf("fhirbaseurl must be configured when mCSD admin component is enabled")
+		return nil, fmt.Errorf("mcsdadmin.fhirbaseurl must be configured when mCSD admin component is enabled (or set mcsdadmin.enabled to false)")
 	}
 	baseURL, err := url.Parse(config.FHIRBaseURL)
 	if err != nil {

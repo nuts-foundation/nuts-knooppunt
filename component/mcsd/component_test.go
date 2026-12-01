@@ -39,7 +39,7 @@ func TestNew(t *testing.T) {
 		component, err := New(DefaultConfig())
 		require.Error(t, err)
 		assert.Nil(t, component)
-		assert.Contains(t, err.Error(), "query.fhirbaseurl must be configured")
+		assert.Contains(t, err.Error(), "mcsd.query.fhirbaseurl must be configured")
 	})
 }
 

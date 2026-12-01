@@ -62,7 +62,7 @@ const (
 // New creates a new MITZ component
 func New(config Config) (*Component, error) {
 	if config.MitzBase == "" {
-		return nil, fmt.Errorf("mitzbase must be configured when MITZ component is enabled")
+		return nil, fmt.Errorf("mitz.mitzbase must be configured when MITZ component is enabled (or set mitz.enabled to false)")
 	}
 
 	// Parse base URL and construct subscription endpoint

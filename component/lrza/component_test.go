@@ -265,7 +265,7 @@ func TestNew(t *testing.T) {
 		c, err := New(Config{QueryBaseUrl: "http://query.example/fhir"})
 		require.Error(t, err)
 		assert.Nil(t, c)
-		assert.Contains(t, err.Error(), "lrzabaseurl must be configured")
+		assert.Contains(t, err.Error(), "lrza.lrzabaseurl must be configured")
 	})
 }
 

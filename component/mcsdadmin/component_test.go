@@ -17,6 +17,6 @@ func TestNew(t *testing.T) {
 		component, err := New(Config{})
 		require.Error(t, err)
 		assert.Nil(t, component)
-		assert.Contains(t, err.Error(), "fhirbaseurl must be configured")
+		assert.Contains(t, err.Error(), "mcsdadmin.fhirbaseurl must be configured")
 	})
 }

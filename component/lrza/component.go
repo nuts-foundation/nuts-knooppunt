@@ -205,7 +205,7 @@ type syncRun struct {
 
 func New(config Config) (*Component, error) {
 	if config.LRZABaseUrl == "" {
-		return nil, fmt.Errorf("lrzabaseurl must be configured when LRZA component is enabled")
+		return nil, fmt.Errorf("lrza.lrzabaseurl must be configured when LRZA component is enabled (or set lrza.enabled to false)")
 	}
 	sourceBaseURL, err := url.Parse(config.LRZABaseUrl)
 	if err != nil {

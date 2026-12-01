@@ -80,6 +80,7 @@ Components are turned on or off under `config` (rendered into `knooppunt.yml`). 
 | `config.pdp.enabled` | Policy Decision Point. | `false` |
 | `config.mcsd.enabled` | mCSD update client. Requires `config.mcsd.query.fhirbaseurl`. | `false` |
 | `config.mcsdadmin.enabled` | mCSD admin web interface. Requires `config.mcsdadmin.fhirbaseurl`. | `false` |
+| `config.nuts.enabled` | Embedded Nuts node. The chart sets it to `true`; the Knooppunt's own default is `false`. | `true` |
 
 LRZA is enabled by default, so the Knooppunt fails to start until you set its base URL, or disable it:
 
