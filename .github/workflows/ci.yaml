@@ -34,11 +34,21 @@ on:
 jobs:
   build-knooppunt:
     if: github.event_name != 'workflow_dispatch'
+    # For signing: the called workflow can only lower what is granted here.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     uses: ./.github/workflows/build-nuts-knooppunt-image.yaml
     secrets: inherit
 
   build-pep:
     if: github.event_name != 'workflow_dispatch'
+    # For signing: the called workflow can only lower what is granted here.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     uses: ./.github/workflows/build-pep-image.yaml
     secrets: inherit
 
