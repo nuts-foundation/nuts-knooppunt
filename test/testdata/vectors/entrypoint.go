@@ -63,9 +63,14 @@ func allTenants() []hapi.Tenant {
 // the Plataan and Zonnebloem sides.
 //
 // Load is idempotent: every write is a PUT-by-fixed-id upsert and there is no
-// destructive $expunge, so re-running Load (first boot, re-seed, reset) restores
-// the seeded resources without touching resources it does not own. It does not
+// destructive $expunge, so re-running Load (first boot, re-seed) restores the
+// seeded resources without touching resources it does not own. It does not
 // register NVI Lists — those go through the Knooppunt; call SeedNVI for that.
+//
+// The endpoint addresses Load publishes in the directory come from the SEED_*
+// variables (see sunflower.EndpointAddressEnvVar), which a deployment sets on
+// the seed alone. That is why ResetGlobal, which runs in the sandbox, reloads
+// only the patient fixtures.
 func Load(hapiBaseURL *url.URL) (*Details, error) {
 	ctx := context.Background()
 
@@ -96,21 +101,12 @@ func Load(hapiBaseURL *url.URL) (*Details, error) {
 	}
 
 	//
-	// Sunflower / Zonnebloem Care Home (source of the BGZ)
+	// Patients: Zonnebloem's own, and the demo patient pool, with its Plataan-side
+	// data in the plataan-patients tenant and its Zonnebloem-side data in the
+	// existing sunflower-patients tenant.
 	//
-	if err := putResources(ctx, sunflower.PatientsHAPITenant().FHIRClient(hapiBaseURL), sunflower.PatientsResources()); err != nil {
-		return nil, fmt.Errorf("seed sunflower patients resources: %w", err)
-	}
-
-	//
-	// Demo patient pool: Plataan-side data in the plataan-patients tenant,
-	// Zonnebloem-side data in the existing sunflower-patients tenant.
-	//
-	if err := putResources(ctx, plataan.PatientsHAPITenant().FHIRClient(hapiBaseURL), pool.PlataanResources()); err != nil {
-		return nil, fmt.Errorf("seed pool plataan resources: %w", err)
-	}
-	if err := putResources(ctx, sunflower.PatientsHAPITenant().FHIRClient(hapiBaseURL), pool.ZonnebloemResources()); err != nil {
-		return nil, fmt.Errorf("seed pool zonnebloem resources: %w", err)
+	if err := loadPatientFixtures(ctx, hapiBaseURL); err != nil {
+		return nil, err
 	}
 
 	//
@@ -131,6 +127,22 @@ func Load(hapiBaseURL *url.URL) (*Details, error) {
 		NVI:  FHIRAPIDetails{FHIRBaseURL: nviTenant.BaseURL(hapiBaseURL)},
 		PIP:  FHIRAPIDetails{FHIRBaseURL: pipTenant.BaseURL(hapiBaseURL)},
 	}, nil
+}
+
+// loadPatientFixtures PUTs the seeded clinical resources into both patient
+// tenants: the stores ResetGlobal clears, and so the only ones it reloads.
+func loadPatientFixtures(ctx context.Context, hapiBaseURL *url.URL) error {
+	zonnebloem := sunflower.PatientsHAPITenant().FHIRClient(hapiBaseURL)
+	if err := putResources(ctx, zonnebloem, sunflower.PatientsResources()); err != nil {
+		return fmt.Errorf("seed sunflower patients resources: %w", err)
+	}
+	if err := putResources(ctx, plataan.PatientsHAPITenant().FHIRClient(hapiBaseURL), pool.PlataanResources()); err != nil {
+		return fmt.Errorf("seed pool plataan resources: %w", err)
+	}
+	if err := putResources(ctx, zonnebloem, pool.ZonnebloemResources()); err != nil {
+		return fmt.Errorf("seed pool zonnebloem resources: %w", err)
+	}
+	return nil
 }
 
 // ExpungeAll removes ALL data from the HAPI server (system-level $expunge),
@@ -245,14 +257,22 @@ func (t SandboxTarget) clientID() string {
 	return t.NVIClientID
 }
 
-// ResetGlobal restores the entire seeded dataset to its fixtures ("restore
-// fixtures" path). It clears the mutable stores — removing any user-created
-// records, which have random ids a plain re-seed cannot overwrite — then re-runs
-// Load (re-PUTs the mCSD/PIP directories and pool resources) and SeedNVI, removes
-// the localization records the sandbox published on De Plataan's side, clears
-// the mock Mitz's captured consent subscriptions and restores its consent
-// answers to the configured default. Every pool patient ends up unshared, which
-// is the state a demo starts from.
+// ResetGlobal restores the seeded dataset to its fixtures ("restore fixtures"
+// path). It clears the mutable stores, removing any user-created records (which
+// have random ids a plain re-seed cannot overwrite), then reloads their fixtures
+// and re-runs SeedNVI, removes the localization records the sandbox published on
+// De Plataan's side, clears the mock Mitz's captured consent subscriptions and
+// restores its consent answers to the configured default. Every pool patient
+// ends up unshared, which is the state a demo starts from.
+//
+// The addressing directory and the policy-information-point tenant keep what
+// the seed wrote, and the query directory keeps what the last LRZA sync copied
+// from the directory. A demo never changes them, and the endpoint addresses in
+// the directory depend on the deployment, which configures them on the seed
+// alone (the SEED_* variables in the sunflower and plataan packages). The
+// sandbox runs ResetGlobal without them, so reloading the directory here would
+// publish the localhost defaults in their place, and the next LRZA sync would
+// copy those into the query directory.
 //
 // Clearing is per-resource deletion within the tenant, not $expunge; see
 // clearTenant for why the expunge form cannot be used here.
@@ -266,8 +286,7 @@ func (t SandboxTarget) clientID() string {
 //
 // An unconfigured or unreachable mock Mitz yields ErrPartialReset rather than
 // failing the whole reset or claiming a clean slate that does not exist; see
-// clearMitzSubscriptions. ResetGlobal still does not reach the mCSD query
-// directory cache, which is rebuilt by the mCSD update process instead.
+// clearMitzSubscriptions.
 func ResetGlobal(ctx context.Context, target SandboxTarget) error {
 	hapiBaseURL := target.HAPIBaseURL
 	knooppuntInternalBaseURL := target.KnooppuntInternalBaseURL
@@ -288,7 +307,7 @@ func ResetGlobal(ctx context.Context, target SandboxTarget) error {
 		}
 	}
 
-	if _, err := Load(hapiBaseURL); err != nil {
+	if err := loadPatientFixtures(ctx, hapiBaseURL); err != nil {
 		return fmt.Errorf("reload fixtures: %w", err)
 	}
 	if err := SeedNVI(ctx, knooppuntInternalBaseURL); err != nil {
