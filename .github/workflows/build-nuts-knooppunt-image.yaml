@@ -20,12 +20,20 @@ concurrency:
   group: build-nuts-knooppunt-image-${{ github.ref }}
   cancel-in-progress: true
 
+# each job gets only what it needs
+permissions: {}
+
 jobs:
   docker:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_digest: ${{ steps.build.outputs.digest }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set version params
         id: version
@@ -37,7 +45,7 @@ jobs:
             echo "git_version=$(git name-rev --tags --name-only "$(git rev-parse HEAD)")"
           } >> "$GITHUB_OUTPUT"
 
-      - uses: actions-ecosystem/action-get-latest-tag@v1
+      - uses: actions-ecosystem/action-get-latest-tag@b7c32daec3395a9616f88548363a42652b22d435 # v1.6.0
         id: get-latest-tag
         with:
           semver_only: true
@@ -52,7 +60,7 @@ jobs:
 
       - name: Docker meta
         id: docker_meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           # Set the registry to GHCR here
           images: ghcr.io/nuts-foundation/nuts-knooppunt
@@ -66,14 +74,14 @@ jobs:
             latest=${{ steps.version.outputs.git_version == steps.get-latest-tag.outputs.tag }}
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Login to Github container registry
         if: ${{ github.event_name != 'pull_request' }}
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           # Authenticate as the user who started the workflow
           registry: ghcr.io
@@ -81,7 +89,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push
-        uses: docker/build-push-action@v7
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: Dockerfile
@@ -95,3 +104,44 @@ jobs:
             GIT_COMMIT=${{ steps.version.outputs.git_commit }}
             GIT_BRANCH=${{ steps.version.outputs.git_branch }}
 
+  # Signs the pushed image without a stored key: the certificate names this
+  # workflow, the ref and the commit. A separate job, so that no build step can
+  # request it. Another repository can call this workflow and its certificate
+  # would name this workflow too, hence the repository check.
+  sign:
+    needs: docker
+    if: >-
+      github.repository == 'nuts-foundation/nuts-knooppunt' &&
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write # request the certificate
+      packages: write # store the signature next to the image
+    env:
+      IMAGE: ghcr.io/nuts-foundation/nuts-knooppunt@${{ needs.docker.outputs.image_digest }}
+    steps:
+      - name: Login to Github container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # --recursive also signs each platform image, for users who verify a
+      # single platform, for example after mirroring only one architecture.
+      - name: Sign
+        run: cosign sign --yes --recursive "$IMAGE"
+
+      # The check that users of the image do, plus the commit.
+      - name: Verify
+        run: |
+          cosign verify "$IMAGE" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "https://github.com/nuts-foundation/nuts-knooppunt/.github/workflows/build-nuts-knooppunt-image.yaml@$GITHUB_REF" \
+            --certificate-github-workflow-repository nuts-foundation/nuts-knooppunt \
+            --certificate-github-workflow-sha "$GITHUB_SHA"
