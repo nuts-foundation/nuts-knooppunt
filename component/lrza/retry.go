@@ -18,9 +18,10 @@ import (
 // talking to the LRZA source.
 const maxRetryAttempts = 5
 
-// retryBaseDelay and retryMaxDelay bound the exponential backoff used for 5xx/network failures and for
-// 429 when the server doesn't advertise a Retry-After duration: 1s, 2s, 4s, 8s, 16s, capped at 30s, each
-// with jitter (see backoffDelay). retryMaxDelay is also the longest Retry-After a 429 is retried for.
+// retryBaseDelay and retryMaxDelay bound the exponential backoff used for 5xx/network failures, and for
+// 429 and 503 when the server doesn't advertise a Retry-After duration. The delays are 1s, 2s, 4s, 8s, 16s,
+// capped at 30s, but each is an upper bound: the jitter (see backoffDelay) waits between half and all
+// of it. retryMaxDelay is also the longest Retry-After a 429 or 503 is retried for.
 const (
 	retryBaseDelay = 1 * time.Second
 	retryMaxDelay  = 30 * time.Second
@@ -39,9 +40,12 @@ const (
 // methods (GET, PUT, DELETE) are retried then; a POST (a create or a transaction) is not, so a retry
 // can't register a resource twice.
 //
-// A 429 whose Retry-After asks for a longer wait than maxDelay is not retried, but returned to the
-// caller: waiting that long would hold a sync or an EHR request for longer than we're willing to, and on
-// the registration path the EHR gets the 429 with its Retry-After (see upstreamError) instead.
+// A 429 or 503 with a Retry-After is retried after exactly that wait, never sooner: it's how long the
+// server asked us to stay away (RFC 9110, section 10.2.3), so the jittered backoff, which can be shorter,
+// is only used without one. A Retry-After that asks for a longer wait than maxDelay is not retried, but
+// returned to the caller: waiting that long would hold a sync or an EHR request for longer than we're
+// willing to, and on the registration path the EHR gets the response's status with its Retry-After (see
+// upstreamError) instead.
 type retryTransport struct {
 	next        http.RoundTripper
 	maxAttempts int           // retries on top of the initial attempt
@@ -152,18 +156,26 @@ func (t *retryTransport) classifyResponse(attempt int, method string, resp *http
 	}
 	switch {
 	case resp.StatusCode == http.StatusTooManyRequests:
-		if d, ok := parseRetryAfter(resp.Header.Get("Retry-After")); ok {
-			if d > t.maxDelay {
-				return false, 0
-			}
-			return true, d
-		}
-		return true, t.backoffDelay(attempt)
+		return t.retryAfterOrBackoff(attempt, resp)
+	case resp.StatusCode == http.StatusServiceUnavailable && isIdempotent(method):
+		return t.retryAfterOrBackoff(attempt, resp)
 	case resp.StatusCode >= 500 && isIdempotent(method):
 		return true, t.backoffDelay(attempt)
 	default:
 		return false, 0
 	}
+}
+
+// retryAfterOrBackoff returns the wait the response's Retry-After asks for, or the backoff delay
+// without one. A Retry-After longer than maxDelay is not retried (see retryTransport).
+func (t *retryTransport) retryAfterOrBackoff(attempt int, resp *http.Response) (retryable bool, delay time.Duration) {
+	if d, ok := parseRetryAfter(resp.Header.Get("Retry-After")); ok {
+		if d > t.maxDelay {
+			return false, 0
+		}
+		return true, d
+	}
+	return true, t.backoffDelay(attempt)
 }
 
 // backoffDelay returns the wait before retry attempt+1: exponential from baseDelay, capped at maxDelay,

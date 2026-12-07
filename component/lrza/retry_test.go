@@ -134,6 +134,40 @@ func TestRetryTransport(t *testing.T) {
 		require.Equal(t, 1, stub.calls)
 	})
 
+	t.Run("retries 503 honoring Retry-After then succeeds", func(t *testing.T) {
+		stub := &stubRoundTripper{responses: []func() (*http.Response, error){
+			func() (*http.Response, error) {
+				return statusResponse(http.StatusServiceUnavailable, http.Header{"Retry-After": []string{"0"}}), nil
+			},
+			func() (*http.Response, error) {
+				return statusResponse(http.StatusOK, nil), nil
+			},
+		}}
+		resp, err := newTestTransport(stub).RoundTrip(newTestRequest(t))
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		require.Equal(t, 2, stub.calls)
+	})
+
+	t.Run("returns a 503 without retrying when Retry-After is longer than maxDelay", func(t *testing.T) {
+		stub := &stubRoundTripper{responses: []func() (*http.Response, error){
+			func() (*http.Response, error) {
+				return statusResponse(http.StatusServiceUnavailable, http.Header{"Retry-After": []string{"120"}}), nil
+			},
+		}}
+		// The deadline only keeps the test from waiting two minutes if the transport does wait.
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://source.example/fhir/Organization", nil)
+		require.NoError(t, err)
+
+		resp, err := newTestTransport(stub).RoundTrip(req)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusServiceUnavailable, resp.StatusCode)
+		require.Equal(t, "120", resp.Header.Get("Retry-After"), "the caller must be able to pass it on")
+		require.Equal(t, 1, stub.calls)
+	})
+
 	t.Run("stops retrying when the context is cancelled during backoff", func(t *testing.T) {
 		stub := &stubRoundTripper{responses: []func() (*http.Response, error){
 			func() (*http.Response, error) { return statusResponse(http.StatusServiceUnavailable, nil), nil },
@@ -155,25 +189,53 @@ func TestRetryTransport(t *testing.T) {
 
 func TestRetryTransport_RetryAfterLimit(t *testing.T) {
 	transport := &retryTransport{maxAttempts: maxRetryAttempts, baseDelay: retryBaseDelay, maxDelay: retryMaxDelay}
-	tooManyRequests := func(retryAfter string) *http.Response {
-		return statusResponse(http.StatusTooManyRequests, http.Header{"Retry-After": []string{retryAfter}})
+	for _, status := range []int{http.StatusTooManyRequests, http.StatusServiceUnavailable} {
+		withRetryAfter := func(retryAfter string) *http.Response {
+			return statusResponse(status, http.Header{"Retry-After": []string{retryAfter}})
+		}
+
+		t.Run(http.StatusText(status)+": a short Retry-After is waited for exactly, without jitter", func(t *testing.T) {
+			retryable, delay := transport.classifyResponse(0, http.MethodGet, withRetryAfter("10"), nil)
+			require.True(t, retryable)
+			require.Equal(t, 10*time.Second, delay)
+		})
+
+		t.Run(http.StatusText(status)+": a Retry-After of maxDelay is waited for", func(t *testing.T) {
+			retryable, delay := transport.classifyResponse(0, http.MethodGet, withRetryAfter("30"), nil)
+			require.True(t, retryable)
+			require.Equal(t, 30*time.Second, delay)
+		})
+
+		t.Run(http.StatusText(status)+": a longer Retry-After is not", func(t *testing.T) {
+			retryable, _ := transport.classifyResponse(0, http.MethodGet, withRetryAfter("31"), nil)
+			require.False(t, retryable)
+		})
+
+		t.Run(http.StatusText(status)+": nor a Retry-After date further away than maxDelay", func(t *testing.T) {
+			date := time.Now().Add(time.Hour).UTC().Format(http.TimeFormat)
+			retryable, _ := transport.classifyResponse(0, http.MethodGet, withRetryAfter(date), nil)
+			require.False(t, retryable)
+		})
+
+		t.Run(http.StatusText(status)+": without a Retry-After, the backoff is used", func(t *testing.T) {
+			retryable, delay := transport.classifyResponse(2, http.MethodGet, statusResponse(status, nil), nil)
+			require.True(t, retryable)
+			require.GreaterOrEqual(t, delay, 2*time.Second)
+			require.LessOrEqual(t, delay, 4*time.Second)
+		})
 	}
 
-	t.Run("a Retry-After of maxDelay is waited for", func(t *testing.T) {
-		retryable, delay := transport.classifyResponse(0, http.MethodGet, tooManyRequests("30"), nil)
+	t.Run("a 503 on a POST is not retried, even with a short Retry-After", func(t *testing.T) {
+		resp := statusResponse(http.StatusServiceUnavailable, http.Header{"Retry-After": []string{"1"}})
+		retryable, _ := transport.classifyResponse(0, http.MethodPost, resp, nil)
+		require.False(t, retryable)
+	})
+
+	t.Run("Retry-After is ignored on other 5xx", func(t *testing.T) {
+		resp := statusResponse(http.StatusBadGateway, http.Header{"Retry-After": []string{"10"}})
+		retryable, delay := transport.classifyResponse(0, http.MethodGet, resp, nil)
 		require.True(t, retryable)
-		require.Equal(t, 30*time.Second, delay)
-	})
-
-	t.Run("a longer Retry-After is not", func(t *testing.T) {
-		retryable, _ := transport.classifyResponse(0, http.MethodGet, tooManyRequests("31"), nil)
-		require.False(t, retryable)
-	})
-
-	t.Run("nor a Retry-After date further away than maxDelay", func(t *testing.T) {
-		date := time.Now().Add(time.Hour).UTC().Format(http.TimeFormat)
-		retryable, _ := transport.classifyResponse(0, http.MethodGet, tooManyRequests(date), nil)
-		require.False(t, retryable)
+		require.LessOrEqual(t, delay, retryBaseDelay)
 	})
 }
 
