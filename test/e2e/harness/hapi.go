@@ -1,11 +1,13 @@
 package harness
 
 import (
+	"context"
 	"net/url"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nuts-foundation/nuts-knooppunt/test/testdata/vectors/lrza"
 	"github.com/stretchr/testify/require"
@@ -37,12 +39,10 @@ var nonNameCharacters = regexp.MustCompile(`[^a-zA-Z0-9_.-]+`)
 func startHAPI(t *testing.T, dockerNetworkName string) *url.URL {
 	image, containerName := hapiImage()
 	t.Logf("Starting HAPI FHIR server (%s)...", image)
-	ctx := t.Context()
-	req := testcontainers.ContainerRequest{
-		Name:         containerName,
-		Image:        image,
-		ExposedPorts: []string{"8080/tcp"},
-		//Networks:     []string{dockerNetworkName},
+	_, baseURL, err := StartHAPIContainer(t.Context(), HAPIOptions{
+		Image:         image,
+		ContainerName: containerName,
+		Reuse:         true,
 		Env: map[string]string{
 			"hapi.fhir.fhir_version":                                    "R4",
 			"hapi.fhir.partitioning.allow_references_across_partitions": "false",
@@ -71,21 +71,64 @@ func startHAPI(t *testing.T, dockerNetworkName string) *url.URL {
 			// mandate for De Zonnebloem and De Plataan (vectors/lrza/mandates.go).
 			"LRZA_CALLER": lrza.VendorCaller(),
 		},
-		WaitingFor: wait.ForHTTP("/fhir/DEFAULT/Account"),
-		LogConsumerCfg: &testcontainers.LogConsumerConfig{
-			Consumers: []testcontainers.LogConsumer{&testcontainers.StdoutLogConsumer{}},
-		},
+		WaitPath:    "/fhir/DEFAULT/Account",
+		LogConsumer: &testcontainers.StdoutLogConsumer{},
+	})
+	require.NoError(t, err)
+	return baseURL
+}
+
+// HAPIOptions configures a HAPI FHIR container started by StartHAPIContainer.
+type HAPIOptions struct {
+	// Image is the HAPI image to run, e.g. hapiproject/hapi:v8.2.0-2.
+	Image string
+	// ContainerName names the container. Empty lets Docker choose one; it must be set when Reuse is.
+	ContainerName string
+	// Reuse reuses a running container with the same name instead of starting a new one.
+	Reuse bool
+	// Env is the container's environment: HAPI takes its settings (hapi.fhir.*, server.*) from it.
+	Env map[string]string
+	// WaitPath is the path the container must answer with 200 before it counts as started. Empty
+	// means /fhir/metadata.
+	WaitPath string
+	// LogConsumer receives the container's log; nil discards it.
+	LogConsumer testcontainers.LogConsumer
+}
+
+// StartHAPIContainer starts a HAPI FHIR container and returns it with its FHIR base URL (…/fhir). The
+// caller terminates the container, unless it is reused. It takes no *testing.T, so a TestMain can call
+// it, as the conformance suite (test/conformance) does.
+func StartHAPIContainer(ctx context.Context, options HAPIOptions) (testcontainers.Container, *url.URL, error) {
+	waitPath := options.WaitPath
+	if waitPath == "" {
+		waitPath = "/fhir/metadata"
+	}
+	req := testcontainers.ContainerRequest{
+		Name:         options.ContainerName,
+		Image:        options.Image,
+		ExposedPorts: []string{"8080/tcp"},
+		Env:          options.Env,
+		// HAPI takes up to a few minutes to start on a busy CI runner.
+		WaitingFor: wait.ForHTTP(waitPath).WithStartupTimeout(5 * time.Minute),
+	}
+	if options.LogConsumer != nil {
+		req.LogConsumerCfg = &testcontainers.LogConsumerConfig{Consumers: []testcontainers.LogConsumer{options.LogConsumer}}
 	}
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		ContainerRequest: req,
 		Started:          true,
-		Reuse:            true,
+		Reuse:            options.Reuse,
 	})
-	require.NoError(t, err)
-
+	if err != nil {
+		return container, nil, err
+	}
 	endpoint, err := container.Endpoint(ctx, "http")
-	require.NoError(t, err)
+	if err != nil {
+		return container, nil, err
+	}
 	u, err := url.Parse(endpoint)
-	require.NoError(t, err)
-	return u.JoinPath("fhir")
+	if err != nil {
+		return container, nil, err
+	}
+	return container, u.JoinPath("fhir"), nil
 }

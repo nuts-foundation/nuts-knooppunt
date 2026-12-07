@@ -1,0 +1,52 @@
+# The Knooppunt FHIR server requirements IG: what the Knooppunt requires of each FHIR server it calls.
+# Build it with scripts/build-ig.sh (see README.md).
+id: nuts.knooppunt.serverrequirements
+# The canonical is the one component/lrza/syncstate.go already uses for the sync-state CodeSystem and
+# extension, so those URLs are defined here.
+canonical: http://nuts-foundation.github.io/nuts-knooppunt
+name: KnooppuntFHIRServerRequirements
+title: Knooppunt FHIR Server Requirements
+description: The requirements the Nuts Knooppunt places on the FHIR servers it calls - the mCSD Query Directory, the own mCSD Administration Directory and the Policy Information Point - with a conformance test suite and notes on running them on HAPI FHIR.
+status: draft
+version: 0.1.0
+fhirVersion: 4.0.1
+copyrightYear: 2026+
+releaseLabel: ci-build
+license: CC0-1.0
+jurisdiction: urn:iso:std:iso:3166#NL "Netherlands"
+publisher:
+  name: Stichting Nuts
+  url: https://nuts.nl
+
+pages:
+  index.md:
+    title: Home
+  general.md:
+    title: All servers
+  query-directory.md:
+    title: Query Directory
+  administration-directory.md:
+    title: Administration Directory
+  pip.md:
+    title: Policy Information Point
+  national-services.md:
+    title: National services (informative)
+  hapi.md:
+    title: Running on HAPI FHIR
+  conformance-testing.md:
+    title: Conformance testing
+  changes.md:
+    title: Changes
+
+menu:
+  Home: index.html
+  Requirements:
+    All servers: general.html
+    Query Directory: query-directory.html
+    Administration Directory: administration-directory.html
+    Policy Information Point: pip.html
+    National services: national-services.html
+  HAPI FHIR: hapi.html
+  Conformance testing: conformance-testing.html
+  Artifacts: artifacts.html
+  Changes: changes.html

@@ -39,7 +39,7 @@ You need to provide an mCSD Administration Directory, which is typically:
     - synchronized from another source in some way.
 
 You also need to provide a FHIR server as mCSD Query Directory, to which mCSD resources are synchronized, e.g. HAPI
-FHIR.
+FHIR. What the Knooppunt requires of both servers is in the [Knooppunt FHIR server requirements IG](../ig/input/pagecontent/index.md) (`ig/`).
 
 Then, configure:
 
@@ -88,52 +88,20 @@ http://localhost:8080/mcsdadmin
 
 ### Querying the Query Directory: placeholder resources
 
-Synchronization writes resources into the Query Directory before the resources they reference: an Organization and its
-Endpoints reference each other, and the LRZA sync applies each page of results as its own transaction. So that such a
-reference is still found by `_include` and chained search once its target arrives, the Query Directory (HAPI FHIR with
-`hapi.fhir.auto_create_placeholder_reference_targets: true`, see [DEPLOYMENT.md](./DEPLOYMENT.md#addressing)) creates a
-*placeholder* for a missing target, which the target's own write later fills in.
-
-A placeholder has only an id and this extension:
-
-```json
-{
-  "resourceType": "Endpoint",
-  "id": "4bb9f06f-224b-5550-91fa-babfe9bb7d70",
-  "extension": [
-    {
-      "url": "http://hapifhir.io/fhir/StructureDefinition/resource-placeholder",
-      "valueBoolean": true
-    }
-  ]
-}
-```
-
-Normally a placeholder exists only during a synchronization run. It stays when a reference points at a resource the
-source directory doesn't publish, so applications reading the Query Directory should not assume every resource is
-complete:
-
-- **Ignore resources carrying the extension above.** This applies in particular to resources returned through
-  `_include` or read by following a reference, which can be placeholders.
-- **Search on elements the profile requires** where you can, e.g. `Endpoint?status=active` or
-  `Organization?identifier=<system>|<value>`. A placeholder has none of them, so it never matches. Note that
-  `:missing` searches do not find placeholders, because HAPI doesn't index missing elements by default.
-
-Because a placeholder already exists when its target arrives, the synchronization report counts that write as
-`updated` rather than `created`.
+Synchronization writes resources into the Query Directory before the resources they reference, so the Query Directory
+can hold *placeholder* resources: incomplete resources that a later write fills in. Applications reading the Query
+Directory should ignore them, and the `Basic` resource in which the Knooppunt keeps the LRZA sync state. See
+[placeholder resources](../ig/input/pagecontent/query-directory.md#placeholder-resources)
+in the [Knooppunt FHIR server requirements IG](../ig/input/pagecontent/index.md) (`ig/`).
 
 ### LRZA synchronization and restarts
 
-- **First sync** into an empty Query Directory is a full sync. **Later syncs**, also after a restart, read only the
-  changes since then, including deletions.
-- The Knooppunt keeps track of this in the Query Directory itself, in a `Basic` resource with code
-  `http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`. Applications reading the Query
-  Directory can ignore it.
-- **To force a full sync**, delete that resource:
-  `DELETE <query directory>/Basic?code=http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`.
-  Do the same when syncs fail because the saved time is invalid. A full sync doesn't remove resources that were
-  deleted from the LRZA before; for that, delete all resources in the Query Directory, including this `Basic`
-  resource (otherwise the next sync only reads the changes since the saved time).
+The first sync into an empty Query Directory is a full sync; later syncs, also after a restart, read only the changes
+since then, including deletions. The Knooppunt keeps track of this in a `Basic` resource in the Query Directory. To
+force a full sync, delete it:
+`DELETE <query directory>/Basic?code=http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`. See
+[resetting the LRZA sync](../ig/input/pagecontent/query-directory.md#resetting-the-lrza-sync)
+for when to do this, and how to remove resources that were deleted from the LRZA.
 
 ### Registering addressing resources in the LRZA
 
@@ -850,8 +818,8 @@ The PIP must support the following capabilities:
 | 2 | Implied consent search | `GET /Consent?data={ResourceType}/{resourceId}` | Always                                            |
 | 3 | Resource content fetch | `GET /{ResourceType}/{id}`                      | Only when `pdp.pip.resourcecontentenabled = true` |
 
-A FHIR CapabilityStatement for the PIP server is available at
-[/docs/pip-capability-statement.json](/docs/pip-capability-statement.json).
+The [Policy Information Point](../ig/input/pagecontent/pip.md) page of the
+[Knooppunt FHIR server requirements IG](../ig/input/pagecontent/index.md) (`ig/`) lists these requirements, with a FHIR CapabilityStatement for the PIP server.
 
 #### Patient BSN Lookup
 

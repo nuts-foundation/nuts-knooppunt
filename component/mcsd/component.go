@@ -138,13 +138,9 @@ func New(config Config) (*Component, error) {
 	result := &Component{
 		config: config,
 		fhirAdminClientFn: func(baseURL *url.URL) fhirclient.Client {
-			return fhirclient.New(baseURL, tracing.NewHTTPClient(), &fhirclient.Config{
-				UsePostSearch: false,
-			})
+			return fhirclient.New(baseURL, tracing.NewHTTPClient(), libfhir.AdministrationDirectoryClientConfig())
 		},
-		fhirQueryClient: fhirclient.New(queryDirectoryFHIRBaseURL, httpClient, &fhirclient.Config{
-			UsePostSearch: false,
-		}),
+		fhirQueryClient:        fhirclient.New(queryDirectoryFHIRBaseURL, httpClient, libfhir.QueryDirectoryClientConfig()),
 		directoryResourceTypes: config.DirectoryResourceTypes,
 		lastUpdateTimes:        make(map[string]string),
 		updateMux:              &sync.RWMutex{},
