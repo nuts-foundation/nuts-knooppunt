@@ -97,12 +97,14 @@ jobs:
   # Signs the pushed image without a stored key: the certificate names this
   # workflow, the ref and the commit. A separate job, so that no build step can
   # request it. Another repository can call this workflow and its certificate
-  # would name this workflow too, hence the repository check.
+  # would name this workflow too, hence the repository check. A called
+  # workflow sees the caller's event, so a manual run of ci.yaml on main
+  # arrives here as workflow_dispatch.
   sign:
     needs: docker
     if: >-
       github.repository == 'nuts-foundation/nuts-knooppunt' &&
-      github.event_name == 'push' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
