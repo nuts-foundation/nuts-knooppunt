@@ -5,6 +5,7 @@ This document describes how to integrate with the Knooppunt.
 ## Table of Contents
 
 - [Addressing](#addressing)
+    - [LRZA synchronization and restarts](#lrza-synchronization-and-restarts)
     - [Registering addressing resources in the LRZA](#registering-addressing-resources-in-the-lrza)
 - [Localization (NVI)](#nvi)
 - [Online Consent (MITZ)](#consent-mitz)
@@ -50,7 +51,7 @@ Then, configure:
 ### Triggering synchronization
 
 To synchronize remote mCSD Directories to your local query directory, use the following endpoint to trigger a
-synchronization:
+synchronization (requires `mcsd.enabled: true`):
 
 ```http
 POST http://localhost:8081/mcsd/update
@@ -79,7 +80,7 @@ It will return a JSON report of the update per mCSD Administration Directory tha
 The Knooppunt contains a web-application to manually manage the mCSD Administration Directory entries (e.g. create
 organizations and endpoints).
 
-You can find the mCSD Admin application at:
+You can find the mCSD Admin application (requires `mcsdadmin.enabled: true`) at:
 
 ```http
 http://localhost:8080/mcsdadmin
@@ -120,6 +121,19 @@ complete:
 
 Because a placeholder already exists when its target arrives, the synchronization report counts that write as
 `updated` rather than `created`.
+
+### LRZA synchronization and restarts
+
+- **First sync** into an empty Query Directory is a full sync. **Later syncs**, also after a restart, read only the
+  changes since then, including deletions.
+- The Knooppunt keeps track of this in the Query Directory itself, in a `Basic` resource with code
+  `http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`. Applications reading the Query
+  Directory can ignore it.
+- **To force a full sync**, delete that resource:
+  `DELETE <query directory>/Basic?code=http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`.
+  Do the same when syncs fail because the saved time is invalid. A full sync doesn't remove resources that were
+  deleted from the LRZA before; for that, delete all resources in the Query Directory, including this `Basic`
+  resource (otherwise the next sync only reads the changes since the saved time).
 
 ### Registering addressing resources in the LRZA
 
@@ -299,6 +313,7 @@ Three sections in `knooppunt.yml` are required:
 ```yaml
 # NVI service endpoint and audience (URA of the NVI service provider)
 nvi:
+  enabled: true
   baseurl: "https://nvi.proeftuin.gf.irealisatie.nl/v1-poc/fhir"
   audience: "90000901"
 
@@ -517,6 +532,7 @@ Set the `notify_endpoint` in your Knooppunt configuration (`knooppunt.yml`):
 
 ```yaml
 mitz:
+  enabled: true
   mitzbase: "https://tst-api.mijn-mitz.nl/tst-us/mitz"
   notify_endpoint: "https://your-platform.example.com/mitz/notify"
   # ... other MITZ settings
@@ -584,26 +600,30 @@ mitz:
 
 ## Authentication
 
-This chapter describes how to use the Knooppunt to perform data exchanges, leveraging GF Authentication.
+This chapter describes how to use the Knooppunt to authenticate data exchanges.
+
+The generic functions have not specified authentication and authorization yet. Until they do, the Knooppunt uses what
+the Nuts node offers: the requesting organization proves who it is with the credentials in its wallet, and states the
+rest in self-asserted credentials, such as who its end user is and, where the use case asks for it, the patient's
+enrollment. Which credential types those are depends on the authorization server's access policy: the default policy for
+`medicatieoverdracht-gf` expects a `HealthCareProfessionalDelegationCredential` and a `PatientEnrollmentCredential`, the
+GF Sandbox's bgz policy a `NutsEmployeeCredential`. Nothing verifies a self-asserted credential beyond the
+organization's own identity: the organization vouches for it, whatever the credential type is called. This is an interim
+solution: once the generic functions specify authentication and authorization, the Knooppunt implements that instead.
 
 The EHR will need to:
 
-- Integrate with Dezi to have its end-users log in
-- Store the decrypted ID token from Dezi for use in data exchanges
 - Use the Knooppunt to request access tokens for data exchanges
+- Pass what the use case asks for, such as the end user and the patient's enrollment, as self-asserted credentials in
+  that request
 
 The Knooppunt will:
 
-- Perform access token request at remote EHRs for outbound data exchanges (Nuts node).
-    - If user is involved: take the attestation ("verklaring") the Dezi OIDC UserInfo object, to include in the access
-      token request
-- Validate the organization credentials and end-user credential (Dezi) for inbound data exchanges (Nuts node).
-    - Note: make sure the Nuts node trusts the right Dezi JKU using the `vcr.dezi.allowedjku` property. See
-      the [Nuts configuration guide](https://nuts-node.readthedocs.io/en/project-gf/pages/deployment/configuration.html#server-options)
-      for more information.
+- Perform access token requests at remote EHRs for outbound data exchanges (Nuts node).
+- Validate the credentials of the requesting party for inbound data exchanges (Nuts node).
 
 For more information on the Knooppunt's authentication endpoints, see
-the [Nuts node API reference](https://nuts-node.readthedocs.io/en/project-gf/pages/integrating/api.html).
+the [Nuts node API reference](https://nuts-node.readthedocs.io/en/v6.2/pages/integrating/api.html).
 
 ### Getting an access token
 
@@ -615,13 +635,32 @@ Content-Type: application/json
 
 {
   "authorization_server": "https://example.com/oauth2",
-  "scope": "some-scope",
-  "id_token": "eyJhbGci..."
+  "scope": "medicatieoverdracht-gf",
+  "credentials": [
+    {
+      "@context": ["https://www.w3.org/2018/credentials/v1"],
+      "type": ["VerifiableCredential", "HealthCareProfessionalDelegationCredential"],
+      "credentialSubject": {
+        "registeredBy": "http://fhir.nl/fhir/NamingSystem/uzi-nr-pers|000012345",
+        "roleCode": "http://fhir.nl/fhir/NamingSystem/role-code-pers|01.015",
+        "facilityType": "Z3"
+      }
+    },
+    {
+      "@context": ["https://www.w3.org/2018/credentials/v1"],
+      "type": ["VerifiableCredential", "PatientEnrollmentCredential"],
+      "credentialSubject": {
+        "patientId": "http://fhir.nl/fhir/NamingSystem/bsn|{bsn}",
+        "registeredBy": "urn:oid:2.16.528.1.1007.3.1.12345"
+      }
+    }
+  ]
 }
 ```
 
-To provide an end-user identity, include the `id_token` field with the decrypted ID token from Dezi.
-If no end-user identity is required, you may omit the `id_token` field.
+The `credentials` are self-asserted: leave out `issuer` and `credentialSubject.id`, the Nuts node fills both in with the
+requester's DID. Which credentials an authorization server expects depends on its access policy; the example matches
+the default policy for `medicatieoverdracht-gf` (`config/policy/accesspolicy.json`).
 
 Note that to successfully negotiate an access token, the local Nuts node must have been loaded with the right
 credentials.
@@ -638,7 +677,7 @@ Content-Type: application/x-www-form-urlencoded
 token=eyJhbGciOi...
 ```
 
-The response contains claims about the requesting party and if provided, claims about the end-user (Dezi).
+The response contains claims about the requesting party and, if the request carried them, about the end user.
 
 Example:
 
@@ -657,9 +696,6 @@ Example:
   "organization_name": "Hospital East",
   "organization_city": "Amsterdam",
   "user_id": "87654321",
-  "user_initials": "J.",
-  "user_surname_prefix": "van der",
-  "user_surname": "Broek",
   "user_role": "01.041"
 }
 ```

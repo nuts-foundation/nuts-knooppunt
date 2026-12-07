@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     so the reference is indexed for `_include` and chained search. Placeholders carry the
     `http://hapifhir.io/fhir/StructureDefinition/resource-placeholder` extension.
 
+### Changed
+- Knooppunt components are turned on or off with `config.<component>.enabled`. Only GF Addressing (`config.lrza`) is
+  enabled by default, and it requires `config.lrza.lrzabaseurl`: a default install fails to start until this is set.
+- GF Localization (NVI), Mitz, PDP, the mCSD update client and the mCSD admin web interface are disabled by default.
+  Set `config.nvi.enabled`, `config.mitz.enabled`, `config.pdp.enabled`, `config.mcsd.enabled` or
+  `config.mcsdadmin.enabled` to `true` to use them.
+- `config.mcsd` is no longer set by default.
+- The bundled PEPs (`pep-zonnebloem`, `pep-plataan`) ask the Knooppunt's PDP for decisions, so they now also need
+  `config.pdp.enabled: true`.
+
 ## [0.1.3] - 2025-01-12
 
 ### Added

@@ -17,15 +17,16 @@ package lrza
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	fhirclient "github.com/SanteonNL/go-fhir-client"
@@ -36,9 +37,11 @@ import (
 	"github.com/nuts-foundation/nuts-knooppunt/lib/coding"
 	libfhir "github.com/nuts-foundation/nuts-knooppunt/lib/fhirutil"
 	"github.com/nuts-foundation/nuts-knooppunt/lib/httpauth"
+	"github.com/nuts-foundation/nuts-knooppunt/lib/httpclient"
 	"github.com/nuts-foundation/nuts-knooppunt/lib/logging"
 	"github.com/nuts-foundation/nuts-knooppunt/lib/tlsutil"
 	"github.com/zorgbijjou/golang-fhir-models/fhir-models/fhir"
+	"golang.org/x/sync/semaphore"
 )
 
 var _ component.Lifecycle = &Component{}
@@ -62,12 +65,21 @@ var resourceTypes = []string{"Organization", "Location", "HealthcareService", "E
 // target exists, so without one _include and chained search miss the link even after the target lands.
 const searchPageSize = 100
 
+// maxPagesPerResourceType bounds the pages read from one resource type's feed in a single sync. It is a
+// guard against a server that keeps returning a next link, not a size limit, so it must stay far above
+// the size of the LRZA: at searchPageSize 100 it allows 1,000,000 resources per type in a full sync, or
+// as many history entries (versions, not resources) in an incremental one. Without it, Paginate's default
+// of 100 iterations made the sync fail on every run for any type with more than 9,900 resources.
+// CAPACITY.md estimates the largest type at about 3,000 pages.
+var maxPagesPerResourceType = 10_000
+
 // clockSkewBuffer is subtracted from local time when a Bundle's meta.lastUpdated is not available,
 // to account for clock differences between this client and the FHIR server.
 var clockSkewBuffer = 2 * time.Second
 
 func DefaultConfig() Config {
 	return Config{
+		Enabled: true,
 		Registration: RegistrationConfig{
 			URAAssignerKVK: coding.DefaultURAAssignerKVK,
 		},
@@ -75,6 +87,8 @@ func DefaultConfig() Config {
 }
 
 type Config struct {
+	// Enabled turns on GF Addressing: the LRZA sync client and registration proxy. Defaults to true.
+	Enabled bool `koanf:"enabled"`
 	// LRZABaseUrl is the base URL of the trusted source directory (the LRZA) to sync from.
 	LRZABaseUrl string `koanf:"lrzabaseurl"`
 	// QueryBaseUrl is the base URL of the local mCSD query directory that synced resources are
@@ -135,8 +149,9 @@ type Component struct {
 	fhirLRZAClient  fhirclient.Client
 	fhirQueryClient fhirclient.Client
 
-	lastUpdateTime string // _since value for the next incremental sync; empty means full sync
-	updateMux      *sync.Mutex
+	// syncLock lets one sync run at a time. It is a semaphore of weight 1 rather than a sync.Mutex,
+	// because waiting for it can be given up when the caller's context ends (see update).
+	syncLock *semaphore.Weighted
 
 	// registrar serves the /lrza/fhir write operations.
 	registrar *registrar
@@ -152,6 +167,22 @@ type Component struct {
 // the query directory rather than one per write.
 var syncAfterWriteDelay = 5 * time.Second
 
+// syncTimeout bounds one sync cycle, full or incremental. It is a guard against a sync that never ends (a
+// server that keeps returning a next link, say), not a size limit, so it must stay well above the duration
+// of a full sync: CAPACITY.md estimates 1.5 to 2.5 hours for the LRZA. A sync that stops making progress is
+// caught much earlier, by pageTimeout.
+var syncTimeout = 6 * time.Hour
+
+// pageTimeout bounds the time between two processed pages: fetching a page from the LRZA and applying it
+// to the query directory. Each of those is one request bounded by httpclient.DefaultRequestTimeout, so this
+// leaves room for both to take their full time.
+var pageTimeout = 5 * time.Minute
+
+var (
+	errSyncTimeout = errors.New("LRZA sync took longer than its timeout")
+	errPageTimeout = errors.New("LRZA sync made no progress within the page timeout")
+)
+
 // syncRun holds the state of a single sync cycle, threaded through each step (fetch -> build -> apply
 // -> record) so the steps take one argument instead of a growing parameter list. The search
 // configuration is set when the run is created; the remaining fields are filled as the run
@@ -160,17 +191,22 @@ type syncRun struct {
 	// configuration, set at construction
 	queryStart   time.Time
 	searchParams url.Values
+	// pageDone, if set, is called after each page has been applied to the query directory (see update).
+	pageDone func()
 
 	// working state, filled as the run progresses
 	// sourceLastUpdated is the source server's meta.lastUpdated from the first resource type's search
 	// set (the server's own clock), recorded as the next _since timestamp. Nil if the server didn't
-	// report one, in which case recordSyncTimestamp falls back to the local query start time.
+	// report one, in which case syncedUpToTime falls back to the local query start time.
 	sourceLastUpdated *string
 	tx                fhir.Bundle // transaction bundle applied to the query directory
 	report            UpdateReport
 }
 
 func New(config Config) (*Component, error) {
+	if config.LRZABaseUrl == "" {
+		return nil, fmt.Errorf("lrza.lrzabaseurl must be configured when LRZA component is enabled (or set lrza.enabled to false)")
+	}
 	sourceBaseURL, err := url.Parse(config.LRZABaseUrl)
 	if err != nil {
 		return nil, fmt.Errorf("invalid LRZA source FHIR base URL (url=%s): %w", config.LRZABaseUrl, err)
@@ -189,8 +225,8 @@ func New(config Config) (*Component, error) {
 	result := &Component{
 		config:          config,
 		fhirLRZAClient:  fhirclient.New(sourceBaseURL, sourceHTTPClient, &fhirclient.Config{UsePostSearch: false}),
-		fhirQueryClient: fhirclient.New(queryBaseURL, tracing.NewHTTPClient(), &fhirclient.Config{UsePostSearch: false}),
-		updateMux:       &sync.Mutex{},
+		fhirQueryClient: fhirclient.New(queryBaseURL, newQueryHTTPClient(), &fhirclient.Config{UsePostSearch: false}),
+		syncLock:        semaphore.NewWeighted(1),
 		syncRequests:    make(chan struct{}, 1),
 	}
 	// The write path shares the sync client's HTTP client: same mTLS certificate, tracing and OAuth2,
@@ -202,29 +238,56 @@ func New(config Config) (*Component, error) {
 	return result, nil
 }
 
+// maxConnsPerHost bounds the connections to one host. The sync is sequential, so this is mostly for the
+// registration path, where every EHR request makes its own calls: beyond the limit, a request waits for
+// a free connection (or for its context to end) instead of opening yet another one to the LRZA.
+const maxConnsPerHost = 8
+
+// newTransport returns the base transport for the clients to the LRZA and the query directory: the
+// shared one from httpclient.NewTransport, with at most maxConnsPerHost connections to one host.
+// tlsConfig carries the mTLS client certificate; nil means the default TLS settings.
+//
+// The timeouts of httpclient suit the sync as they are: DefaultResponseHeaderTimeout (30 s) leaves room
+// for the query directory applying a transaction of searchPageSize entries, and DefaultRequestTimeout
+// (2 minutes) for several slow attempts on top of retryTransport's own backoff of up to about 31 s.
+func newTransport(tlsConfig *tls.Config) *http.Transport {
+	transport := httpclient.NewTransport(tlsConfig)
+	transport.MaxConnsPerHost = maxConnsPerHost
+	return transport
+}
+
+// newQueryHTTPClient builds the HTTP client used to talk to the query directory: the base transport with
+// timeouts (see newTransport) and OpenTelemetry tracing. It doesn't retry: a failed page fails the sync,
+// and the next sync applies it again.
+func newQueryHTTPClient() *http.Client {
+	return httpclient.New(tracing.WrapTransport(newTransport(nil)))
+}
+
 // newSourceHTTPClient builds the HTTP client used to talk to the trusted source directory. It layers,
-// from the bottom up: an optional mTLS transport when a client certificate is configured (required by
-// the national LRZA environment), then OpenTelemetry tracing, then retrying of transient failures (see
-// retryTransport), then optional OAuth2 client-credentials. The same base transport - including mTLS
-// and retrying - is reused for OAuth2 token requests.
+// from the bottom up: a transport with timeouts for every phase of an attempt (see newTransport), with
+// the mTLS client certificate when one is configured (required by the national LRZA environment), then
+// OpenTelemetry tracing, then retrying of transient failures (see retryTransport), then optional OAuth2
+// client-credentials. The same base transport - including mTLS and retrying - is reused for OAuth2 token
+// requests. The client bounds each request, retries included, by httpclient.DefaultRequestTimeout.
 func newSourceHTTPClient(config Config) (*http.Client, error) {
-	var baseTransport = http.DefaultTransport
+	var tlsConfig *tls.Config
 	if config.TLSCertFile != "" {
-		tlsConfig, err := tlsutil.CreateTLSConfig(config.Config)
+		var err error
+		tlsConfig, err = tlsutil.CreateTLSConfig(config.Config)
 		if err != nil {
 			return nil, fmt.Errorf("LRZA mTLS is configured but failed to load: %w", err)
 		}
-		baseTransport = &http.Transport{TLSClientConfig: tlsConfig}
 	}
 
-	tracedTransport := tracing.WrapTransport(baseTransport)
+	tracedTransport := tracing.WrapTransport(newTransport(tlsConfig))
 	retryingTransport := wrapRetryTransport(tracedTransport)
 
 	// The current implementation in the iRealisatie proeftuin does not use oAuth delegation, this is therefore untested
 	if config.Auth.IsConfigured() {
+		// The client gets the timeout and redirect policy of httpclient.New (see NewOAuth2HTTPClient).
 		return httpauth.NewOAuth2HTTPClient(config.Auth, retryingTransport)
 	}
-	return &http.Client{Transport: retryingTransport}, nil
+	return httpclient.New(retryingTransport), nil
 }
 
 func (c *Component) Start() error {
@@ -262,7 +325,7 @@ func (c *Component) requestSync() {
 
 // runRequestedSyncs runs a sync for requests on syncRequests until ctx is cancelled. Each sync waits
 // syncAfterWriteDelay first, so the writes of a burst are picked up by one sync; a write that comes in
-// while a sync runs schedules exactly one more. update holds updateMux, so these serialize with syncs
+// while a sync runs schedules exactly one more. update holds syncLock, so these serialize with syncs
 // triggered through /lrza/update.
 func (c *Component) runRequestedSyncs(ctx context.Context) {
 	defer close(c.syncDone)
@@ -309,23 +372,64 @@ func (c *Component) TriggerLrzaSync(ctx context.Context, _ api.TriggerLrzaSyncRe
 // update runs one sync cycle: streams the trusted source's history page by page, applying each page as
 // its own transaction to the query directory, and records the timestamp for the next incremental sync
 // once everything has been applied successfully.
+//
+// Only one sync runs at a time, and a sync that stops making progress must not block every later one.
+// The comments below walk through how update makes sure of both.
 func (c *Component) update(ctx context.Context) (UpdateReport, error) {
-	c.updateMux.Lock()
-	defer c.updateMux.Unlock()
+	// Wait for a running sync to finish, but no longer than the caller is willing to: a request to
+	// /lrza/update gives up when its client does, and the sync after a write when the component stops.
+	if err := c.syncLock.Acquire(ctx, 1); err != nil {
+		return UpdateReport{}, fmt.Errorf("waiting for a running LRZA sync: %w", err)
+	}
+	defer c.syncLock.Release(1)
 
-	run := c.newSyncRun()
+	// Give up on a sync that takes too long altogether, or that stops making progress. Two timers can
+	// cancel the sync's context, each with its own cause, so the error says which limit was hit:
+	//   - deadline fires once, syncTimeout after the start;
+	//   - watchdog fires pageTimeout after the last processed page. Every page resets it (see
+	//     run.pageDone below), so it only fires when no page completes for that long.
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	deadline := time.AfterFunc(syncTimeout, func() { cancel(fmt.Errorf("%w (%s)", errSyncTimeout, syncTimeout)) })
+	defer deadline.Stop()
+	watchdog := time.AfterFunc(pageTimeout, func() { cancel(fmt.Errorf("%w (%s)", errPageTimeout, pageTimeout)) })
+	defer watchdog.Stop()
+
+	if c.config.QueryBaseUrl == "" {
+		return UpdateReport{Warnings: []string{}, Errors: []string{}}, errors.New("LRZA sync needs a query directory (lrza.querybaseurl)")
+	}
+	// Read on every sync rather than kept in memory: the query directory holds the only copy.
+	since, err := c.loadSyncedUpTo(ctx)
+	if err != nil {
+		return UpdateReport{Warnings: []string{}, Errors: []string{}}, err
+	}
+
+	run := c.newSyncRun(since)
+	run.pageDone = func() { watchdog.Reset(pageTimeout) }
 	slog.InfoContext(ctx, "Updating from central LRZA directory",
 		slog.Bool("incremental", run.incremental()))
 
 	if err := c.syncResourceTypes(ctx, run); err != nil {
+		// When the context was cancelled, the cause says why: one of the timers above, or the caller.
+		if cause := context.Cause(ctx); cause != nil {
+			err = fmt.Errorf("%w: %w", cause, err)
+		}
 		// Return progress tallied by already-applied pages rather than discarding it, and skip
-		// recordSyncTimestamp below so the next sync retries the whole window from the old
-		// lastUpdateTime instead of skipping past what never got applied. Safe to retry: every write
+		// saving the synced-up-to time below so the next sync retries the whole window from the old
+		// one instead of skipping past what never got applied. Safe to retry: every write
 		// is a PUT or DELETE by an id derived from the source's, so re-applying already-applied pages
 		// is a no-op.
 		return run.finalizedReport(), err
 	}
-	c.recordSyncTimestamp(ctx, run)
+	// Only save after changes: every save adds a version of the Basic resource, which the FHIR server
+	// keeps. After a sync without changes the old time is still correct. A failed save is an error, so a
+	// save that keeps failing (and so keeps every sync a full sync) gets noticed.
+	appliedChanges := run.report.CountCreated+run.report.CountUpdated+run.report.CountDeleted > 0
+	if appliedChanges {
+		if err := c.saveSyncedUpTo(ctx, c.syncedUpToTime(ctx, run)); err != nil {
+			return run.finalizedReport(), err
+		}
+	}
 
 	return run.finalizedReport(), nil
 }
@@ -333,15 +437,15 @@ func (c *Component) update(ctx context.Context) (UpdateReport, error) {
 // newSyncRun creates a run with the search parameters for this cycle. The first sync (no timestamp
 // known) is a full search of current resources; later syncs are incremental _history queries with
 // _since. Both pin newest-first ordering so deduplication can keep the first entry per resource.
-func (c *Component) newSyncRun() *syncRun {
+func (c *Component) newSyncRun(since time.Time) *syncRun {
 	params := url.Values{
 		"_count": []string{strconv.Itoa(searchPageSize)},
 		// Pin newest-first ordering: deduplication relies on it (a history Bundle is sorted with
 		// oldest versions last). Don't trust the server default.
 		"_sort": []string{"-_lastUpdated"},
 	}
-	if c.lastUpdateTime != "" {
-		params.Set("_since", c.lastUpdateTime)
+	if !since.IsZero() {
+		params.Set("_since", since.Format(time.RFC3339Nano))
 	}
 	return &syncRun{
 		queryStart:   time.Now(),
@@ -369,7 +473,13 @@ func (c *Component) syncResourceTypes(ctx context.Context, run *syncRun) error {
 				run.sourceLastUpdated = page.Meta.LastUpdated
 			}
 			firstPage = false
-			return c.syncPage(ctx, run, dedup, page.Entry)
+			if err := c.syncPage(ctx, run, dedup, page.Entry); err != nil {
+				return err
+			}
+			if run.pageDone != nil {
+				run.pageDone()
+			}
+			return nil
 		})
 		if err != nil {
 			return fmt.Errorf("failed to query %s: %w", resourceType, err)
@@ -410,12 +520,19 @@ func (c *Component) queryResourceType(ctx context.Context, run *syncRun, resourc
 		return fmt.Errorf("search of %s failed: %w", path, err)
 	}
 
+	// Paginate has a page cap of its own, with an error that calls hitting it a possible bug. Lift it and
+	// enforce maxPagesPerResourceType here, so the error says which cap was hit.
+	pages := 0
 	if err := fhirclient.Paginate(ctx, c.fhirLRZAClient, searchSet, func(page *fhir.Bundle) (bool, error) {
+		if pages == maxPagesPerResourceType {
+			return false, fmt.Errorf("more than %d pages, the page cap (maxPagesPerResourceType)", maxPagesPerResourceType)
+		}
+		pages++
 		if err := onPage(page); err != nil {
 			return false, err
 		}
 		return true, nil
-	}); err != nil {
+	}, fhirclient.WithMaxIterations(math.MaxInt)); err != nil {
 		return fmt.Errorf("processing %s failed: %w", path, err)
 	}
 	return nil
@@ -595,16 +712,17 @@ func requestMethodAt(tx fhir.Bundle, i int) (method fhir.HTTPVerb, ok bool) {
 	return method, false
 }
 
-// recordSyncTimestamp stores the timestamp used as the _since value for the next incremental sync.
-// It prefers the search result Bundle's meta.lastUpdated (the FHIR server's own clock, avoiding
-// skew) and falls back to the local query start time minus a buffer.
-func (c *Component) recordSyncTimestamp(ctx context.Context, run *syncRun) {
+// syncedUpToTime returns the time to save as "synced up to": the _since value for the next incremental
+// sync. It prefers the search result Bundle's meta.lastUpdated (the LRZA's own clock, avoiding skew)
+// and falls back to the local query start time minus a buffer.
+func (c *Component) syncedUpToTime(ctx context.Context, run *syncRun) time.Time {
 	if run.sourceLastUpdated != nil {
-		c.lastUpdateTime = *run.sourceLastUpdated
-		return
+		if sourceTime, err := time.Parse(time.RFC3339Nano, *run.sourceLastUpdated); err == nil {
+			return sourceTime
+		}
 	}
-	c.lastUpdateTime = run.queryStart.Add(-clockSkewBuffer).Format(time.RFC3339Nano)
-	slog.WarnContext(ctx, "Bundle meta.lastUpdated not available, using local time with buffer - may cause clock skew issues", logging.FHIRServer(c.config.LRZABaseUrl))
+	slog.WarnContext(ctx, "Bundle meta.lastUpdated not available or invalid, using local time with buffer - may cause clock skew issues", logging.FHIRServer(c.config.LRZABaseUrl))
+	return run.queryStart.Add(-clockSkewBuffer)
 }
 
 // finalizedReport returns the run's report with nil slices replaced by empty ones, for a nicer JSON

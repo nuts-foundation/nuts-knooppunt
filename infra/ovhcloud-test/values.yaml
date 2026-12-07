@@ -32,32 +32,23 @@ ingress:
 extraEnv:
   - name: NUTS_URL
     value: "https://knooppunt.test.gf.nuts.nl/nuts"
-  # Setting this REPLACES the node's own built-in defaults rather than
-  # adding to them (nuts-node vcr/vcr.go:170-184), so both have to be
-  # repeated here: mock-dezi's public ingress URL (matches mock-dezi's own
-  # deziJku below) and the two public dezi.nl URLs, which the node would
-  # otherwise still accept. Dropping either silently stops validating
-  # attestations from that source. Without this at all, every Dezi
-  # id_token fails closed: "fetching url ... rejected by whitelist".
-  - name: NUTS_VCR_DEZI_ALLOWEDJKU
-    value: "https://mock-dezi.test.gf.nuts.nl/dezi/jwks.json,https://auth.dezi.nl/dezi/jwks.json,https://acceptatie.auth.dezi.nl/dezi/jwks.json"
   # Export spans every 250 ms instead of the Go SDK's 5 s, as
   # docker-compose.sandbox.yml does: the viewer waits about a second for a
   # PRS span before it reports the evidence as unavailable.
   - name: OTEL_BSP_SCHEDULE_DELAY
     value: "250"
 
-# The NVI component is disabled unless baseurl is set
-# (component/nvi/component.go: Enabled() is FHIRBaseURL != ""). Matches
+# The NVI component is disabled by default and needs baseurl. Matches
 # docker-compose.yml's KNPT_NVI_BASEURL: http://hapi-fhir:7050/fhir/nvi -
 # same "/fhir/<tenant>" shape, our fhir service instead of hapi-fhir.
 config:
   nvi:
+    enabled: true
     baseurl: "http://fhir:8080/fhir/nvi"
     # The NVI's URA, the recipient the knooppunt pseudonymizes for: what
     # mock-prs registers a key for (docs/CONFIGURATION.md).
     audience: "90000901"
-  # component/mitz.Enabled() requires mitzbase. BGZ authorization needs it: its
+  # Mitz is disabled by default. BGZ authorization needs it: its
   # policy requires Mitz consent, which mock-mitz's closed-question endpoint
   # answers. notifyendpoint becomes the channel.endpoint of the consent
   # subscriptions the sandbox creates, so mock-mitz delivers its notifications
@@ -68,6 +59,7 @@ config:
   # notification posted to knooppunt.test.gf.nuts.nl is relayed like one from
   # mock-mitz.
   mitz:
+    enabled: true
     mitzbase: "http://mock-mitz:8080"
     notifyendpoint: "http://nuts-knooppunt:8080/mitz/notify"
     notifyforwardurl: "http://gf-sandbox-mitz-notify:8093/mitz/notify"
@@ -78,6 +70,7 @@ config:
   # single-data-holder (Zonnebloem), fine while it is the only organization
   # serving data through a PEP.
   pdp:
+    enabled: true
     pip:
       url: "http://fhir:8080/fhir/sunflower-patients"
   # Same gap again, for addressing. Matches docker-compose.yml's
@@ -292,16 +285,12 @@ mock-dezi:
     # a host has a tls: block, ingress-nginx redirects http to https by
     # default, and this is matched exactly by the OAuth2 redirect check.
     deziAllowedRedirectUris: "https://sandbox.test.gf.nuts.nl/demo/auth/callback"
-    # The chart default (mock-dezi:8443) is served over mock-dezi's own
-    # self-signed cert ("GF Sandbox Demo CA" - see helm/mock-dezi's
-    # certsSecretName), which the node doesn't trust, failing every
-    # retrieve with "certificate signed by unknown authority". /dezi/jwks.json
-    # is on the same mux as /authorize (mock-components/dezi/cmd/main.go) - it
-    # was already reachable on the plain HTTP port, just never exposed
-    # there - so routing it through the public ingress instead gets a real,
-    # already-trusted Let's Encrypt cert for free, with no cert-trust
-    # wiring needed at all. Confirmed hairpin routing (pod -> public
-    # ingress -> back into the cluster) works on this LoadBalancer.
+    # The jku each attestation names. The chart default (mock-dezi:8443) is
+    # in-cluster only, behind mock-dezi's self-signed cert ("GF Sandbox Demo
+    # CA" - see helm/mock-dezi's certsSecretName). /dezi/jwks.json is on the
+    # same mux as /authorize (mock-components/dezi/cmd/main.go), so this
+    # address serves the key set through the public ingress, under the public
+    # host's certificate. Nothing in the stack fetches it.
     deziJku: "https://mock-dezi.test.gf.nuts.nl/dezi/jwks.json"
 
 # The PRS the knooppunt's config.pseudo points at and the NVI's PRS_MOCK_URL

@@ -15,7 +15,6 @@ import (
 	"github.com/nuts-foundation/nuts-knooppunt/cmd"
 	"github.com/nuts-foundation/nuts-knooppunt/component/http"
 	"github.com/nuts-foundation/nuts-knooppunt/component/lrza"
-	"github.com/nuts-foundation/nuts-knooppunt/component/mcsd"
 	"github.com/nuts-foundation/nuts-knooppunt/component/mitz"
 	"github.com/nuts-foundation/nuts-knooppunt/component/nutsnode"
 	"github.com/nuts-foundation/nuts-knooppunt/component/nvi"
@@ -90,10 +89,7 @@ func StartWithNuts(t *testing.T, dataHolder hapi.Tenant) Details {
 	caPath := filepath.Join(PEPCertsDir(t), "ca.pem")
 	policyDir := setupNutsEnvironment(t, caPath)
 
-	// Before the node starts: it copies the allowed list into its validator at
-	// configuration time and compares whole URLs.
-	dezi := StartMockDezi(t)
-	t.Setenv("NUTS_VCR_DEZI_ALLOWEDJKU", dezi.JKU)
+	dezi := NewMockDezi(t)
 
 	// The bgz scope is not in config/policy: its presentation definition pins a
 	// certificate authority fingerprint, so it is rendered per deployment rather
@@ -157,8 +153,8 @@ func start(t *testing.T, options startOptions) Details {
 	config := cmd.DefaultConfig()
 	config.HTTP = http.TestConfig()
 	// The seeded central addressing directory is synced wholesale by the LRZA
-	// client, matching docker-compose.yml. No mCSD administration directory is
-	// configured: component/mcsd only syncs a root directory's discovery
+	// client, matching docker-compose.yml. The mCSD update client stays disabled
+	// (the default): component/mcsd only syncs a root directory's discovery
 	// pointers (mcsd-directory-payload Endpoints), and this directory holds
 	// each organization's own Organization/Endpoint resources instead.
 	//
@@ -167,10 +163,8 @@ func start(t *testing.T, options startOptions) Details {
 	config.LRZA.LRZABaseUrl = testData.LRZa.FHIRBaseURL.String()
 	config.LRZA.QueryBaseUrl = testData.Knooppunt.MCSD.QueryFHIRBaseURL.String()
 	config.LRZA.Registration.Signing = options.lrzaSigning
-	config.MCSD.QueryDirectory = mcsd.DirectoryConfig{
-		FHIRBaseURL: testData.Knooppunt.MCSD.QueryFHIRBaseURL.String(),
-	}
 	config.NVI = nvi.Config{
+		Enabled:     true,
 		FHIRBaseURL: testData.NVI.FHIRBaseURL.String(),
 		Audience:    "nvi",
 	}
@@ -192,6 +186,7 @@ func start(t *testing.T, options startOptions) Details {
 	// fixed port; the internal URL startKnooppunt returns is another listener.
 	notifyIntake := startNotifyIntake(t)
 	config.MITZ = mitz.Config{
+		Enabled:          true,
 		MitzBase:         mockMitz.GetURL(),
 		GatewaySystem:    "test-gateway",
 		SourceSystem:     "test-source",
@@ -233,6 +228,7 @@ func StartMITZ(t *testing.T) MITZDetails {
 	knooppuntInternalURL := startKnooppunt(t, cmd.Config{
 		HTTP: http.TestConfig(),
 		MITZ: mitz.Config{
+			Enabled:        true,
 			MitzBase:       mockMITZ.GetURL(),
 			NotifyEndpoint: "http://localhost:8080/consent/notify",
 			GatewaySystem:  "test-gateway",
@@ -272,6 +268,7 @@ func StartPEP(t *testing.T, config PEPTestConfig) PEPDetails {
 			},
 		},
 		MITZ: mitz.Config{
+			Enabled:       true,
 			MitzBase:      mockMitz.GetURL(),
 			GatewaySystem: "test-gateway",
 			SourceSystem:  "test-source",

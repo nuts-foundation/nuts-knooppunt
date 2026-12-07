@@ -160,8 +160,9 @@ cross-cutting below). Screens (the wireframe numbers these 1-8, splitting record
    system Y", the resolved endpoint).
 3. The practitioner explicitly confirms retrieval from that source before anything is pulled.
 5. **Authorization result page**: the GF Autorisatie outcome, top-level result plus all sub-checks performed under the
-   use-case policy: authentication check passed (Dezi VC, URA VC, RoletypeVC), practitioner role check passed (Dezi
-   info), consent check passed (verified via Mitz), data request scope check passed (within what the use case permits).
+   use-case policy: authentication check passed (De Plataan's organization credential, with the practitioner as De
+   Plataan states it), practitioner role check passed (the Dezi role as De Plataan states it), consent check passed
+   (verified via Mitz), data request scope check passed (within what the use case permits).
    **Demo disclaimer at the top**: in production these checks run on the source side and only a yes/no comes back; the
    breakdown is shown for demo purposes only.
 6. **Enriched home screen**: the overview now shows data from two sources, De Plataan and Zonnebloem, with source
@@ -206,7 +207,7 @@ Cross-cutting:
 
 One dataset, consistent across every system it touches. Extends the existing test/testdata vectors; applied by an
 idempotent loader that runs at deployment (the init compose service locally, a seed job/hook in the Helm deployment when
-hosted) and again on every reset.
+hosted). Every reset runs its patient part again (section 5.6).
 
 ### 5.1 Organizations
 
@@ -268,7 +269,7 @@ it.
 | Anna's consent (share with treating physicians: yes) | mock Mitz, one answer per patient: the mock's configured answer until the demo's consent control on the enriched record changes it, and again once reset or recycle restores it | PDP during the authorization step                       |
 | De Plataan's Mitz subscription for Anna              | mock Mitz, created during the patiëntaanmelding. It carries the Knooppunt's `/mitz/notify` as `channel.endpoint` (the Knooppunt's `notifyendpoint`), so the mock delivers a notification there and the Knooppunt forwards it to the sandbox's private intake (its `notifyforwardurl`). A stack that sets neither creates the subscription without an endpoint and nothing is delivered; the share screen says whether this sandbox has an intake                                                                                                                                                                                                                                                                                                                                                                                            | sandbox backend (renders the step 7 notification)       |
 | Access policy (BGZ scope requires Mitz consent)      | OPA bundles in the PDP                                                                                                                                                                                                                                                                                                                                                                                                                                                             | PEP and PDP on inbound retrieval                        |
-| Dezi session claims of S. el Amrani                 | mock Dezi login; the attestation becomes a `DeziUserCredential` inside the Nuts node                                                                                                                                                                                                                                                                                                                                                                                                                     | top bar display, PDP authentication and role sub-checks |
+| Dezi session claims of S. el Amrani                 | mock Dezi login; the sandbox states the practitioner as a self-asserted credential                                                                                                                                                                                                                                                                                                                                                                                                                       | top bar display, PDP authentication and role sub-checks |
 
 ### 5.5 The marker record (path 0b)
 
@@ -288,11 +289,11 @@ When the user saves in De Zonnebloem's EHR:
 ### 5.6 Reset semantics
 
 Reset = expunge the mutable stores (both FHIR datasets, NVI Lists, Mitz subscriptions and consent answers, step-event
-retention) and re-run
-the loader. After reset the fixed dataset is exactly restored (semantically identical fixtures; byte identity is not a
-HAPI guarantee), user-created records are gone, and the demo starts clean at step 1. A per-patient recycle also removes
-the records added for that patient in De Zonnebloem's EHR, found by their user-created tag; an untagged record someone
-else added stays until a global reset.
+retention) and reload their fixtures. The addressing directory keeps what the seed wrote: a demo never changes it, and
+only the seed is configured with the deployment's endpoint addresses. After reset the fixed dataset is exactly restored
+(semantically identical fixtures; byte identity is not a HAPI guarantee), user-created records are gone, and the demo
+starts clean at step 1. A per-patient recycle also removes the records added for that patient in De Zonnebloem's EHR,
+found by their user-created tag; an untagged record someone else added stays until a global reset.
 
 Two gaps against that as implemented, both recorded in `test/testdata/README.md`:
 
@@ -318,10 +319,11 @@ screen renders "Consent subscription started" over a subscription that was never
 detect it, because success is what it was told. `main` acknowledges the quirk in a `NOTE` in `CreateSubscription`; the
 fix belongs in its own PR against that component.
 
-Seeding is idempotent so reset, redeploy and first boot are the same code path. Because demo state is per patient
-(section 5.7), a global reset is rarely needed between demos: presenters consume fresh patients from the pool, and reset
-replenishes the pool once it runs dry. A per-patient recycle (restore one patient to unshared) covers the common case
-without touching anyone else's run. Both are demo-bar actions backed by endpoints, never a redeploy.
+Seeding is idempotent so redeploy and first boot are the same code path, and reset reuses its patient part. Because demo
+state is per patient (section 5.7), a global reset is rarely needed between demos: presenters consume fresh patients
+from the pool, and reset replenishes the pool once it runs dry. A per-patient recycle (restore one patient to unshared)
+covers the common case without touching anyone else's run. Both are demo-bar actions backed by endpoints, never a
+redeploy.
 
 ### 5.7 Demo pool and locking
 
@@ -518,13 +520,13 @@ section 3 fallback triggers occur.
 ### E2 Dezi login and session (GF Authentication)
 
 The split-screen mock Dezi login and a backend session carrying the practitioner claims (name, role, UZI number, URA),
-displayed permanently in the top bar. The session holds the signed Dezi attestation, which the access-token request
-submits as `id_token`; the resulting claims feed the PDP input downstream.
+displayed permanently in the top bar. The access-token request states the practitioner's Dezi number, name and role
+code as a self-asserted `NutsEmployeeCredential`, next to the organization context; the resulting claims feed the PDP
+input downstream, where the Mitz consent check needs them. Nothing checks that statement against Dezi: the requesting
+organization vouches for its practitioner, whatever the credential type is called. This is an interim solution: once the
+generic functions specify authentication and authorization, the sandbox follows them.
 
-The mock VC issuer is not involved. The Nuts node builds the Dezi credential itself from the submitted attestation,
-through `credential.CreateDeziUserCredential` in the nuts-node dependency (`vcr/credential/dezi.go` in that module, not
-a path in this repository); `mock-components/dezi/contract_test.go` calls it here against the real validator.
-Request-scoped credentials are passed as unsigned self-asserted JSON and rejected if they carry an issuer, and the
+The mock VC issuer is not involved. Request-scoped credentials are passed as unsigned self-asserted JSON and rejected if they carry an issuer, and the
 organization identity is a wallet-held `X509Credential` derived from a UZI certificate, which cannot be self-asserted
 because the validator requires a `did:x509` issuer. `NUTS_ISSUER_DID` belongs to the vektis-issuer's own Nuts-delegated
 signing mode and nothing on this path reads it. Should a BGZ presentation definition later require the issuer's
@@ -576,16 +578,16 @@ enriched home with per-item source attribution and marker highlighting.
 Everything in section 5: the plataan vector (URA 00000010), the idempotent bootstrap (did:web, wallet-held
 `X509Credential` for the URA, mCSD Organization plus Endpoint, tenant registration), Anna's two-source clinical data,
 the seeded NVI registration for De Zonnebloem, BSN verification against the RvIG test set, and the reset endpoint
-(expunge mutable stores, re-run the loader, and clear Mitz subscriptions where a mock is configured, reporting a partial
-restore where one is not; see section 5.6). The seed must run both as the
-compose init service and as a job in the hosted deployment; reset reuses it. Seeding covers the whole demo pool (section
-5.7), and the reset endpoint gains a per-patient recycle variant; both respect demo locks. The hosted deployment points
+(expunge mutable stores, reload their fixtures, and clear Mitz subscriptions where a mock is configured, reporting a
+partial restore where one is not; see section 5.6). The seed must run both as the compose init service and as a job in
+the hosted deployment; reset reuses its patient fixtures. Seeding covers the whole demo pool (section 5.7), and the
+reset endpoint gains a per-patient recycle variant; both respect demo locks. The hosted deployment points
 the pseudonymisation component (`prsurl`) at the mock PRS, as offline compose does since PR #561.
 
 - Extends: `test/testdata` vectors, the `init` compose service and its hosted seed-job counterpart, HAPI `$expunge`.
 - Acceptance: a fresh deployment (compose locally, Helm hosted) yields a findable, addressable, retrievable Anna without
-  manual steps; reset returns every store to the published fixture and removes user-created records, without
-  redeploying, within the two limits named in section 5.6.
+  manual steps; reset returns every store a demo changes to the published fixture and removes user-created records,
+  without redeploying, within the two limits named in section 5.6.
 
 ### E6 Step events (capture middleware)
 

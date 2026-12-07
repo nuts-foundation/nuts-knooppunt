@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Set up OPA
       uses: open-policy-agent/setup-opa@v2
@@ -29,7 +29,7 @@ jobs:
       run: opa check --strict component/pdp/policies/
 
     - name: Set up Go
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@v7
       with:
         go-version-file: go.mod
         cache-dependency-path: |
@@ -41,11 +41,24 @@ jobs:
 
     # The e2e tests run against this build of the HAPI image (mock-components/hapi) rather than the
     # published :main, so a change to the mock NVI or LRZA is tested in the pull request that makes it.
+    # The image layers are cached between runs, so the Maven dependencies are only downloaded again
+    # when a pom.xml changes. Without it every run downloads them from Maven Central, which rate
+    # limits the runners' shared IP addresses.
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
     - name: Build the HAPI image with the mock interceptors
-      run: docker build -t knooppunt-hapi:ci -f mock-components/hapi/Dockerfile mock-components
+      uses: docker/build-push-action@v7
+      with:
+        context: mock-components
+        file: mock-components/hapi/Dockerfile
+        load: true
+        tags: knooppunt-hapi:ci
+        cache-from: type=gha,scope=run-tests-hapi-image
+        cache-to: type=gha,mode=max,scope=run-tests-hapi-image,ignore-error=true
 
     - name: Set up Java
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v6
       with:
         distribution: temurin
         java-version: '17'
@@ -74,7 +87,7 @@ jobs:
       working-directory: test/testdata
 
     - name: Set up Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: '20'
         cache: 'npm'
