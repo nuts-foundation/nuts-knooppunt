@@ -93,6 +93,9 @@ jobs:
           tags: ${{ steps.docker_meta.outputs.tags }}
           cache-from: type=gha,scope=build-pep-image
           cache-to: type=gha,mode=max,scope=build-pep-image,ignore-error=true
+          # The runtime stage runs apk upgrade; from the cache it would keep the
+          # packages of its first build.
+          no-cache-filters: runtime
 
   # Signs the pushed image without a stored key: the certificate names this
   # workflow, the ref and the commit. A separate job, so that no build step can
