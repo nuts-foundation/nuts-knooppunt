@@ -1,7 +1,11 @@
 # Knooppunt Policy Enforcement Point (PEP)
 # NGINX with JavaScript module for authorization
 
-FROM nginx:1.31.10-alpine
+FROM nginx:1.31.10-alpine AS runtime
+
+# Alpine fixes that are newer than the base image. The build workflow ignores
+# the layer cache for this stage (no-cache-filters), so each build gets them.
+RUN apk upgrade --no-cache
 
 # Copy NGINX configuration files
 COPY nginx.conf /etc/nginx/nginx.conf

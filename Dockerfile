@@ -20,8 +20,11 @@ RUN mkdir /app
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -ldflags="-w -s -X 'github.com/nuts-foundation/nuts-knooppunt/component/status.GitCommit=${GIT_COMMIT}' -X 'github.com/nuts-foundation/nuts-knooppunt/component/status.GitBranch=${GIT_BRANCH}' -X 'github.com/nuts-foundation/nuts-knooppunt/component/status.GitVersion=${GIT_VERSION}'" -o /app/bin .
 
 # alpine
-FROM alpine:3.24.4
+FROM alpine:3.24.4 AS runtime
+# Alpine fixes that are newer than the base image. The build workflow ignores
+# the layer cache for this stage (no-cache-filters), so each build gets them.
 RUN apk update \
+  && apk upgrade --no-cache \
   && apk add --no-cache \
   tzdata \
   curl \
