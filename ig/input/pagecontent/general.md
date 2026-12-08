@@ -1,31 +1,52 @@
-These requirements apply to every FHIR server the Knooppunt calls: the [Query Directory](query-directory.html), the
-[Administration Directory](administration-directory.html) and the [Policy Information Point](pip.html). They follow
-from how the Knooppunt's FHIR client behaves: the `go-fhir-client` fork with the configuration in `lib/fhirutil`, over
-the HTTP clients of `lib/httpclient`.
+These requirements apply to all three servers: the [Query Directory](query-directory.html), the
+[Administration Directory](administration-directory.html) and the [Policy Information Point](pip.html).
 
 | ID | Requirement | Level | Test | Source |
 |---|---|---|---|---|
-| GEN-01 | The server speaks FHIR R4 (4.0.1) in JSON: it accepts `application/fhir+json` request bodies and answers `Accept: application/fhir+json` with JSON. | SHALL | A | `lib/fhirutil/client.go` |
-| GEN-02 | `Bundle.link` with relation `next` is an **absolute** URL that starts with the base URL as configured in the Knooppunt. The Knooppunt refuses any other next link. | SHALL | A | `fhirclient.Paginate` (`searching.go`) |
-| GEN-03 | Search by GET, with the parameters in the query string, is supported. The sync clients and the PDP search by GET; the mCSD Admin application searches by POST (AD-M2). | SHALL | A | `fhirutil.QueryDirectoryClientConfig`, `AdministrationDirectoryClientConfig`, `PIPClientConfig` |
-| GEN-04 | A token search value with an unencoded pipe character (`identifier=system` + pipe + `value`) is accepted. The Knooppunt itself encodes it, but EHR applications, and requests passed on by the PEP, often don't. | SHALL | A | EHR applications, `pep/` |
-| GEN-05 | An error response carries an OperationOutcome body; a 2xx response never carries an OperationOutcome with an issue of severity error or fatal, which the Knooppunt treats as an error. | SHOULD | A | `go-fhir-client` (`operation_outcome.go`) |
-| GEN-06 | A response body, such as a search page or a transaction response, stays under 10 MiB. The Knooppunt refuses a larger one. | SHALL | M | `fhirclient.DefaultConfig` (`MaxResponseSize`) |
-| GEN-07 | A request with `Cache-Control: no-cache` is never answered from a cache of earlier search results. The Knooppunt sends it to the Administration Directory (through the mCSD Admin application), the NVI and Mitz. | SHALL | A | `fhirutil.ClientConfig` |
-| GEN-08 | Responses fit within the Knooppunt's client timeouts where they apply: the response headers within 30 s, the whole request within 2 minutes. | SHOULD | M | `lib/httpclient` |
-| GEN-09 | OperationOutcome diagnostics don't echo patient data. The Knooppunt redacts known patterns before logging, but can't recognize everything. | SHOULD | M | `lib/fhirutil/redact.go` |
+| GEN-01 | The server SHALL support FHIR R4 (4.0.1) in JSON, for both requests and responses. | SHALL | A | `lib/fhirutil/client.go` |
+| GEN-02 | The server SHALL return `next` links as absolute URLs under the base URL the Knooppunt is configured with. | SHALL | A | `fhirclient.Paginate` (`searching.go`) |
+| GEN-03 | The server SHALL support search by GET, with the parameters in the query string. | SHALL | A | `fhirutil.QueryDirectoryClientConfig`, `AdministrationDirectoryClientConfig`, `PIPClientConfig` |
+| GEN-04 | The server SHALL accept an unencoded pipe character in a token search value. | SHALL | A | EHR applications, `pep/` |
+| GEN-05 | The server SHOULD return an OperationOutcome with every error, and SHOULD NOT return one with error or fatal issues in a 2xx response. | SHOULD | A | `go-fhir-client` (`operation_outcome.go`) |
+| GEN-06 | The server SHALL keep each response body, such as a search page or a transaction response, under 10 MiB. | SHALL | M | `fhirclient.DefaultConfig` (`MaxResponseSize`) |
+| GEN-07 | The server SHALL NOT answer a request with `Cache-Control: no-cache` from cached search results. | SHALL | A | `fhirutil.ClientConfig` |
+| GEN-08 | The server SHOULD send the response headers within 30 seconds and the whole response within 2 minutes. | SHOULD | M | `lib/httpclient` |
+| GEN-09 | OperationOutcome diagnostics SHOULD NOT contain patient data. | SHOULD | M | `lib/fhirutil/redact.go` |
 {: .grid}
 
 ### Notes
 
-- **GEN-02.** The base URL is the one in the Knooppunt's configuration, character for character: scheme, host, port and
-  path. A server behind a reverse proxy must build its links from the URL the Knooppunt uses, not from its own internal
-  address (see [L6](index.html#current-limitations)).
-- **GEN-06.** The 10 MiB limit bounds a search page of 100 resources (the page size the syncs use) and the response to a
-  transaction: up to 100 entries from the LRZA sync, up to 1000 from the mCSD sync. Directories with very large resources (embedded photos, long texts) should be checked.
-- **GEN-07.** HAPI FHIR reuses the results of an identical search for 60 s by default. The mCSD Admin application sends
-  `Cache-Control: no-cache`, so it sees its own writes at once. The sync clients don't yet
-  ([L12](index.html#current-limitations)).
-- **GEN-08.** The timeouts apply to the LRZA sync's clients today, for the LRZA and the Query Directory: a transaction of
-  100 entries must complete within the 30 s header timeout (QD-15). The other clients, the mCSD sync's included, have
-  none yet ([L7](index.html#current-limitations)).
+#### GEN-02
+
+Other next links are refused. Scheme, host, port and path must all match. Behind a reverse proxy, build links from
+the public URL, not the internal one ([L6](index.html#current-limitations)).
+
+#### GEN-03
+
+The mCSD Admin application searches by POST instead ([AD-M2](administration-directory.html#managed-through-the-mcsd-admin-application)).
+
+#### GEN-04
+
+EHR applications often send the pipe unencoded, and the PEP passes their requests on unchanged.
+
+#### GEN-05
+
+A 2xx response with such an OperationOutcome is treated as a failure.
+
+#### GEN-06
+
+Larger responses are refused. Search pages hold 100 resources, and transactions up to 1000 entries. Check this if
+your directory holds large resources, such as embedded photos.
+
+#### GEN-07
+
+The mCSD Admin application sends this header to see its own changes immediately. HAPI FHIR otherwise reuses search
+results for 60 seconds. The syncs don't send it ([L12](index.html#current-limitations)).
+
+#### GEN-08
+
+Only the LRZA sync applies these timeouts today ([L7](index.html#current-limitations)).
+
+#### GEN-09
+
+Known patterns are removed from diagnostics before logging, but not every kind of patient data can be recognized.
