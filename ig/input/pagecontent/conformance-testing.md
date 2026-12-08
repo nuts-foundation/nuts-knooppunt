@@ -1,15 +1,13 @@
-The Knooppunt repository has a conformance test suite (`test/conformance`) that checks a FHIR server against the
-requirements marked **A** in this IG. Run it against your own server before you put it behind a Knooppunt, and again
-after upgrading the server.
+The test suite in `test/conformance` checks a FHIR server against the requirements marked A. Run it before you go
+live, and after every server upgrade.
 
-The suite calls the server through the same client configuration the Knooppunt uses for that role (`lib/fhirutil`), so
-client-side rules such as the next-link check (GEN-02) and the response size limit (GEN-06) apply as in production.
-Each test is named after the requirement it checks: `Test_QD02_AcceptsUnresolvedReference` checks QD-02.
+The suite calls your server with the Knooppunt's own client settings, so client-side checks such as the next-link rule
+(GEN-02) apply as in production. Each test is named after its requirement: `Test_QD02_AcceptsUnresolvedReference`
+checks QD-02.
 
-### Running it
+### Running the suite
 
-You need Go (the version in the repository's `go.mod`) and a checkout of the Knooppunt repository at the release you
-deploy. Then point the suite at your servers:
+You need Go, at the version in `go.mod`, and a checkout of the Knooppunt release you deploy. Then run:
 
 ```sh
 export KNPT_CONFORMANCE_QUERY_URL=https://fhir.example.com/fhir/query-directory
@@ -19,54 +17,58 @@ export KNPT_CONFORMANCE_WRITE=true
 go test ./test/conformance/... -v
 ```
 
-A role whose URL isn't set is skipped, so you can test one role at a time.
+Leave out a URL to skip that role.
 
 | Variable | Meaning |
 |---|---|
-| `KNPT_CONFORMANCE_QUERY_URL` | FHIR base URL of the mCSD Query Directory, as configured in the Knooppunt (`mcsd.query.fhirbaseurl`, `lrza.querybaseurl`). |
-| `KNPT_CONFORMANCE_ADMIN_URL` | FHIR base URL of the own mCSD Administration Directory (`mcsdadmin.fhirbaseurl`). |
-| `KNPT_CONFORMANCE_PIP_URL` | FHIR base URL of the Policy Information Point (`pdp.pip.url`). |
-| `KNPT_CONFORMANCE_WRITE` | `true` allows the tests that write. Most tests write; without it they are skipped. |
-| `KNPT_CONFORMANCE_PIP_PATIENT_ID` | For a PIP you don't let the suite write to: an existing Patient with a BSN (PIP-01). |
-| `KNPT_CONFORMANCE_PIP_CONSENT_DATA` | For a PIP you don't let the suite write to: a resource (`Type/id`) that Consents refer to (PIP-02, GEN-02). |
-| `KNPT_CONFORMANCE_PIP_READS` | For a PIP you don't let the suite write to: resources (`Type/id`, comma-separated) that inbound requests target (PIP-04). |
+| `KNPT_CONFORMANCE_QUERY_URL` | Base URL of the Query Directory, as in the Knooppunt's `mcsd.query.fhirbaseurl` and `lrza.querybaseurl`. |
+| `KNPT_CONFORMANCE_ADMIN_URL` | Base URL of your Administration Directory, as in `mcsdadmin.fhirbaseurl`. |
+| `KNPT_CONFORMANCE_PIP_URL` | Base URL of the Policy Information Point, as in `pdp.pip.url`. |
+| `KNPT_CONFORMANCE_WRITE` | Set to `true` to run the tests that write. Most tests do. |
+| `KNPT_CONFORMANCE_PIP_PATIENT_ID` | If the suite may not write to your PIP: an existing Patient with a BSN, for PIP-01. |
+| `KNPT_CONFORMANCE_PIP_CONSENT_DATA` | If the suite may not write to your PIP: a resource (`Type/id`) that Consents refer to, for PIP-02 and GEN-02. |
+| `KNPT_CONFORMANCE_PIP_READS` | If the suite may not write to your PIP: a comma-separated list of resources (`Type/id`) that incoming requests target, for PIP-04. |
 {: .grid}
 
-> **Point the writing tests at an empty, dedicated tenant**, never at a directory or EHR in use. The suite writes
-> resources with unique ids and identifiers, and deletes them afterwards with plain deletes (no `$expunge`), but a
-> failed run can leave resources behind, and deletes stay in the server's history.
+> **Run the writing tests against an empty tenant set aside for testing**, never against a directory or EHR in use.
+> The suite cleans up after itself with ordinary deletes, but a failed run can leave resources behind, and deleted
+> resources stay in the server's history.
 
-Use the same base URL the Knooppunt will use, character for character: GEN-02 checks that the server's next
-links start with it.
+Use exactly the base URLs from the Knooppunt's configuration. GEN-02 checks next links against them.
 
-### Reading the result
+### Reading the results
 
-- A **failed** test means the server doesn't meet that requirement. A failed test of a **SHOULD** requirement (GEN-05,
-  QD-04) means the Knooppunt works, but less well.
-- A **skipped** test wasn't run: its role isn't configured, or it writes and `KNPT_CONFORMANCE_WRITE` isn't set. The
-  skip message says which.
-- Some tests report what they observe without failing, marked "informative" in the output:
-  `Test_QD10_ConditionalReferenceBySource/no_target` reports what the server does with a conditional reference that
-  matches nothing ([L11](index.html#current-limitations)), and QD-04 whether placeholders carry HAPI's marker extension.
-- Requirements marked **M** aren't tested: check them against the server's documentation and your data.
+| Result | Meaning |
+|---|---|
+| Failed | The server doesn't meet the requirement. For a SHOULD requirement, such as GEN-05 or QD-04, things still work, but less well. |
+| Skipped | The role isn't configured, or the test writes and `KNPT_CONFORMANCE_WRITE` isn't set. The message says which. |
+{: .grid}
 
-### In the Knooppunt's CI
+Some tests also log what they see, without passing or failing on it. QD-10 reports what the server does with a
+conditional reference that matches nothing ([L11](index.html#current-limitations)), and QD-04 whether placeholders
+carry HAPI's marker.
 
-CI runs the suite against `hapiproject/hapi:v8.2.0-2` with exactly the HAPI settings the Helm chart ships
-(`fhir.configExtra` in `helm/nuts-knooppunt/values.yaml`), once unpartitioned and once with each role in its own
-partition. It uses the image's embedded database rather than the chart's PostgreSQL. It also runs two negative
-controls, to show that tests detect a server without the setting they are about: HAPI on its own defaults must fail
-QD-02 and QD-07, and HAPI with the Helm settings but without placeholders must fail QD-03. The suite starts HAPI itself
-when `KNPT_CONFORMANCE_HAPI` is set:
+Requirements marked M aren't tested. Check those against your server's documentation and your data.
+
+### In CI
+
+CI runs the suite against `hapiproject/hapi:v8.2.0-2` with the HAPI settings from the Helm chart, once without
+partitions and once with each role in its own partition. It uses the image's built-in database, not the chart's
+PostgreSQL.
+
+CI also runs two negative controls, to show the tests catch what they're meant to. HAPI on its defaults must fail
+QD-02 and QD-07, and HAPI with the Helm settings minus placeholders must fail QD-03.
+
+The suite starts HAPI itself when `KNPT_CONFORMANCE_HAPI` is set:
 
 ```sh
 KNPT_CONFORMANCE_HAPI=helm go test ./test/conformance/... -v              # the Helm chart's settings
-KNPT_CONFORMANCE_HAPI=helm-partitioned go test ./test/conformance/... -v  # the same, partitioned
+KNPT_CONFORMANCE_HAPI=helm-partitioned go test ./test/conformance/... -v  # the same, with partitions
 KNPT_CONFORMANCE_HAPI=defaults go test ./test/conformance/... -run 'Test_QD0[27]_' -v  # negative control
 KNPT_CONFORMANCE_HAPI=helm-without-placeholders go test ./test/conformance/... -run 'Test_QD03_' -v  # negative control
 ```
 
-`KNPT_CONFORMANCE_HAPI_IMAGE` overrides the image, e.g. to try a new HAPI version.
+Set `KNPT_CONFORMANCE_HAPI_IMAGE` to try another HAPI version.
 
-`TestCatalogue` keeps this IG and the suite in step: it reads the requirement tables of these pages and fails when a
-requirement marked **A** has no test, or a test refers to a requirement that isn't marked **A**.
+`TestCatalogue` keeps this guide and the suite in step. It reads the requirement tables and fails if a requirement
+marked A has no test, or a test has no requirement marked A.
