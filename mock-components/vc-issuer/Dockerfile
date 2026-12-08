@@ -1,10 +1,10 @@
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 
 # Build-time base: deps/builder only produce platform-independent JS output
 # (Prisma generates every configured binaryTarget regardless of host arch —
 # see schema.prisma), so they run on the build host platform instead of
 # being emulated per target platform.
-FROM --platform=$BUILDPLATFORM node:20-alpine AS base-build
+FROM --platform=$BUILDPLATFORM node:24-alpine AS base-build
 
 # Dependencies stage
 FROM base-build AS deps
@@ -36,8 +36,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Install OpenSSL for Prisma
 RUN apk add --no-cache openssl
 
-# Point Node.js to system CA certificates
-# Using NODE_OPTIONS as NODE_EXTRA_CA_CERTS doesn't work with fetch in Node 20
+# Point Node.js to the system CA certificates: the OpenSSL store instead of
+# the CAs bundled with Node.js
 ENV NODE_OPTIONS="--use-openssl-ca"
 ENV SSL_CERT_DIR=/etc/ssl/certs
 ENV SSL_CERT_FILE=/etc/ssl/cert.pem
