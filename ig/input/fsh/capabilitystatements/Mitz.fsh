@@ -1,12 +1,12 @@
-// Informative: what the Knooppunt relies on from a national service. Its own IG specifies it; this statement
-// only records what the Knooppunt uses, and there are no conformance tests for it.
+// For information only. A national IG specifies this service. This statement records what the Knooppunt uses
+// of it, and there are no conformance tests for it.
 
 Instance: knooppunt-mitz
 InstanceOf: CapabilityStatement
-Title: "Mitz, as used by the Knooppunt (informative)"
+Title: "Mitz, as used by the Knooppunt"
 Usage: #definition
-* insert RequirementsStatement(KnooppuntMitz, Mitz as used by the Knooppunt, [[Informative. What the Knooppunt's Mitz component relies on from Mitz.]])
-* rest[0].documentation = "Informative; see national-services.html. Errors carry an OperationOutcome."
+* insert RequirementsStatement(KnooppuntMitz, Mitz as used by the Knooppunt, [[For information only. What the Knooppunt expects from Mitz.]])
+* rest[0].documentation = "See national-services.html. Errors come with an OperationOutcome."
 * rest[0].resource[+].type = #Subscription
 * rest[0].resource[=] insert Expectation(SHALL)
-* rest[0].resource[=] insert Interaction(SHALL, create, [[`POST Subscription`; the response's Location carries the id.]])
+* rest[0].resource[=] insert Interaction(SHALL, create, [[`POST Subscription`. The response's Location holds the new id.]])

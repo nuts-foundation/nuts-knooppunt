@@ -19,3 +19,20 @@ every pull request that touches `ig/` (`.github/workflows/ig.yaml`) and fails on
 
 When you change a requirement, update `input/pagecontent/changes.md`, and the conformance suite if its **Test**
 column is **A**.
+
+## Writing
+
+Keep the pages short and plain. Vendors read them to decide what to configure.
+
+- **Requirements.** One sentence per table row, in the form "The server SHALL …" or "… SHOULD …", at most about 25
+  words. Leave the reason out of the table.
+- **Notes.** Put the reason under a `#### <ID>` heading below the table, in one or two short paragraphs. Skip the note
+  if it would only repeat the requirement.
+- **Colons and brackets.** Use at most one colon per paragraph; use a full stop instead. Use brackets only for
+  abbreviations and short references. File paths and function names belong in the Source column.
+- **Subject.** Write "the server" in requirements and "you" when telling the reader what to do. Write "the Knooppunt"
+  only when its own behaviour is the point.
+- **Avoid** chains of "so", hedges like "itself" and "yet", and stock phrases. Say "for information only" once per
+  page, not per item.
+- **Don't change** IDs, the five table columns, the SHALL/SHOULD level or the A/M marking without updating the
+  conformance suite. `TestCatalogue` checks them.
