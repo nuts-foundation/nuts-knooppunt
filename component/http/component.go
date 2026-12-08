@@ -62,11 +62,11 @@ func DefaultConfig() Config {
 	return Config{
 		InternalInterface: InterfaceConfig{
 			Address:     ":8081",
-			MaxBodySize: 10 << 20,
+			MaxBodySize: 10 * mebibyte,
 		},
 		PublicInterface: InterfaceConfig{
 			Address:     ":8080",
-			MaxBodySize: 1 << 20,
+			MaxBodySize: 1 * mebibyte,
 		},
 	}
 }

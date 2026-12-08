@@ -1,6 +1,7 @@
 package nutsnode
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -46,7 +47,13 @@ func proxyErrorHandler(w http.ResponseWriter, r *http.Request, err error) {
 		http.Error(w, http.StatusText(http.StatusRequestEntityTooLarge), http.StatusRequestEntityTooLarge)
 		return
 	}
-	slog.ErrorContext(r.Context(), "Proxy error", slog.String("method", r.Method), slog.String("url", logging.RedactURL(r.URL)), logging.Error(err))
+	attrs := []any{slog.String("method", r.Method), slog.String("url", logging.RedactURL(r.URL)), logging.Error(err)}
+	if errors.Is(err, context.Canceled) {
+		// The caller went away mid-request; anyone on the public interface can cause this.
+		slog.InfoContext(r.Context(), "Proxy request canceled by client", attrs...)
+	} else {
+		slog.ErrorContext(r.Context(), "Proxy error", attrs...)
+	}
 	w.WriteHeader(http.StatusBadGateway)
 }
 

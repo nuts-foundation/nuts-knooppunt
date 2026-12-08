@@ -1,7 +1,13 @@
 package nutsnode
 
 import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
@@ -105,5 +111,29 @@ func Test_createProxy_BodyLimit(t *testing.T) {
 		recorder := httptest.NewRecorder()
 		createProxy(unreachable, nil).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/foo", nil))
 		assert.Equal(t, http.StatusBadGateway, recorder.Code)
+	})
+}
+
+func Test_proxyErrorHandler_LogLevel(t *testing.T) {
+	logAt := func(t *testing.T, err error) string {
+		var logs bytes.Buffer
+		originalLogger := slog.Default()
+		slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
+		t.Cleanup(func() { slog.SetDefault(originalLogger) })
+
+		recorder := httptest.NewRecorder()
+		proxyErrorHandler(recorder, httptest.NewRequest(http.MethodGet, "/foo", nil), err)
+		assert.Equal(t, http.StatusBadGateway, recorder.Code)
+
+		var entry struct{ Level string }
+		require.NoError(t, json.Unmarshal(logs.Bytes(), &entry))
+		return entry.Level
+	}
+
+	t.Run("client disconnect is INFO", func(t *testing.T) {
+		assert.Equal(t, "INFO", logAt(t, fmt.Errorf("read body: %w", context.Canceled)))
+	})
+	t.Run("other errors are ERROR", func(t *testing.T) {
+		assert.Equal(t, "ERROR", logAt(t, errors.New("connection refused")))
 	})
 }

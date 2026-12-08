@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nuts-foundation/nuts-knooppunt/lib/netutil"
 	"github.com/stretchr/testify/assert"
@@ -93,7 +94,7 @@ func TestComponent_Start(t *testing.T) {
 			request, err := http.NewRequest(http.MethodGet, "http://"+cfg.PublicInterface.Address+"/", nil)
 			require.NoError(t, err)
 			// net/http allows 4 KiB of slop on top of MaxHeaderBytes before it answers 431.
-			request.Header.Set("X-Large", strings.Repeat("a", maxHeaderBytes+8<<10))
+			request.Header.Set("X-Large", strings.Repeat("a", maxHeaderBytes+8*kibibyte))
 			response, err := http.DefaultClient.Do(request)
 			require.NoError(t, err)
 			defer response.Body.Close()
@@ -102,13 +103,30 @@ func TestComponent_Start(t *testing.T) {
 		t.Run("headers under the limit pass", func(t *testing.T) {
 			request, err := http.NewRequest(http.MethodGet, "http://"+cfg.PublicInterface.Address+"/", nil)
 			require.NoError(t, err)
-			request.Header.Set("X-Large", strings.Repeat("a", 32<<10))
+			request.Header.Set("X-Large", strings.Repeat("a", 32*kibibyte))
 			response, err := http.DefaultClient.Do(request)
 			require.NoError(t, err)
 			defer response.Body.Close()
 			assert.Equal(t, http.StatusOK, response.StatusCode)
 		})
 	})
+}
+
+func TestComponent_ServerTimeouts(t *testing.T) {
+	mux := http.NewServeMux()
+	instance := New(testConfigOnFreePorts(t), mux, mux)
+	require.NoError(t, instance.Start())
+	defer instance.Stop(context.Background())
+
+	for name, server := range map[string]*http.Server{"public": instance.publicServer, "internal": instance.internalServer} {
+		assert.Equal(t, 10*time.Second, server.ReadHeaderTimeout, name)
+		assert.Equal(t, 60*time.Second, server.ReadTimeout, name)
+		assert.Equal(t, 120*time.Second, server.IdleTimeout, name)
+		assert.Equal(t, 64*kibibyte, server.MaxHeaderBytes, name)
+	}
+	assert.Equal(t, 60*time.Second, instance.publicServer.WriteTimeout)
+	// A write timeout here would cut off POST /lrza/update and POST /mcsd/update.
+	assert.Zero(t, instance.internalServer.WriteTimeout)
 }
 
 func Test_limitBody(t *testing.T) {

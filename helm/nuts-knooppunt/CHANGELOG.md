@@ -15,11 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `http://hapifhir.io/fhir/StructureDefinition/resource-placeholder` extension.
 - Limits on inbound requests:
   - `config.http.public.maxbodysize` and `config.http.internal.maxbodysize` - Largest request body in bytes
-    (defaults: 1 MiB public, 10 MiB internal). Larger bodies get `413`, also through the `/nuts` proxy.
+    a route reads (defaults: 1 MiB public, 10 MiB internal). A route that reads past it answers `413`, also through
+    the `/nuts` proxy, except the mCSD admin forms (`400`); `/mitz/notify` accepts at most 1 MiB.
   - Both HTTP servers now have fixed timeouts (10s to read headers, 60s to read the request, 120s idle) and a 64 KiB
     header limit (`431` above it). The public server also has a 60s write timeout.
   - The internal API now checks the request Content-Type against `openapi.yaml`.
-- README: "Ingress hardening" section on body size and rate-limit annotations for ingress-nginx.
+- README: "Ingress hardening" section on body size and rate limits at the ingress or gateway, with
+  ingress-nginx annotations as an example.
 
 ### Changed
 - Internal API: a body over the limit now gets `413` with a FHIR OperationOutcome (issue code `too-long`) instead of

@@ -5,6 +5,12 @@ import (
 	"time"
 )
 
+// Byte sizes, for readable limits.
+const (
+	kibibyte = 1024
+	mebibyte = 1024 * kibibyte
+)
+
 // Fixed limits for both HTTP servers. They are deliberately not configurable, to keep the config
 // surface small; only the body size differs per interface (InterfaceConfig.MaxBodySize).
 const (
@@ -16,7 +22,7 @@ const (
 	idleTimeout = 120 * time.Second
 	// maxHeaderBytes bounds the request line and headers, so the URL and query string too.
 	// A request over it gets 431.
-	maxHeaderBytes = 64 << 10
+	maxHeaderBytes = 64 * kibibyte
 	// publicWriteTimeout bounds writing the response on the public interface.
 	publicWriteTimeout = 60 * time.Second
 	// internalWriteTimeout is 0 (no limit): POST /lrza/update and POST /mcsd/update run a full

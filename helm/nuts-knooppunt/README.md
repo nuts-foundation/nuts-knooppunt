@@ -187,9 +187,11 @@ helm upgrade my-nuts-knooppunt . -f values.yaml
 
 The Knooppunt bounds every request itself: request bodies are limited to `config.http.public.maxbodysize` (1 MiB by
 default) on the public interface and `config.http.internal.maxbodysize` (10 MiB) on the internal one, and both
-interfaces have fixed header and read timeouts. It does not rate-limit; do that at the ingress.
+interfaces have fixed header and read timeouts. It does not rate-limit; do that at the ingress or gateway.
 
-For ingress-nginx on the public host:
+Whichever ingress or gateway serves the public host should limit the body size (to at least the public body limit),
+the request rate and the concurrent connections per client. For ingress-nginx (retired in March 2026, no more
+security fixes):
 
 - Set `nginx.ingress.kubernetes.io/proxy-body-size` to at least the public body limit. Its default, `1m`, already
   matches the Knooppunt's default. If you raise `config.http.public.maxbodysize`, raise this too, or the ingress
