@@ -6,19 +6,20 @@ name: 'Image scan'
 # Go toolchain a binary was built with are only visible in the image, and a
 # published image is not rebuilt when a new CVE appears. A finding at or above the
 # image's severity threshold (see the matrix) that is not accepted in
-# .trivyignore.yaml fails the scan of that image, and scheduled runs then post to
-# Slack. Errors only: nothing on success.
+# .trivyignore.yaml, nor dropped by the mock policy, fails the scan of that image,
+# and scheduled runs then post to Slack. Errors only: nothing on success.
 on:
   schedule:
     # Weekdays at 08:30 UTC, after govulncheck.
     - cron: '30 8 * * 1-5'
-  # On pull requests only when the scan or the accepted findings change. It
-  # always scans the published :main images, not the pull request.
+  # On pull requests only when the scan, the mock policy or the accepted findings
+  # change. It always scans the published :main images, not the pull request.
   pull_request:
     branches:
       - main
     paths:
       - .github/workflows/image-scan.yaml
+      - .github/trivy-mock-policy.rego
       - .trivyignore.yaml
   workflow_dispatch:
 
@@ -48,21 +49,29 @@ jobs:
             severity: HIGH,CRITICAL
           # The seed and the mocks run on the same cluster, so they are scanned too,
           # but they are test tooling rather than something we ship: only critical
-          # findings fail them.
+          # findings fail them, minus the ones whose CVSS vectors rule out a takeover
+          # by an anonymous attacker over the network (.github/trivy-mock-policy.rego,
+          # a heuristic; Trivy marks Rego filtering experimental).
           - image: knooppunt-sandbox-seed
             severity: CRITICAL
+            ignore-policy: .github/trivy-mock-policy.rego
           - image: fake-nvi
             severity: CRITICAL
+            ignore-policy: .github/trivy-mock-policy.rego
           - image: mock-vc-issuer
             severity: CRITICAL
+            ignore-policy: .github/trivy-mock-policy.rego
           - image: mock-mitz
             severity: CRITICAL
+            ignore-policy: .github/trivy-mock-policy.rego
           - image: mock-dezi
             severity: CRITICAL
+            ignore-policy: .github/trivy-mock-policy.rego
           - image: mock-prs
             severity: CRITICAL
+            ignore-policy: .github/trivy-mock-policy.rego
     steps:
-      # Only for .trivyignore.yaml.
+      # Only for .trivyignore.yaml and the mock policy.
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -81,6 +90,8 @@ jobs:
           severity: ${{ matrix.severity }}
           ignore-unfixed: true
           trivyignores: .trivyignore.yaml
+          # Empty for our own images: the action then passes no policy.
+          ignore-policy: ${{ matrix.ignore-policy }}
           exit-code: '1'
           format: table
           # Not cached: the Actions cache is shared with the image builds and
