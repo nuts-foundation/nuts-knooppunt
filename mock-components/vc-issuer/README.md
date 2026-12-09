@@ -22,7 +22,7 @@ This service implements the [OpenID for Verifiable Credential Issuance (OID4VCI)
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 24+
 - Docker and Docker Compose
 
 ### Development Setup
