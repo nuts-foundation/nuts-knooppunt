@@ -10,3 +10,5 @@ and `docs/pip-capability-statement.json`, and adds the ones that were never writ
 - A CapabilityStatement per role.
 - The LRZA sync state profile, CodeSystem and extension, at the URLs the Knooppunt already used.
 - The conformance test suite and the HAPI FHIR page.
+- The roles follow the GF Care Services Directory IG 1.0. The Query Directory is the local copy of the LRZA. The
+  Administration Directory, and the Query Directory requirements of the mCSD sync, are optional.

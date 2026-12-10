@@ -157,6 +157,7 @@ func Test_QD05_UpdateAsCreateWithClientID(t *testing.T) {
 }
 
 func Test_QD07_MetaSourceStoredAndSearchable(t *testing.T) {
+	requireMCSDSync(t)
 	s := queryDirectory(t, true)
 	id, source := newID(), newSource("Organization")
 	s.cleanup(t, "Organization/"+id)
@@ -172,6 +173,7 @@ func Test_QD07_MetaSourceStoredAndSearchable(t *testing.T) {
 }
 
 func Test_QD08_ConditionalUpdateBySource(t *testing.T) {
+	requireMCSDSync(t)
 	s := queryDirectory(t, true)
 	source := newSource("Organization")
 	conditional := "Organization?" + bySource(source).Encode()
@@ -199,6 +201,7 @@ func Test_QD08_ConditionalUpdateBySource(t *testing.T) {
 }
 
 func Test_QD09_ConditionalDeleteBySource(t *testing.T) {
+	requireMCSDSync(t)
 	s := queryDirectory(t, true)
 	t.Run("match", func(t *testing.T) {
 		id, source := newID(), newSource("Organization")
@@ -221,6 +224,7 @@ func Test_QD09_ConditionalDeleteBySource(t *testing.T) {
 }
 
 func Test_QD10_ConditionalReferenceBySource(t *testing.T) {
+	requireMCSDSync(t)
 	s := queryDirectory(t, true)
 	t.Run("target exists", func(t *testing.T) {
 		organizationID, organizationSource := newID(), newSource("Organization")
@@ -332,6 +336,7 @@ func Test_QD11_DeleteMissingSucceeds(t *testing.T) {
 }
 
 func Test_QD12_ServerAssignedIDs(t *testing.T) {
+	requireMCSDSync(t)
 	s := queryDirectory(t, true)
 	t.Run("create", func(t *testing.T) {
 		path := s.create(t, basic("", newSource("Basic")))
@@ -401,8 +406,12 @@ func Test_QD14_SyncStateBasic(t *testing.T) {
 
 func Test_QD16_ResourceTypes(t *testing.T) {
 	s := queryDirectory(t, false)
-	for _, resourceType := range []string{"Organization", "Endpoint", "Location", "HealthcareService", "PractitionerRole", "Practitioner", "OrganizationAffiliation", "Basic"} {
+	for _, resourceType := range []string{"Organization", "Endpoint", "Location", "HealthcareService", "OrganizationAffiliation", "Basic", "PractitionerRole", "Practitioner"} {
 		t.Run(resourceType, func(t *testing.T) {
+			if resourceType == "PractitionerRole" || resourceType == "Practitioner" {
+				// Only the mCSD sync writes these.
+				requireMCSDSync(t)
+			}
 			s.search(t, resourceType, url.Values{"_count": {"1"}})
 		})
 	}

@@ -121,6 +121,8 @@ func startHAPI(mode string) (stop func(), err error) {
 		_ = os.Setenv(env, u.String())
 	}
 	_ = os.Setenv(envWrite, "true")
+	// CI checks the HAPI settings for every requirement, including those of the optional mCSD sync.
+	_ = os.Setenv(envMCSDSync, "true")
 	return stop, nil
 }
 

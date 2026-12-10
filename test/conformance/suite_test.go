@@ -35,6 +35,8 @@ const (
 	envPIPConsentData = "KNPT_CONFORMANCE_PIP_CONSENT_DATA"
 	// envPIPReads lists resources (Type/id, comma-separated) that inbound requests target, for PIP-04.
 	envPIPReads = "KNPT_CONFORMANCE_PIP_READS"
+	// envMCSDSync runs the Query Directory tests that only matter with the optional mCSD sync (mcsd.enabled).
+	envMCSDSync = "KNPT_CONFORMANCE_MCSD_SYNC"
 )
 
 // The roles of the servers the Knooppunt calls, as named in the IG.
@@ -63,6 +65,20 @@ type server struct {
 	// http is the HTTP client underneath, for the checks that need the raw response.
 	http  *http.Client
 	write bool
+}
+
+// mcsdSyncEnabled reports whether the Knooppunt under test runs the optional mCSD sync.
+func mcsdSyncEnabled() bool {
+	enabled, _ := strconv.ParseBool(os.Getenv(envMCSDSync))
+	return enabled
+}
+
+// requireMCSDSync skips a test of a requirement that only applies with the mCSD sync.
+func requireMCSDSync(t *testing.T) {
+	t.Helper()
+	if !mcsdSyncEnabled() {
+		t.Skipf("only applies with the mCSD sync; set %s=true if you enable mcsd.enabled", envMCSDSync)
+	}
 }
 
 func writeEnabled() bool {

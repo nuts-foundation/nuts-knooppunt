@@ -1,5 +1,5 @@
-These requirements apply to all three servers: the [Query Directory](query-directory.html), the
-[Administration Directory](administration-directory.html) and the [Policy Information Point](pip.html).
+These requirements apply to every FHIR server you run for the Knooppunt: the [Query Directory](query-directory.html),
+and if you use them, the [Policy Information Point](pip.html) and the [Administration Directory](administration-directory.html).
 
 | ID | Requirement | Level | Test | Source |
 |---|---|---|---|---|

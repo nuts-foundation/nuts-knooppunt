@@ -1,5 +1,11 @@
-The Administration Directory holds the care organization's own addressing data. Other Knooppunten read it to fill
-their Query Directories. You manage it with the mCSD Admin application (`/mcsdadmin`) or your own tools. See the
+You only need this page if you take part in an mCSD federation of directories. The GF Care Services Directory IG
+doesn't use one: care providers register their data in the LRZA, through the Knooppunt's LRZA registration, and nobody
+reads it from your servers. The Knooppunt still supports the federation, with the mCSD sync (`mcsd.enabled`) and the
+mCSD Admin application (`mcsdadmin.enabled`), both off by default.
+
+In a federation, each care organization publishes its addressing data in its own Administration Directory. Other
+Knooppunten find it through a Root Directory and copy it into their Query Directories. You manage it with the mCSD Admin
+application or your own tools. See the
 [Administration Directory CapabilityStatement](CapabilityStatement-knooppunt-administration-directory.html).
 
 If you don't use the mCSD Admin application, only the first table applies.

@@ -18,8 +18,8 @@ HAPI reads settings from `application.yaml` or from environment variables with t
 |---|---|---|---|---|
 | `hapi.fhir.enforce_referential_integrity_on_write` | `false` | QD-02 | Required | compose, Helm, e2e tests |
 | `hapi.fhir.auto_create_placeholder_reference_targets` | `true` | QD-03, QD-04 | Required | compose, Helm, e2e tests |
-| `hapi.fhir.store_meta_source_information` | `SOURCE_URI` | QD-07 to QD-10 | Required | compose, Helm, e2e tests |
-| `hapi.fhir.server_id_strategy` | `UUID` | QD-12 | Required | compose, Helm, e2e tests |
+| `hapi.fhir.store_meta_source_information` | `SOURCE_URI` | QD-07 to QD-10 | Required with the mCSD sync | compose, Helm, e2e tests |
+| `hapi.fhir.server_id_strategy` | `UUID` | QD-12 | Required with the mCSD sync | compose, Helm, e2e tests |
 | `hapi.fhir.client_id_strategy` | `ALPHANUMERIC`, the default, or `ANY` | QD-05 | The default works, because the Knooppunt's ids are never purely numeric | compose, infra, e2e tests (`ANY`) |
 | `server.tomcat.relaxed-query-chars` | the pipe character | GEN-04 | Required. The 8.2.0-2 image sets it already, but your own configuration may not | compose, Helm |
 | `hapi.fhir.server_address` | the base URL the Knooppunt uses, or unset | GEN-02 | Required if you set it | compose ([L6](index.html#current-limitations)) |

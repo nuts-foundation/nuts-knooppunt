@@ -11,20 +11,20 @@ You need Go, at the version in `go.mod`, and a checkout of the Knooppunt release
 
 ```sh
 export KNPT_CONFORMANCE_QUERY_URL=https://fhir.example.com/fhir/query-directory
-export KNPT_CONFORMANCE_ADMIN_URL=https://fhir.example.com/fhir/admin-directory
 export KNPT_CONFORMANCE_PIP_URL=https://ehr.example.com/fhir
 export KNPT_CONFORMANCE_WRITE=true
 go test ./test/conformance/... -v
 ```
 
-Leave out a URL to skip that role.
+Leave out a URL to skip that role. Most setups only need the Query Directory, and the PIP if you use authorization.
 
 | Variable | Meaning |
 |---|---|
 | `KNPT_CONFORMANCE_QUERY_URL` | Base URL of the Query Directory, as in the Knooppunt's `mcsd.query.fhirbaseurl` and `lrza.querybaseurl`. |
-| `KNPT_CONFORMANCE_ADMIN_URL` | Base URL of your Administration Directory, as in `mcsdadmin.fhirbaseurl`. |
+| `KNPT_CONFORMANCE_ADMIN_URL` | Base URL of your Administration Directory, as in `mcsdadmin.fhirbaseurl`. Only for an mCSD federation. |
 | `KNPT_CONFORMANCE_PIP_URL` | Base URL of the Policy Information Point, as in `pdp.pip.url`. |
 | `KNPT_CONFORMANCE_WRITE` | Set to `true` to run the tests that write. Most tests do. |
+| `KNPT_CONFORMANCE_MCSD_SYNC` | Set to `true` if you enable the mCSD sync (`mcsd.enabled`), to also test the Query Directory requirements it adds. |
 | `KNPT_CONFORMANCE_PIP_PATIENT_ID` | If the suite may not write to your PIP: an existing Patient with a BSN, for PIP-01. |
 | `KNPT_CONFORMANCE_PIP_CONSENT_DATA` | If the suite may not write to your PIP: a resource (`Type/id`) that Consents refer to, for PIP-02 and GEN-02. |
 | `KNPT_CONFORMANCE_PIP_READS` | If the suite may not write to your PIP: a comma-separated list of resources (`Type/id`) that incoming requests target, for PIP-04. |

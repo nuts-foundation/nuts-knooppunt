@@ -50,38 +50,44 @@ Only GF Addressing (LRZA) is enabled by default; see [Components](./CONFIGURATIO
 
 ### Addressing
 
-To participate in the addressing generic function Knooppunt will connect to several FHIR APIs to synchronize data, according to the mCSD profile:
-- a Root Administration Directory, authoritative on care organizations and their Administration Directory endpoints,
-- Administration Directories of care organizations, discovered through the Root Administration Directory.
-- a local Query Directory where the synchronisation process will put data received from other organisations
+Addressing follows the [GF Care Services Directory IG](https://build.fhir.org/ig/minvws/generiekefuncties-docs/branches/1.0.0/en/csd.html).
+Care providers' addressing data lives in the LRZA, the national directory. The Knooppunt:
 
-For your own Knooppunt, you need to:
-- provide a FHIR API for the Query Directory
-- provide a FHIR API for the Administration Directory, containing your care organization registrations, that other Knooppunt instances can query.
-    - You can use the embedded mCSD Admin Editor web application (`/mcsdadmin`) to maintain this directory.
-- configure the Root Administration Directory
+- syncs the LRZA into a local Query Directory, which your EHR applications search, and
+- registers your care providers' own Organizations, Locations, HealthcareServices and Endpoints in the LRZA, on behalf
+  of your EHR (see [INTEGRATION.md](./INTEGRATION.md#registering-addressing-resources-in-the-lrza)).
 
-A multi tenant HAPI server can be used for hosting both the admin and query directory. We recommend to keep this data
-separate, but you can choose to combine the data in a single tenant if so desired.
+Both are on by default (`lrza.enabled`). You need to:
 
-The FHIR servers must meet the [Knooppunt FHIR server requirements IG](../ig/input/pagecontent/index.md) (`ig/`): for example, the Query Directory must accept and index
-references to resources that don't exist yet. For HAPI FHIR, its [Running on HAPI FHIR](../ig/input/pagecontent/hapi.md)
-page lists the settings; the Helm chart sets them in `fhir.configExtra`.
+- provide a FHIR server for the Query Directory, and set `lrza.querybaseurl` to it;
+- set `lrza.lrzabaseurl` and the mTLS certificate for the LRZA (see [CONFIGURATION.md](./CONFIGURATION.md)).
 
-#### Using the mCSD Administration Application
+The Query Directory must meet the [Knooppunt FHIR server requirements IG](../ig/input/pagecontent/index.md) (`ig/`):
+for example, it must accept and index references to resources that don't exist yet. For HAPI FHIR, its
+[Running on HAPI FHIR](../ig/input/pagecontent/hapi.md) page lists the settings; the Helm chart sets them in
+`fhir.configExtra`.
 
-The Knooppunt contains a web-application to manually manage the mCSD Administration Directory entries (e.g. create organizations and endpoints).
-This web-application uses the mCSD Administration Directory FHIR API to create/update/delete these resources.
+#### Optional: an mCSD federation of directories
 
-Set [`mcsdadmin.enabled`](./CONFIGURATION.md) to `true` and [`mcsdadmin.fhirbaseurl`](./CONFIGURATION.md) to the FHIR base URL of the mCSD Administration Directory to use the embedded mCSD Admin (web-)Application.
+The Knooppunt also supports the older federated model, which the GF IG doesn't use. Each care organization publishes
+its data in its own mCSD Administration Directory, and Knooppunten find those through a Root Administration Directory
+and copy them into their Query Directories. It is off by default. To take part:
 
-> **_NOTE:_**
-> Alternatively, the vendor can choose to manage the mCSD Administration Directory outside the Knooppunt,
-> for example through an existing care organization/endpoint database or API.
->
-> Examples when a vendor doesn't manage the mCSD Administration Directory through the embedded mCSD Admin (web-)Application include:
-> - the vendor manages its mCSD information directly in a database (e.g. an SQL database)
-> - the vendor syncs its mCSD information from another system (e.g. an ERP system) to the mCSD Administration Directory
+- enable the mCSD update client (`mcsd.enabled`), and configure the Root Administration Directory
+  (`mcsd.admin.<key>.fhirbaseurl`) and the Query Directory (`mcsd.query.fhirbaseurl`);
+- provide a FHIR server for your own Administration Directory, which other Knooppunten read. You can manage it with the
+  embedded mCSD Admin application (below), or outside the Knooppunt, for example by syncing it from an existing
+  database or ERP system.
+
+The mCSD sync adds requirements for the Query Directory, and the Administration Directory has its own; both are in
+the [IG](../ig/input/pagecontent/index.md). One multi-tenant HAPI server can host both directories, as separate
+partitions.
+
+##### Using the mCSD Administration Application
+
+The Knooppunt contains a web application to manage the mCSD Administration Directory entries, e.g. to create
+organizations and endpoints. Set [`mcsdadmin.enabled`](./CONFIGURATION.md) to `true` and
+[`mcsdadmin.fhirbaseurl`](./CONFIGURATION.md) to the FHIR base URL of the Administration Directory.
 
 ### Localization
 

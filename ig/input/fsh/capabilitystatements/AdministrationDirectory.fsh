@@ -16,9 +16,9 @@ RuleSet: AdministrationDirectoryResource(type)
 
 Instance: knooppunt-administration-directory
 InstanceOf: CapabilityStatement
-Title: "Knooppunt mCSD Administration Directory"
+Title: "Knooppunt mCSD Administration Directory (optional)"
 Usage: #definition
-* insert RequirementsStatement(KnooppuntAdministrationDirectory, Knooppunt mCSD Administration Directory, [[What the Knooppunt requires of the server that hosts a care organization's mCSD Administration Directory. Other Knooppunten read it, and the mCSD Admin application can manage it. The read requirements also apply to the Root Directory.]])
+* insert RequirementsStatement(KnooppuntAdministrationDirectory, Knooppunt mCSD Administration Directory, [[What the Knooppunt requires of the server that hosts a care organization's mCSD Administration Directory, in an mCSD federation of directories. The GF Care Services Directory IG doesn't use a federation, so this is optional. Other Knooppunten read it, and the mCSD Admin application can manage it. The read requirements also apply to the Root Directory.]])
 * rest[0].documentation = """
 Requirements GEN-01 to GEN-09 (general.html), AD-01 to AD-07 and AD-M1 to AD-M4 (administration-directory.html). AD-01
 to AD-03 and AD-07 can't be expressed in a CapabilityStatement and appear only on those pages.
