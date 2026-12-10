@@ -21,126 +21,62 @@ This document describes how to integrate with the Knooppunt.
 
 ## Addressing
 
-This chapter describes how to integrate with the addressing generic function of the Knooppunt,
-based on the mCSD (Mobile Care Services Discovery) profile. It provides the following:
+This chapter describes how to integrate with the addressing generic function of the Knooppunt. It follows the
+[GF Care Services Directory IG](https://minvws.github.io/generiekefuncties-docs/en/csd.html),
+based on IHE mCSD:
 
-- Synchronization from remote mCSD Administration Directories to your local mCSD Query Directory, so it can be used to
-  find organizations, endpoints, etc.
-- Optional: an embedded mCSD Administration Directory web application to manage your local mCSD Administration
-  Directory.
+- **Searching:** the Knooppunt syncs the national LRZA into your local mCSD Query Directory. Your applications search
+  the Query Directory, not the LRZA.
+- **Registering:** your EHR registers and updates the care provider's own addressable entities in the LRZA through the
+  Knooppunt (see [below](#registering-addressing-resources-in-the-lrza)).
+
+The Knooppunt also still contains an older mCSD federation sync (`mcsd`) and the mCSD Admin application
+(`mcsdadmin`), both off by default. They aren't part of the GF Care Services Directory IG and aren't supported.
 
 ### Pre-requisites
 
-You need to provide an mCSD Administration Directory, which is typically:
+Provide a FHIR server as Query Directory, e.g. HAPI FHIR, and configure:
 
-- A FHIR façade over an existing database or API, or
-- a FHIR server (e.g. HAPI FHIR) in which mCSD resources are managed, either:
-    - manually, e.g. using the embedded mCSD Admin web application (configure `mcsdadmin.fhirbaseurl`),
-    - synchronized from another source in some way.
+- the LRZA to sync from (`lrza.lrzabaseurl`, with its mTLS certificate), and
+- the Query Directory to sync to (`lrza.querybaseurl`).
 
-You also need to provide a FHIR server as mCSD Query Directory, to which mCSD resources are synchronized, e.g. HAPI
-FHIR.
+What the Knooppunt requires of the Query Directory is in the
+[Knooppunt FHIR server requirements IG](../ig/input/pagecontent/index.md) (`ig/`).
 
-Then, configure:
+### Triggering the LRZA sync
 
-- the Root Administration Directory to synchronize from (`mcsd.admin.<key>.fhirbaseurl`),
-- the local Query Directory to synchronize to (`mcsd.query.fhirbaseurl`), and
-- (optional) directories to exclude from synchronization (`mcsd.adminexclude`), which is useful to prevent
-  self-referencing loops when your own query directory appears as a discovered Endpoint.
-
-### Triggering synchronization
-
-To synchronize remote mCSD Directories to your local query directory, use the following endpoint to trigger a
-synchronization (requires `mcsd.enabled: true`):
+The Knooppunt doesn't sync on a schedule of its own. Trigger it from cron or a similar scheduler:
 
 ```http
-POST http://localhost:8081/mcsd/update
+POST http://localhost:8081/lrza/update
 ```
 
-It will return a JSON report of the update per mCSD Administration Directory that was synchronized from, e.g.:
-
-```json
-{
-  "https://example.com/mcsd": {
-    "created": 1,
-    "updated": 5,
-    "deleted": 0,
-    "warnings": [
-      "Some-warning-message"
-    ],
-    "errors": [
-      "Some-error-message"
-    ]
-  }
-}
-```
-
-### Using the mCSD Administration Application
-
-The Knooppunt contains a web-application to manually manage the mCSD Administration Directory entries (e.g. create
-organizations and endpoints).
-
-You can find the mCSD Admin application (requires `mcsdadmin.enabled: true`) at:
-
-```http
-http://localhost:8080/mcsdadmin
-```
+The GF IG suggests syncing about every 15 minutes. The response is a JSON report of what was created, updated and
+deleted.
 
 ### Querying the Query Directory: placeholder resources
 
-Synchronization writes resources into the Query Directory before the resources they reference: an Organization and its
-Endpoints reference each other, and the LRZA sync applies each page of results as its own transaction. So that such a
-reference is still found by `_include` and chained search once its target arrives, the Query Directory (HAPI FHIR with
-`hapi.fhir.auto_create_placeholder_reference_targets: true`, see [DEPLOYMENT.md](./DEPLOYMENT.md#addressing)) creates a
-*placeholder* for a missing target, which the target's own write later fills in.
-
-A placeholder has only an id and this extension:
-
-```json
-{
-  "resourceType": "Endpoint",
-  "id": "4bb9f06f-224b-5550-91fa-babfe9bb7d70",
-  "extension": [
-    {
-      "url": "http://hapifhir.io/fhir/StructureDefinition/resource-placeholder",
-      "valueBoolean": true
-    }
-  ]
-}
-```
-
-Normally a placeholder exists only during a synchronization run. It stays when a reference points at a resource the
-source directory doesn't publish, so applications reading the Query Directory should not assume every resource is
-complete:
-
-- **Ignore resources carrying the extension above.** This applies in particular to resources returned through
-  `_include` or read by following a reference, which can be placeholders.
-- **Search on elements the profile requires** where you can, e.g. `Endpoint?status=active` or
-  `Organization?identifier=<system>|<value>`. A placeholder has none of them, so it never matches. Note that
-  `:missing` searches do not find placeholders, because HAPI doesn't index missing elements by default.
-
-Because a placeholder already exists when its target arrives, the synchronization report counts that write as
-`updated` rather than `created`.
+Synchronization writes resources into the Query Directory before the resources they reference, so the Query Directory
+can hold *placeholder* resources: incomplete resources that a later write fills in. Applications reading the Query
+Directory should ignore them, and the `Basic` resource in which the Knooppunt keeps the LRZA sync state. See
+[placeholder resources](../ig/input/pagecontent/query-directory.md#placeholder-resources)
+in the [Knooppunt FHIR server requirements IG](../ig/input/pagecontent/index.md) (`ig/`).
 
 ### LRZA synchronization and restarts
 
-- **First sync** into an empty Query Directory is a full sync. **Later syncs**, also after a restart, read only the
-  changes since then, including deletions.
-- The Knooppunt keeps track of this in the Query Directory itself, in a `Basic` resource with code
-  `http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`. Applications reading the Query
-  Directory can ignore it.
-- **To force a full sync**, delete that resource:
-  `DELETE <query directory>/Basic?code=http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`.
-  Do the same when syncs fail because the saved time is invalid. A full sync doesn't remove resources that were
-  deleted from the LRZA before; for that, delete all resources in the Query Directory, including this `Basic`
-  resource (otherwise the next sync only reads the changes since the saved time).
+The first sync into an empty Query Directory is a full sync; later syncs, also after a restart, read only the changes
+since then, including deletions. The Knooppunt keeps track of this in a `Basic` resource in the Query Directory. To
+force a full sync, delete it:
+`DELETE <query directory>/Basic?code=http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`. See
+[resetting the LRZA sync](../ig/input/pagecontent/query-directory.md#resetting-the-lrza-sync)
+for when to do this, and how to remove resources that were deleted from the LRZA.
 
 ### Registering addressing resources in the LRZA
 
 Besides reading the LRZA, the Knooppunt can write to it: your EHR registers and updates the care provider's own
 addressable entities (Organization, Location, HealthcareService and Endpoint) through the Knooppunt, which acts as the
 ITI-130-NL *Data Source* of the
-[GF Care Service Directory IG](https://build.fhir.org/ig/minvws/generiekefuncties-docs/branches/1.0.0/en/csd.html).
+[GF Care Service Directory IG](https://minvws.github.io/generiekefuncties-docs/en/csd.html).
 It is available whenever the LRZA connection is configured (`lrza.lrzabaseurl`, see
 [CONFIGURATION.md](./CONFIGURATION.md)).
 
@@ -850,8 +786,8 @@ The PIP must support the following capabilities:
 | 2 | Implied consent search | `GET /Consent?data={ResourceType}/{resourceId}` | Always                                            |
 | 3 | Resource content fetch | `GET /{ResourceType}/{id}`                      | Only when `pdp.pip.resourcecontentenabled = true` |
 
-A FHIR CapabilityStatement for the PIP server is available at
-[/docs/pip-capability-statement.json](/docs/pip-capability-statement.json).
+The [Policy Information Point](../ig/input/pagecontent/pip.md) page of the
+[Knooppunt FHIR server requirements IG](../ig/input/pagecontent/index.md) (`ig/`) lists these requirements, with a FHIR CapabilityStatement for the PIP server.
 
 #### Patient BSN Lookup
 

@@ -331,6 +331,8 @@ fhir:
     enabled: true
   gateway:
     enabled: false
+  # These settings meet the Knooppunt FHIR server requirements IG (ig/, "Running on HAPI FHIR"). CI runs the
+  # conformance suite (test/conformance) against HAPI with exactly these settings, so change them together.
   configExtra:
     # Lets the server generate UUIDs for resources instead of integers
     "hapi.fhir.server_id_strategy": "UUID"

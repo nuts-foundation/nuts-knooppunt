@@ -1,0 +1,6 @@
+output/
+temp/
+template/
+input-cache/
+fsh-generated/
+Requirements-fromNarrative.json

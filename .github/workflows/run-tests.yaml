@@ -103,3 +103,74 @@ jobs:
     - name: Run PEP tests
       run: npm test
       working-directory: pep/nginx/js
+
+  # Checks the FHIR server requirements IG (ig/) against HAPI FHIR with exactly the settings the Helm chart
+  # ships (fhir.configExtra in helm/nuts-knooppunt/values.yaml): the conformance suite starts plain
+  # hapiproject/hapi with them, unpartitioned (the Helm default) and with each role in its own partition
+  # (as docker compose and the test environments run it). See ig/input/pagecontent/conformance-testing.md.
+  conformance:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [ helm, helm-partitioned ]
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+        cache-dependency-path: |
+          go.sum
+          test/testdata/go.sum
+
+    - name: Run the conformance suite against HAPI FHIR (${{ matrix.mode }})
+      env:
+        KNPT_CONFORMANCE_HAPI: ${{ matrix.mode }}
+      run: go test ./test/conformance/... -count=1 -v -timeout 20m
+
+  # The negative controls prove that tests detect a server without the setting they are about: HAPI FHIR
+  # on its own defaults must fail QD-02 (referential integrity on write), and HAPI
+  # with the Helm settings but without placeholders must fail QD-03. A control fails if such a test passes.
+  conformance-negative-control:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: defaults
+            requirements: QD02
+          - mode: helm-without-placeholders
+            requirements: QD03
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+        cache-dependency-path: |
+          go.sum
+          test/testdata/go.sum
+
+    - name: Run ${{ matrix.requirements }} against HAPI FHIR (${{ matrix.mode }})
+      env:
+        KNPT_CONFORMANCE_HAPI: ${{ matrix.mode }}
+        REQUIREMENTS: ${{ matrix.requirements }}
+      run: |
+        pattern="Test_($(echo "$REQUIREMENTS" | tr ' ' '|'))_"
+        # The tests are expected to fail, so go test's exit status is ignored; the results are checked below.
+        go test ./test/conformance/ -run "$pattern" -count=1 -timeout 20m -json > negative-control.json || true
+        status=0
+        for requirement in $REQUIREMENTS; do
+          if jq -e --arg prefix "Test_${requirement}_" \
+              'select(.Action == "fail" and .Test != null and (.Test | startswith($prefix)) and (.Test | contains("/") | not))' \
+              negative-control.json > /dev/null; then
+            echo "Test_${requirement}_… fails against HAPI ($KNPT_CONFORMANCE_HAPI), as it should."
+          else
+            echo "::error::Test_${requirement}_… does not fail against HAPI ($KNPT_CONFORMANCE_HAPI): it doesn't detect the problem it is about."
+            status=1
+          fi
+        done
+        exit $status
