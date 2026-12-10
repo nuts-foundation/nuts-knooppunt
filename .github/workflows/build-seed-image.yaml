@@ -60,7 +60,9 @@ jobs:
             type=sha,format=short,enable={{is_default_branch}}
             type=ref,event=branch,enable={{is_default_branch}},prefix=
             type=semver,pattern={{version}}
-            type=raw,value=test,enable=${{ github.event_name == 'workflow_dispatch' }}
+            # For trying a branch on the cluster before it merges. A manual
+            # run of ci.yaml on main also arrives here as workflow_dispatch.
+            type=raw,value=test,enable=${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
           flavor: |
             latest=${{ steps.version.outputs.git_version == steps.get-latest-tag.outputs.tag }}
 

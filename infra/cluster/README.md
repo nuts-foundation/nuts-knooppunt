@@ -87,12 +87,9 @@ it has a credential - to activate it:
 This credential is cluster-admin-equivalent (see above) - treat adding it
 with the same care as the Terraform state bucket access.
 
-`ci.yaml` can also be run manually (Actions tab → "Build and deploy
-test" → Run workflow) with a `commit` input, to redeploy a commit
-that was already built and pushed to main - for rollback, or retrying a
-deploy without rebuilding. It only works for a commit that already has
-`sha-<short-sha>` images published; it doesn't build arbitrary commits
-on demand.
+`ci.yaml` can also be run manually from main (Actions tab → "Build and deploy test" → Run workflow). With the `commit` input left empty it builds and deploys the head of main, the same as a push. Disabling the workflow, for example to keep the environment unchanged during a demo, also stops the image builds, so this is how to catch up after enabling it again.
+
+With a `commit` input it redeploys a commit that was already built and pushed to main, for rollback or retrying a deploy without rebuilding. That only works for a commit that already has `sha-<short-sha>` images published; it doesn't build arbitrary commits on demand.
 
 ### Failure alerts
 
