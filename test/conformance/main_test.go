@@ -22,7 +22,7 @@ import (
 //	helm              the settings the Helm chart ships (helm/nuts-knooppunt/values.yaml, fhir.configExtra)
 //	helm-partitioned  the same, with partitioning on and each role in its own partition (as docker compose
 //	                  and the test environments run it)
-//	defaults          HAPI's own defaults: a negative control, which must fail QD-02 and QD-07
+//	defaults          HAPI's own defaults: a negative control, which must fail QD-02
 //	helm-without-placeholders
 //	                  the Helm settings without auto_create_placeholder_reference_targets: a negative
 //	                  control, which must fail QD-03
@@ -101,12 +101,11 @@ func startHAPI(mode string) (stop func(), err error) {
 		return nil, err
 	}
 
-	urls := map[string]*url.URL{envQueryURL: baseURL, envAdminURL: baseURL, envPIPURL: baseURL}
+	urls := map[string]*url.URL{envQueryURL: baseURL, envPIPURL: baseURL}
 	if partitioned {
 		tenants := map[string]hapi.Tenant{
 			envQueryURL: {Name: "knpt-conformance-query", ID: 1},
-			envAdminURL: {Name: "knpt-conformance-admin", ID: 2},
-			envPIPURL:   {Name: "knpt-conformance-pip", ID: 3},
+			envPIPURL:   {Name: "knpt-conformance-pip", ID: 2},
 		}
 		defaultPartition := fhirclient.New(baseURL.JoinPath("DEFAULT"), http.DefaultClient, nil)
 		for env, tenant := range tenants {
@@ -121,8 +120,6 @@ func startHAPI(mode string) (stop func(), err error) {
 		_ = os.Setenv(env, u.String())
 	}
 	_ = os.Setenv(envWrite, "true")
-	// CI checks the HAPI settings for every requirement, including those of the optional mCSD sync.
-	_ = os.Setenv(envMCSDSync, "true")
 	return stop, nil
 }
 

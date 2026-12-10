@@ -3,7 +3,6 @@ package conformance
 import (
 	"net/http"
 	"net/url"
-	"strings"
 	"testing"
 	"time"
 
@@ -12,8 +11,8 @@ import (
 	"github.com/zorgbijjou/golang-fhir-models/fhir-models/fhir"
 )
 
-// The QD requirements (ig/input/pagecontent/query-directory.md): what component/mcsd and component/lrza
-// write to the local mCSD Query Directory, and what applications reading it rely on.
+// The QD requirements (ig/input/pagecontent/query-directory.md): what the LRZA sync (component/lrza) writes
+// to the Query Directory, and what applications reading it rely on.
 
 // placeholderExtension marks a resource HAPI FHIR created as the target of an unresolved reference.
 const placeholderExtension = "http://hapifhir.io/fhir/StructureDefinition/resource-placeholder"
@@ -156,171 +155,6 @@ func Test_QD05_UpdateAsCreateWithClientID(t *testing.T) {
 	assert.Equal(t, http.StatusOK, s.put(t, "Basic/"+id, basic(id, newSource("Basic"))), "PUT Basic/<existing uuid>")
 }
 
-func Test_QD07_MetaSourceStoredAndSearchable(t *testing.T) {
-	requireMCSDSync(t)
-	s := queryDirectory(t, true)
-	id, source := newID(), newSource("Organization")
-	s.cleanup(t, "Organization/"+id)
-	s.put(t, "Organization/"+id, organization(id, source))
-
-	res, status, err := s.read(t, "Organization/"+id)
-	require.NoError(t, err)
-	require.Equal(t, http.StatusOK, status)
-	assert.Equal(t, source, str(res, "meta", "source"), "meta.source must be stored exactly as sent")
-
-	bundle := s.search(t, "Organization", bySource(source))
-	assert.Equal(t, []string{"Organization/" + id}, ids(t, bundle.Entry), "Organization?_source=<meta.source>")
-}
-
-func Test_QD08_ConditionalUpdateBySource(t *testing.T) {
-	requireMCSDSync(t)
-	s := queryDirectory(t, true)
-	source := newSource("Organization")
-	conditional := "Organization?" + bySource(source).Encode()
-
-	// No match: creates, with a server-assigned id (the body has none).
-	result, err := s.transaction(t, entry(fhir.HTTPVerbPUT, conditional, organization("", source)))
-	require.NoError(t, err)
-	require.Len(t, result.Entry, 1)
-	created := responseLocation(t, result.Entry[0])
-	s.cleanup(t, created)
-	assert.Equal(t, http.StatusCreated, statusCode(result.Entry[0].Response.Status), "conditional update without a match")
-
-	// One match: updates that resource.
-	updated := organization("", source)
-	updated["name"] = "Updated " + runID
-	result, err = s.transaction(t, entry(fhir.HTTPVerbPUT, conditional, updated))
-	require.NoError(t, err)
-	require.Len(t, result.Entry, 1)
-	assert.Equal(t, http.StatusOK, statusCode(result.Entry[0].Response.Status), "conditional update with a match")
-	assert.Equal(t, created, responseLocation(t, result.Entry[0]), "conditional update with a match must update the matching resource")
-
-	bundle := s.search(t, "Organization", bySource(source))
-	require.Equal(t, []string{created}, ids(t, bundle.Entry))
-	assert.Equal(t, "Updated "+runID, str(decode(t, bundle.Entry[0]), "name"))
-}
-
-func Test_QD09_ConditionalDeleteBySource(t *testing.T) {
-	requireMCSDSync(t)
-	s := queryDirectory(t, true)
-	t.Run("match", func(t *testing.T) {
-		id, source := newID(), newSource("Organization")
-		s.cleanup(t, "Organization/"+id)
-		s.put(t, "Organization/"+id, organization(id, source))
-		result, err := s.transaction(t, entry(fhir.HTTPVerbDELETE, "Organization?"+bySource(source).Encode(), nil))
-		require.NoError(t, err)
-		require.Len(t, result.Entry, 1)
-		requireStatus2xx(t, statusCode(result.Entry[0].Response.Status), "conditional delete")
-		assert.Empty(t, s.search(t, "Organization", bySource(source)).Entry, "deleted resource still found")
-	})
-	t.Run("no match", func(t *testing.T) {
-		// A delete in the source directory of a resource the Knooppunt never copied: the transaction must
-		// still succeed, or the whole sync fails.
-		result, err := s.transaction(t, entry(fhir.HTTPVerbDELETE, "Organization?"+bySource(newSource("Organization")).Encode(), nil))
-		require.NoError(t, err, "a conditional delete without a match must not fail the transaction")
-		require.Len(t, result.Entry, 1)
-		requireStatus2xx(t, statusCode(result.Entry[0].Response.Status), "conditional delete without a match")
-	})
-}
-
-func Test_QD10_ConditionalReferenceBySource(t *testing.T) {
-	requireMCSDSync(t)
-	s := queryDirectory(t, true)
-	t.Run("target exists", func(t *testing.T) {
-		organizationID, organizationSource := newID(), newSource("Organization")
-		s.cleanup(t, "Organization/"+organizationID)
-		s.put(t, "Organization/"+organizationID, organization(organizationID, organizationSource))
-
-		endpointSource := newSource("Endpoint")
-		ep := endpoint("", endpointSource, "conformance-"+newID())
-		ep["managingOrganization"] = resource{"reference": "Organization?" + bySource(organizationSource).Encode()}
-		result, err := s.transaction(t, entry(fhir.HTTPVerbPUT, "Endpoint?"+bySource(endpointSource).Encode(), ep))
-		require.NoError(t, err)
-		require.Len(t, result.Entry, 1)
-		endpointPath := responseLocation(t, result.Entry[0])
-		s.cleanup(t, endpointPath)
-
-		stored, _, err := s.read(t, endpointPath)
-		require.NoError(t, err)
-		assert.Equal(t, "Organization/"+organizationID, str(stored, "managingOrganization", "reference"), "the conditional reference must be resolved to the matching resource")
-	})
-	t.Run("target in the same transaction", func(t *testing.T) {
-		// component/mcsd writes an Organization and the Endpoint that references it in one transaction.
-		organizationSource, endpointSource := newSource("Organization"), newSource("Endpoint")
-		ep := endpoint("", endpointSource, "conformance-"+newID())
-		ep["managingOrganization"] = resource{"reference": "Organization?" + bySource(organizationSource).Encode()}
-		result, err := s.transaction(t,
-			entry(fhir.HTTPVerbPUT, "Organization?"+bySource(organizationSource).Encode(), organization("", organizationSource)),
-			entry(fhir.HTTPVerbPUT, "Endpoint?"+bySource(endpointSource).Encode(), ep),
-		)
-		require.NoError(t, err)
-		require.Len(t, result.Entry, 2)
-		organizationPath, endpointPath := responseLocation(t, result.Entry[0]), responseLocation(t, result.Entry[1])
-		s.cleanup(t, organizationPath, endpointPath)
-
-		stored, _, err := s.read(t, endpointPath)
-		require.NoError(t, err)
-		assert.Equal(t, organizationPath, str(stored, "managingOrganization", "reference"), "the conditional reference must be resolved to the resource created in the same transaction")
-	})
-	t.Run("target later in the same transaction", func(t *testing.T) {
-		// The order component/mcsd mostly writes: an Organization, whose endpoint reference it rewrote to a
-		// conditional reference, before the Endpoint it refers to (defaultDirectoryResourceTypes).
-		organizationSource, endpointSource := newSource("Organization"), newSource("Endpoint")
-		org := organization("", organizationSource)
-		org["endpoint"] = []any{resource{"reference": "Endpoint?" + bySource(endpointSource).Encode()}}
-		result, err := s.transaction(t,
-			entry(fhir.HTTPVerbPUT, "Organization?"+bySource(organizationSource).Encode(), org),
-			entry(fhir.HTTPVerbPUT, "Endpoint?"+bySource(endpointSource).Encode(), endpoint("", endpointSource, "conformance-"+newID())),
-		)
-		require.NoError(t, err)
-		require.Len(t, result.Entry, 2)
-		organizationPath, endpointPath := responseLocation(t, result.Entry[0]), responseLocation(t, result.Entry[1])
-		s.cleanup(t, endpointPath, organizationPath)
-
-		stored, _, err := s.read(t, organizationPath)
-		require.NoError(t, err)
-		endpoints, _ := stored["endpoint"].([]any)
-		require.Len(t, endpoints, 1, "Organization.endpoint")
-		reference := str(endpoints[0].(map[string]any), "reference")
-		if reference != endpointPath {
-			s.cleanup(t, reference)
-		}
-		assert.Equal(t, endpointPath, reference, "the conditional reference must be resolved to the resource a later entry of the same transaction creates")
-	})
-	t.Run("no target", func(t *testing.T) {
-		// What the server does here isn't a requirement yet (open question 1 of the IG): the test reports it.
-		organizationSource, endpointSource := newSource("Organization"), newSource("Endpoint")
-		ep := endpoint("", endpointSource, "conformance-"+newID())
-		ep["managingOrganization"] = resource{"reference": "Organization?" + bySource(organizationSource).Encode()}
-		result, err := s.transaction(t, entry(fhir.HTTPVerbPUT, "Endpoint?"+bySource(endpointSource).Encode(), ep))
-		if err != nil {
-			t.Logf("QD-10 (informative): a conditional reference without a match fails the transaction: %v", err)
-			return
-		}
-		require.Len(t, result.Entry, 1)
-		endpointPath := responseLocation(t, result.Entry[0])
-		s.cleanup(t, endpointPath)
-		stored, _, _ := s.read(t, endpointPath)
-		reference := str(stored, "managingOrganization", "reference")
-		t.Logf("QD-10 (informative): a conditional reference without a match is stored as %q", reference)
-
-		// The target arrives later, as the next sync writes it.
-		result, err = s.transaction(t, entry(fhir.HTTPVerbPUT, "Organization?"+bySource(organizationSource).Encode(), organization("", organizationSource)))
-		require.NoError(t, err)
-		require.Len(t, result.Entry, 1)
-		organizationPath := responseLocation(t, result.Entry[0])
-		s.cleanup(t, organizationPath)
-		if reference != "" && reference != organizationPath {
-			s.cleanup(t, reference)
-		}
-		if reference == organizationPath {
-			t.Logf("QD-10 (informative): the later write of the target fills in %s, so the reference resolves", reference)
-		} else {
-			t.Logf("QD-10 (informative): the later write of the target creates %s; the Endpoint still refers to %q, so the reference stays unresolved", organizationPath, reference)
-		}
-	})
-}
-
 func Test_QD11_DeleteMissingSucceeds(t *testing.T) {
 	s := queryDirectory(t, true)
 	t.Run("direct", func(t *testing.T) {
@@ -332,26 +166,6 @@ func Test_QD11_DeleteMissingSucceeds(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, result.Entry, 1)
 		requireStatus2xx(t, statusCode(result.Entry[0].Response.Status), "DELETE Basic/<unknown id> in a transaction")
-	})
-}
-
-func Test_QD12_ServerAssignedIDs(t *testing.T) {
-	requireMCSDSync(t)
-	s := queryDirectory(t, true)
-	t.Run("create", func(t *testing.T) {
-		path := s.create(t, basic("", newSource("Basic")))
-		assert.True(t, strings.HasPrefix(path, "Basic/") && len(path) > len("Basic/"), "created %q", path)
-	})
-	t.Run("conditional update without a match", func(t *testing.T) {
-		source := newSource("Basic")
-		result, err := s.transaction(t, entry(fhir.HTTPVerbPUT, "Basic?"+bySource(source).Encode(), basic("", source)))
-		require.NoError(t, err)
-		require.Len(t, result.Entry, 1)
-		path := responseLocation(t, result.Entry[0])
-		s.cleanup(t, path)
-		_, status, err := s.read(t, path)
-		require.NoError(t, err)
-		assert.Equal(t, http.StatusOK, status)
 	})
 }
 
@@ -406,12 +220,8 @@ func Test_QD14_SyncStateBasic(t *testing.T) {
 
 func Test_QD16_ResourceTypes(t *testing.T) {
 	s := queryDirectory(t, false)
-	for _, resourceType := range []string{"Organization", "Endpoint", "Location", "HealthcareService", "OrganizationAffiliation", "Basic", "PractitionerRole", "Practitioner"} {
+	for _, resourceType := range []string{"Organization", "Endpoint", "Location", "HealthcareService", "OrganizationAffiliation", "Basic"} {
 		t.Run(resourceType, func(t *testing.T) {
-			if resourceType == "PractitionerRole" || resourceType == "Practitioner" {
-				// Only the mCSD sync writes these.
-				requireMCSDSync(t)
-			}
 			s.search(t, resourceType, url.Values{"_count": {"1"}})
 		})
 	}

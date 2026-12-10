@@ -1,7 +1,9 @@
 # Knooppunt FHIR server requirements IG
 
-The requirements the Knooppunt places on the FHIR servers it calls (the mCSD Query Directory, the own mCSD
-Administration Directory and the Policy Information Point), as a FHIR Implementation Guide. Published at
+The requirements the Knooppunt places on the FHIR servers a vendor runs for it (the Query Directory and the Policy
+Information Point), as a FHIR Implementation Guide. Addressing follows the
+[GF Care Services Directory IG](https://minvws.github.io/generiekefuncties-docs/en/csd.html): what isn't in that IG
+isn't in this one. Published at
 https://nuts-foundation.github.io/nuts-knooppunt/ig/.
 
 - `input/pagecontent/`: the pages, with the requirement tables. `test/conformance` reads these tables

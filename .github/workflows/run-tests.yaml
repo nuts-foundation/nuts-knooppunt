@@ -131,7 +131,7 @@ jobs:
       run: go test ./test/conformance/... -count=1 -v -timeout 20m
 
   # The negative controls prove that tests detect a server without the setting they are about: HAPI FHIR
-  # on its own defaults must fail QD-02 (referential integrity on write) and QD-07 (meta.source), and HAPI
+  # on its own defaults must fail QD-02 (referential integrity on write), and HAPI
   # with the Helm settings but without placeholders must fail QD-03. A control fails if such a test passes.
   conformance-negative-control:
     runs-on: ubuntu-latest
@@ -140,7 +140,7 @@ jobs:
       matrix:
         include:
           - mode: defaults
-            requirements: QD02 QD07
+            requirements: QD02
           - mode: helm-without-placeholders
             requirements: QD03
     steps:

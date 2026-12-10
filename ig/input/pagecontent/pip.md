@@ -34,7 +34,7 @@ A Consent counts when it is `active`, its action includes
 `http://terminology.hl7.org/CodeSystem/consentaction#access`, `organization` holds the data holder's URA and
 `provision.actor` the requester's URA. Its scope code and its type (permit or deny) then go into the policy. A Consent
 with more than one scope coding is skipped. A Consent without `provision`, or an identifier without a value, makes the
-check fail today ([L3](index.html#current-limitations)).
+check fail today ([L1](index.html#current-limitations)).
 
 #### PIP-04
 

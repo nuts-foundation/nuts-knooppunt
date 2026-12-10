@@ -5,7 +5,6 @@ This document describes how to integrate with the Knooppunt.
 ## Table of Contents
 
 - [Addressing](#addressing)
-    - [Optional: mCSD federation of directories](#optional-mcsd-federation-of-directories)
     - [LRZA synchronization and restarts](#lrza-synchronization-and-restarts)
     - [Registering addressing resources in the LRZA](#registering-addressing-resources-in-the-lrza)
 - [Localization (NVI)](#nvi)
@@ -23,16 +22,16 @@ This document describes how to integrate with the Knooppunt.
 ## Addressing
 
 This chapter describes how to integrate with the addressing generic function of the Knooppunt. It follows the
-[GF Care Services Directory IG](https://build.fhir.org/ig/minvws/generiekefuncties-docs/branches/1.0.0/en/csd.html),
+[GF Care Services Directory IG](https://minvws.github.io/generiekefuncties-docs/en/csd.html),
 based on IHE mCSD:
 
 - **Searching:** the Knooppunt syncs the national LRZA into your local mCSD Query Directory. Your applications search
   the Query Directory, not the LRZA.
 - **Registering:** your EHR registers and updates the care provider's own addressable entities in the LRZA through the
   Knooppunt (see [below](#registering-addressing-resources-in-the-lrza)).
-- **Optional:** the Knooppunt can also sync from an mCSD federation of Administration Directories, and has a web
-  application to manage your own Administration Directory. The GF IG doesn't use these; see
-  [mCSD federation](#optional-mcsd-federation-of-directories).
+
+The Knooppunt also still contains an older mCSD federation sync (`mcsd`) and the mCSD Admin application
+(`mcsdadmin`), both off by default. They aren't part of the GF Care Services Directory IG and aren't supported.
 
 ### Pre-requisites
 
@@ -54,53 +53,6 @@ POST http://localhost:8081/lrza/update
 
 The GF IG suggests syncing about every 15 minutes. The response is a JSON report of what was created, updated and
 deleted.
-
-### Optional: mCSD federation of directories
-
-In the older federated model, each care organization publishes its data in its own mCSD Administration Directory,
-and Knooppunten copy it from there into their Query Directories. To take part, enable the mCSD update client
-(`mcsd.enabled`) and provide an Administration Directory, which is typically:
-
-- a FHIR façade over an existing database or API, or
-- a FHIR server (e.g. HAPI FHIR) in which mCSD resources are managed, manually with the embedded mCSD Admin
-  application (`mcsdadmin.enabled`, `mcsdadmin.fhirbaseurl`), or synchronized from another source.
-
-Then configure:
-
-- the Root Administration Directory to synchronize from (`mcsd.admin.<key>.fhirbaseurl`),
-- the local Query Directory to synchronize to (`mcsd.query.fhirbaseurl`), and
-- (optional) directories to exclude from synchronization (`mcsd.adminexclude`), which is useful to prevent
-  self-referencing loops when your own query directory appears as a discovered Endpoint.
-
-To trigger a synchronization from the federation:
-
-```http
-POST http://localhost:8081/mcsd/update
-```
-
-It returns a JSON report per Administration Directory that was synchronized from, e.g.:
-
-```json
-{
-  "https://example.com/mcsd": {
-    "created": 1,
-    "updated": 5,
-    "deleted": 0,
-    "warnings": [
-      "Some-warning-message"
-    ],
-    "errors": [
-      "Some-error-message"
-    ]
-  }
-}
-```
-
-You can find the mCSD Admin application (requires `mcsdadmin.enabled: true`) at:
-
-```http
-http://localhost:8080/mcsdadmin
-```
 
 ### Querying the Query Directory: placeholder resources
 
@@ -124,7 +76,7 @@ for when to do this, and how to remove resources that were deleted from the LRZA
 Besides reading the LRZA, the Knooppunt can write to it: your EHR registers and updates the care provider's own
 addressable entities (Organization, Location, HealthcareService and Endpoint) through the Knooppunt, which acts as the
 ITI-130-NL *Data Source* of the
-[GF Care Service Directory IG](https://build.fhir.org/ig/minvws/generiekefuncties-docs/branches/1.0.0/en/csd.html).
+[GF Care Service Directory IG](https://minvws.github.io/generiekefuncties-docs/en/csd.html).
 It is available whenever the LRZA connection is configured (`lrza.lrzabaseurl`, see
 [CONFIGURATION.md](./CONFIGURATION.md)).
 

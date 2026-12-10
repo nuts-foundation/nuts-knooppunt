@@ -50,7 +50,7 @@ Only GF Addressing (LRZA) is enabled by default; see [Components](./CONFIGURATIO
 
 ### Addressing
 
-Addressing follows the [GF Care Services Directory IG](https://build.fhir.org/ig/minvws/generiekefuncties-docs/branches/1.0.0/en/csd.html).
+Addressing follows the [GF Care Services Directory IG](https://minvws.github.io/generiekefuncties-docs/en/csd.html).
 Care providers' addressing data lives in the LRZA, the national directory. The Knooppunt:
 
 - syncs the LRZA into a local Query Directory, which your EHR applications search, and
@@ -67,27 +67,8 @@ for example, it must accept and index references to resources that don't exist y
 [Running on HAPI FHIR](../ig/input/pagecontent/hapi.md) page lists the settings; the Helm chart sets them in
 `fhir.configExtra`.
 
-#### Optional: an mCSD federation of directories
-
-The Knooppunt also supports the older federated model, which the GF IG doesn't use. Each care organization publishes
-its data in its own mCSD Administration Directory, and Knooppunten find those through a Root Administration Directory
-and copy them into their Query Directories. It is off by default. To take part:
-
-- enable the mCSD update client (`mcsd.enabled`), and configure the Root Administration Directory
-  (`mcsd.admin.<key>.fhirbaseurl`) and the Query Directory (`mcsd.query.fhirbaseurl`);
-- provide a FHIR server for your own Administration Directory, which other Knooppunten read. You can manage it with the
-  embedded mCSD Admin application (below), or outside the Knooppunt, for example by syncing it from an existing
-  database or ERP system.
-
-The mCSD sync adds requirements for the Query Directory, and the Administration Directory has its own; both are in
-the [IG](../ig/input/pagecontent/index.md). One multi-tenant HAPI server can host both directories, as separate
-partitions.
-
-##### Using the mCSD Administration Application
-
-The Knooppunt contains a web application to manage the mCSD Administration Directory entries, e.g. to create
-organizations and endpoints. Set [`mcsdadmin.enabled`](./CONFIGURATION.md) to `true` and
-[`mcsdadmin.fhirbaseurl`](./CONFIGURATION.md) to the FHIR base URL of the Administration Directory.
+The Knooppunt also still contains an older mCSD federation sync (`mcsd`) and the mCSD Admin application
+(`mcsdadmin`), both off by default. They aren't part of the GF Care Services Directory IG and aren't supported.
 
 ### Localization
 

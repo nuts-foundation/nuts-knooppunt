@@ -25,7 +25,6 @@ import (
 // The environment variables that configure the suite (see doc.go).
 const (
 	envQueryURL = "KNPT_CONFORMANCE_QUERY_URL"
-	envAdminURL = "KNPT_CONFORMANCE_ADMIN_URL"
 	envPIPURL   = "KNPT_CONFORMANCE_PIP_URL"
 	envWrite    = "KNPT_CONFORMANCE_WRITE"
 	// envPIPPatientID names an existing Patient for PIP-01 and PIP-04, for a PIP the suite may not write to.
@@ -35,14 +34,11 @@ const (
 	envPIPConsentData = "KNPT_CONFORMANCE_PIP_CONSENT_DATA"
 	// envPIPReads lists resources (Type/id, comma-separated) that inbound requests target, for PIP-04.
 	envPIPReads = "KNPT_CONFORMANCE_PIP_READS"
-	// envMCSDSync runs the Query Directory tests that only matter with the optional mCSD sync (mcsd.enabled).
-	envMCSDSync = "KNPT_CONFORMANCE_MCSD_SYNC"
 )
 
 // The roles of the servers the Knooppunt calls, as named in the IG.
 const (
 	roleQuery = "QueryDirectory"
-	roleAdmin = "AdministrationDirectory"
 	rolePIP   = "PIP"
 )
 
@@ -65,20 +61,6 @@ type server struct {
 	// http is the HTTP client underneath, for the checks that need the raw response.
 	http  *http.Client
 	write bool
-}
-
-// mcsdSyncEnabled reports whether the Knooppunt under test runs the optional mCSD sync.
-func mcsdSyncEnabled() bool {
-	enabled, _ := strconv.ParseBool(os.Getenv(envMCSDSync))
-	return enabled
-}
-
-// requireMCSDSync skips a test of a requirement that only applies with the mCSD sync.
-func requireMCSDSync(t *testing.T) {
-	t.Helper()
-	if !mcsdSyncEnabled() {
-		t.Skipf("only applies with the mCSD sync; set %s=true if you enable mcsd.enabled", envMCSDSync)
-	}
 }
 
 func writeEnabled() bool {
@@ -111,19 +93,9 @@ func newServer(t *testing.T, role, env string, config *fhirclient.Config, writes
 	}
 }
 
-// queryDirectory is the local mCSD Query Directory, called as component/mcsd and component/lrza do.
+// queryDirectory is the Query Directory, called as the LRZA sync (component/lrza) does.
 func queryDirectory(t *testing.T, writes bool) *server {
 	return newServer(t, roleQuery, envQueryURL, fhirutil.QueryDirectoryClientConfig(), writes)
-}
-
-// adminDirectory is the own mCSD Administration Directory, read as remote Knooppunten do (component/mcsd).
-func adminDirectory(t *testing.T, writes bool) *server {
-	return newServer(t, roleAdmin, envAdminURL, fhirutil.AdministrationDirectoryClientConfig(), writes)
-}
-
-// adminManagement is the own mCSD Administration Directory, managed as component/mcsdadmin does.
-func adminManagement(t *testing.T, writes bool) *server {
-	return newServer(t, roleAdmin, envAdminURL, fhirutil.ClientConfig(), writes)
 }
 
 // pipServer is the Policy Information Point, called as component/pdp does.
@@ -140,7 +112,6 @@ func forEachServer(t *testing.T, writes bool, test func(t *testing.T, s *server)
 		get  func(*testing.T, bool) *server
 	}{
 		{roleQuery, queryDirectory},
-		{roleAdmin, adminDirectory},
 		{rolePIP, pipServer},
 	}
 	for _, role := range roles {
@@ -235,7 +206,7 @@ func entry(method fhir.HTTPVerb, requestURL string, res resource) fhir.BundleEnt
 	return e
 }
 
-// transaction posts a transaction to [base], as component/mcsd and component/lrza do.
+// transaction posts a transaction to [base], as the LRZA sync does.
 func (s *server) transaction(t *testing.T, entries ...fhir.BundleEntry) (fhir.Bundle, error) {
 	t.Helper()
 	tx := fhir.Bundle{Type: fhir.BundleTypeTransaction, Entry: entries}
@@ -434,11 +405,6 @@ func truncate(data []byte) string {
 		return string(data[:max]) + "…"
 	}
 	return string(data)
-}
-
-// bySource returns the search parameters that find the resources with the given meta.source.
-func bySource(source string) url.Values {
-	return url.Values{"_source": []string{source}}
 }
 
 // requireStatus2xx fails unless status is a 2xx.

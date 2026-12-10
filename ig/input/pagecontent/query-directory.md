@@ -5,16 +5,11 @@ calls it the local replica, and requires that searches go to it rather than to t
 The LRZA sync fills it. It writes each page of up to 100 LRZA resources as one transaction of `PUT Type/<id>` and
 `DELETE Type/<id>` entries, with ids it derives itself.
 
-If you also enable the optional mCSD sync, which copies data from a federation of
-[Administration Directories](administration-directory.html), it writes to the same Query Directory in another way. It
-sends one transaction per directory, of conditional updates and deletes on `_source`, and lets the server assign the
-ids. That needs the second table below.
-
 ### Requirements
 
 | ID | Requirement | Level | Test | Source |
 |---|---|---|---|---|
-| QD-01 | The server SHALL process a transaction all-or-nothing, and SHALL answer with one entry per request entry, in request order. | SHALL | A | `component/lrza/component.go` (`tallyTransactionResult`), `component/mcsd/component.go` |
+| QD-01 | The server SHALL process a transaction all-or-nothing, and SHALL answer with one entry per request entry, in request order. | SHALL | A | `component/lrza/component.go` (`tallyTransactionResult`) |
 | QD-02 | The server SHALL accept a literal reference to a resource that doesn't exist yet. | SHALL | A | `component/lrza/component.go` (`searchPageSize`) |
 | QD-03 | Once the target of such a reference is written, the server SHALL find the reference through `_include` and chained search. | SHALL | A | `component/lrza/component.go` (`searchPageSize`) |
 | QD-04 | Readers SHOULD be able to tell a placeholder resource from a complete one, and a placeholder SHOULD NOT match a search on a required element. | SHOULD | A | [Placeholder resources](#placeholder-resources) |
@@ -23,22 +18,9 @@ ids. That needs the second table below.
 | QD-11 | The server SHALL answer a delete of a resource that doesn't exist with a 2xx status, in a transaction too. | SHALL | A | `component/lrza/component.go` (`tallyTransactionResult`) |
 | QD-13 | The server SHALL answer a read of a deleted resource with 410 and of an unknown resource with 404. | SHALL | A | `component/lrza/syncstate.go` (`loadSyncedUpTo`) |
 | QD-14 | The server SHALL store the [LRZA sync state](StructureDefinition-lrza-sync-state.html) and SHALL support `DELETE Basic?code=…`. | SHALL | A | `component/lrza/syncstate.go` |
-| QD-15 | The server SHOULD complete a transaction of 100 entries within 30 seconds. | SHOULD | M | `component/lrza/component.go` (`newTransport`), `component/mcsd/component.go` (`maxUpdateEntries`) |
-| QD-16 | The server SHALL support Organization, Endpoint, Location, HealthcareService, OrganizationAffiliation and Basic. | SHALL | A | `component/lrza/component.go` (`resourceTypes`), `component/mcsd/component.go` |
-| QD-17 | The server SHALL NOT enforce profiles on write, unless the [GF Care Services Directory profiles](https://build.fhir.org/ig/minvws/generiekefuncties-docs/branches/1.0.0/en/csd.html) are loaded. | SHALL | M | `component/lrza`, `component/mcsd` |
-{: .grid}
-
-#### With the mCSD sync
-
-These apply only if you enable `mcsd.enabled`.
-
-| ID | Requirement | Level | Test | Source |
-|---|---|---|---|---|
-| QD-07 | The server SHALL store `meta.source` exactly as sent, and SHALL support the `_source` search parameter. | SHALL | A | `component/mcsd/updater.go`, `component/lrza/component.go` (`setResourceSource`) |
-| QD-08 | The server SHALL support a conditional update on `_source` in a transaction. | SHALL | A | `component/mcsd/updater.go` (`buildUpdateTransaction`) |
-| QD-09 | The server SHALL support a conditional delete on `_source` in a transaction, and SHALL succeed when nothing matches. | SHALL | A | `component/mcsd/updater.go` (`buildUpdateTransaction`) |
-| QD-10 | The server SHALL resolve a conditional reference on `_source` in a transaction to the matching resource. | SHALL | A | `component/mcsd/updater.go` (`convertReferencesRecursive`) |
-| QD-12 | The server SHALL assign an id on a create, and on a conditional update that matches nothing. | SHALL | A | `component/mcsd/updater.go` |
+| QD-15 | The server SHOULD complete a transaction of 100 entries within 30 seconds. | SHOULD | M | `component/lrza/component.go` (`newTransport`) |
+| QD-16 | The server SHALL support Organization, Endpoint, Location, HealthcareService, OrganizationAffiliation and Basic. | SHALL | A | `component/lrza/component.go` (`resourceTypes`) |
+| QD-17 | The server SHALL NOT enforce profiles on write, unless the [GF Care Services Directory profiles](https://minvws.github.io/generiekefuncties-docs/en/csd.html) are loaded. | SHALL | M | `component/lrza` |
 {: .grid}
 
 ### Notes
@@ -66,21 +48,7 @@ The Knooppunt's ids are UUIDs, so a server that rejects purely numeric client id
 
 The ids are derived from each resource's LRZA address, so two Query Directories that sync the same LRZA use the same
 ids. Where ids must be unique across partitions, as on HAPI FHIR, give each Query Directory its own server
-([L13](index.html#current-limitations)). An LRZA mock can share the server.
-
-#### QD-08
-
-Without a match, the server creates the resource with an id of its own. With one match, it updates that resource.
-
-#### QD-09
-
-This happens when a resource is created and deleted between two syncs.
-
-#### QD-10
-
-The target may already exist, or be created in the same transaction, before or after the referring entry.
-Organizations come before the Endpoints they refer to, so a later entry is common. What should happen when nothing
-matches isn't settled ([L11](index.html#current-limitations)).
+([L8](index.html#current-limitations)). An LRZA mock can share the server.
 
 #### QD-11
 
@@ -97,12 +65,7 @@ least the millisecond. It's written to the nanosecond, but rounding only makes t
 
 #### QD-15
 
-This is the LRZA sync's timeout. The optional mCSD sync writes up to 1000 entries in one transaction, without a timeout
-([L7](index.html#current-limitations)).
-
-#### QD-16
-
-The mCSD sync also writes PractitionerRole and Practitioner, so the server needs those too if you enable it.
+This is the LRZA sync's timeout.
 
 #### QD-17
 

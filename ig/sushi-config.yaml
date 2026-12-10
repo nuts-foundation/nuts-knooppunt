@@ -6,7 +6,7 @@ id: nuts.knooppunt.serverrequirements
 canonical: http://nuts-foundation.github.io/nuts-knooppunt
 name: KnooppuntFHIRServerRequirements
 title: Knooppunt FHIR Server Requirements
-description: What the Nuts Knooppunt requires of the FHIR servers a vendor runs for it - the Query Directory (the local copy of the LRZA), the Policy Information Point and, optionally, an mCSD Administration Directory - with a conformance test suite and notes on HAPI FHIR.
+description: What the Nuts Knooppunt requires of the FHIR servers a vendor runs for it - the Query Directory (the local copy of the LRZA), and the Policy Information Point - with a conformance test suite and notes on HAPI FHIR.
 status: draft
 version: 0.1.0
 fhirVersion: 4.0.1
@@ -25,8 +25,6 @@ pages:
     title: All servers
   query-directory.md:
     title: Query Directory
-  administration-directory.md:
-    title: Administration Directory
   pip.md:
     title: Policy Information Point
   national-services.md:
@@ -43,7 +41,6 @@ menu:
   Requirements:
     All servers: general.html
     Query Directory: query-directory.html
-    Administration Directory: administration-directory.html
     Policy Information Point: pip.html
     National services: national-services.html
   HAPI FHIR: hapi.html

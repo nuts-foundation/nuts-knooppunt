@@ -8,11 +8,9 @@
 //
 // Point the suite at a server with environment variables; a test whose role isn't configured is skipped:
 //
-//	KNPT_CONFORMANCE_QUERY_URL   FHIR base URL of the mCSD Query Directory
-//	KNPT_CONFORMANCE_ADMIN_URL   FHIR base URL of the own mCSD Administration Directory
+//	KNPT_CONFORMANCE_QUERY_URL   FHIR base URL of the Query Directory
 //	KNPT_CONFORMANCE_PIP_URL     FHIR base URL of the Policy Information Point
 //	KNPT_CONFORMANCE_WRITE=true  allow the tests that write (most of them). Use an empty, dedicated tenant.
-//	KNPT_CONFORMANCE_MCSD_SYNC=true  also run the tests for the optional mCSD sync (mcsd.enabled)
 //
 // Then run:
 //

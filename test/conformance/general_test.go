@@ -10,7 +10,6 @@ import (
 	fhirclient "github.com/SanteonNL/go-fhir-client"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/zorgbijjou/golang-fhir-models/fhir-models/fhir"
 )
 
 // The GEN requirements apply to every server the Knooppunt calls (ig/input/pagecontent/general.md).
@@ -20,8 +19,6 @@ func probeType(role string) string {
 	switch role {
 	case rolePIP:
 		return "Patient"
-	case roleAdmin:
-		return "Organization"
 	default:
 		return "Basic"
 	}
@@ -33,8 +30,6 @@ func probeResource(role string, identifier resource) resource {
 	switch role {
 	case rolePIP:
 		res = resource{"resourceType": "Patient"}
-	case roleAdmin:
-		res = organization("", "")
 	default:
 		res = basic("", newSource("Basic"))
 	}
@@ -154,21 +149,6 @@ func Test_GEN05_ErrorsCarryOperationOutcome(t *testing.T) {
 		// A 2xx with an OperationOutcome holding an error is an error to the Knooppunt's client.
 		s.search(t, probeType(s.role), url.Values{"_count": []string{"1"}})
 	})
-}
-
-func Test_GEN07_NoCacheDisablesSearchCache(t *testing.T) {
-	// The Knooppunt sends Cache-Control: no-cache to the Administration Directory (component/mcsdadmin).
-	s := adminManagement(t, true)
-	identifier := testIdentifier()
-	params := url.Values{"identifier": []string{identifier["system"].(string) + "|" + identifier["value"].(string)}}
-	search := func() int {
-		var bundle fhir.Bundle
-		require.NoError(t, s.client.SearchWithContext(t.Context(), probeType(s.role), params, &bundle))
-		return len(bundle.Entry)
-	}
-	require.Zero(t, search(), "search before the write")
-	s.create(t, probeResource(s.role, identifier))
-	assert.Equal(t, 1, search(), "the same search right after the write, with Cache-Control: no-cache, must not be served from a cache")
 }
 
 // consentSearch returns a Consent search for the PIP with at least two matches when writing is enabled:
