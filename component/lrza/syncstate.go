@@ -2,6 +2,7 @@ package lrza
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
@@ -28,38 +29,44 @@ func (c *Component) syncStateID() (string, error) {
 	return id, err
 }
 
-// loadSyncedUpTo reads the synced-up-to time. It's the zero time (a full sync) when none is saved. An
-// unusable saved time is an error, not a full sync: a full sync misses deletions, then saves a new time,
-// so deletions since the saved time would be lost silently.
-func (c *Component) loadSyncedUpTo(ctx context.Context) (time.Time, error) {
+// loadSyncedUpTo reads the synced-up-to time and the sync-state's version. It's the zero time (a full sync) and no
+// version when none is saved. An unusable saved time is an error, not a full sync: a full sync misses deletions, then
+// saves a new time, so deletions since the saved time would be lost silently. A sync-state without a version is an
+// error too: the save is conditional on it.
+func (c *Component) loadSyncedUpTo(ctx context.Context) (syncedUpTo time.Time, version string, err error) {
 	id, err := c.syncStateID()
 	if err != nil {
-		return time.Time{}, err
+		return time.Time{}, "", err
 	}
 	var basic fhir.Basic
 	var status int
 	err = c.fhirQueryClient.ReadWithContext(ctx, "Basic/"+id, &basic, fhirclient.ResponseStatusCode(&status))
 	if status == http.StatusNotFound || status == http.StatusGone {
-		return time.Time{}, nil
+		return time.Time{}, "", nil
 	}
 	if err != nil {
-		return time.Time{}, fmt.Errorf("failed to read LRZA synced-up-to time from query directory: %w", err)
+		return time.Time{}, "", fmt.Errorf("failed to read LRZA synced-up-to time from query directory: %w", err)
+	}
+	if basic.Meta == nil || basic.Meta.VersionId == nil || *basic.Meta.VersionId == "" {
+		return time.Time{}, "", fmt.Errorf("LRZA sync-state in query directory has no version (Basic/%s)", id)
 	}
 	for _, ext := range basic.Extension {
 		if ext.Url == syncStateExtensionURL && ext.ValueInstant != nil {
 			if syncedUpTo, err := time.Parse(time.RFC3339Nano, *ext.ValueInstant); err == nil {
-				return syncedUpTo, nil
+				return syncedUpTo, *basic.Meta.VersionId, nil
 			}
 		}
 	}
-	return time.Time{}, fmt.Errorf("invalid LRZA synced-up-to time in query directory (Basic/%s)", id)
+	return time.Time{}, "", fmt.Errorf("invalid LRZA synced-up-to time in query directory (Basic/%s)", id)
 }
 
-// saveSyncedUpTo writes the synced-up-to time to the query directory.
-func (c *Component) saveSyncedUpTo(ctx context.Context, syncedUpTo time.Time) error {
+// syncStateEntry is a transaction entry saving the synced-up-to time, conditional on ifMatch when it is set (the
+// sync-state's version when the sync started; empty when there was none). Only a sync holding the lock writes it, in
+// the transaction that releases the lock.
+func (c *Component) syncStateEntry(syncedUpTo time.Time, ifMatch string) (fhir.BundleEntry, error) {
 	id, err := c.syncStateID()
 	if err != nil {
-		return err
+		return fhir.BundleEntry{}, err
 	}
 	basic := fhir.Basic{
 		Id:   &id,
@@ -69,8 +76,16 @@ func (c *Component) saveSyncedUpTo(ctx context.Context, syncedUpTo time.Time) er
 		},
 		Extension: []fhir.Extension{{Url: syncStateExtensionURL, ValueInstant: new(syncedUpTo.Format(time.RFC3339Nano))}},
 	}
-	if err := c.fhirQueryClient.UpdateWithContext(ctx, "Basic/"+id, basic, nil); err != nil {
-		return fmt.Errorf("failed to write LRZA synced-up-to time to query directory: %w", err)
+	resourceJSON, err := json.Marshal(basic)
+	if err != nil {
+		return fhir.BundleEntry{}, err
 	}
-	return nil
+	entry := fhir.BundleEntry{
+		Resource: resourceJSON,
+		Request:  &fhir.BundleEntryRequest{Method: fhir.HTTPVerbPUT, Url: "Basic/" + id},
+	}
+	if ifMatch != "" {
+		entry.Request.IfMatch = &ifMatch
+	}
+	return entry, nil
 }

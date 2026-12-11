@@ -771,18 +771,10 @@ func TestRegistration_SyncAfterWrite(t *testing.T) {
 		original := syncAfterWriteDelay
 		syncAfterWriteDelay = delay
 		t.Cleanup(func() { syncAfterWriteDelay = original })
-		query := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method == http.MethodGet {
-				// No saved synced-up-to time, as in an empty query directory.
-				writeOutcome(w, http.StatusNotFound, "not found")
-				return
-			}
-			writeJSON(w, http.StatusOK, map[string]any{"resourceType": "Bundle", "type": "transaction-response"})
-		}))
-		t.Cleanup(query.Close)
+		query := newFakeQueryDirectory(t)
 		lrza := newFakeLRZA(t)
 		c := newTestComponent(t, lrza, func(config *Config) {
-			config.QueryBaseUrl = query.URL
+			config.QueryBaseUrl = query.server.URL
 		})
 		require.NoError(t, c.Start())
 		t.Cleanup(func() { _ = c.Stop(context.Background()) })

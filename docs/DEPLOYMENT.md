@@ -74,6 +74,13 @@ unresolved references. For HAPI FHIR, set:
 The Helm chart sets both in `fhir.configExtra`. Both are server-wide HAPI settings, so they apply to every tenant on the
 same server.
 
+Several Knooppunt instances can sync the LRZA into one Query Directory: they take turns through a lock in the Query
+Directory (see [LRZA synchronization and restarts](./INTEGRATION.md#lrza-synchronization-and-restarts)). The lock uses
+`Bundle.entry.request.ifMatch` in transactions, so the Query Directory's FHIR server must reject the whole transaction
+when a version doesn't match, also when another transaction changed the resource in between, and must not answer reads
+from a stale replica. Every sync takes the lock, so this also holds for a single instance. HAPI FHIR 7.2.0, 8.2.0 and
+9.0.0 were checked on PostgreSQL and on H2 (the check that a transaction is rejected at commit on PostgreSQL only).
+
 #### Using the mCSD Administration Application
 
 The Knooppunt contains a web-application to manually manage the mCSD Administration Directory entries (e.g. create organizations and endpoints).

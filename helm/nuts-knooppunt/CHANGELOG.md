@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Several Knooppunt instances (`replicaCount` above 1, or autoscaling) can sync the LRZA into one Query Directory: they
+  take turns through a lock in the Query Directory. Older versions sync without that lock, so during a rolling upgrade
+  an old pod can still run a sync next to a new one, and a stale or deleted resource can then stay in the Query
+  Directory until it changes in the LRZA again. That also applies with `replicaCount: 1`, because the default rolling update starts
+  the new pod before the old one stops. To rule it out, scale the old release to zero first or use a `Recreate`
+  rollout for this upgrade.
 - HAPI FHIR configuration properties in `fhir.configExtra`, required by the LRZA sync into the mCSD Query Directory:
   - `hapi.fhir.enforce_referential_integrity_on_write: false` - Accept resources whose references don't resolve yet
   - `hapi.fhir.auto_create_placeholder_reference_targets: true` - Create a placeholder for a missing reference target,

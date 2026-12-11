@@ -47,12 +47,14 @@ syncing about every 15 minutes.
 
 ## Sync duration
 
-A page costs one GET to the LRZA plus one transaction of up to 100 PUTs to the query directory. Assuming
-about 1 second per page (not yet measured), a full sync takes **1.5 to 2.5 hours**. LRZA rate limiting, a
-slower query directory, or a smaller maximum page size on the LRZA side make it longer.
+A page costs one GET to the LRZA plus one transaction of up to 100 PUTs, and a write of the global lock, to the query
+directory. Assuming about 1 second per page (not yet measured), a full sync takes **1.5 to 2.5 hours**. LRZA rate
+limiting, a slower query directory, or a smaller maximum page size on the LRZA side make it longer.
 
-A full sync runs on the first sync after every start, because the sync timestamp is kept in memory only.
-While it runs it holds the sync lock, so syncs after a write wait for it.
+A full sync runs on the first sync into an empty Query Directory; later syncs read only the changes since the time
+saved there (see [LRZA synchronization and restarts](../../docs/INTEGRATION.md#lrza-synchronization-and-restarts)).
+While a sync runs it holds the global lock in the Query Directory, so syncs after a write, and syncs on other instances,
+wait for it.
 
 ## Settings derived from this estimate
 
@@ -68,7 +70,9 @@ All in `component.go`:
   `httpclient.DefaultRequestTimeout` (2 minutes) each.
 
 The cron job that triggers `/lrza/update` can run more often than a full sync takes: a call that comes in
-while a sync runs waits for it, until the caller's request times out.
+while a sync runs, on this instance or another one, waits for it, until the caller gives up. Prevent overlapping runs
+at the scheduler so calls don't pile up, and don't give the call a timeout shorter than a full sync: a cancelled call
+cancels its sync.
 
 ## Open questions for the LRZA (MinVWS / CIBG)
 
