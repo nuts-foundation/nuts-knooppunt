@@ -139,6 +139,9 @@ type SigningConfig struct {
 
 // UpdateReport summarizes the outcome of a single sync cycle.
 type UpdateReport struct {
+	// Covered is set when this call ran no sync of its own, because a sync that started after it completed meanwhile
+	// (see acquireGlobalLock). The counts are then empty.
+	Covered      bool     `json:"covered"`
 	CountCreated int      `json:"created"`
 	CountUpdated int      `json:"updated"`
 	CountDeleted int      `json:"deleted"`
@@ -224,8 +227,6 @@ type syncRun struct {
 	// syncStateVersion is the sync-state's version when the run started (empty when there was none); the save is
 	// conditional on it.
 	syncStateVersion string
-	// boundary caches syncedUpToTime: this run's start in the LRZA's time.
-	boundary *time.Time
 
 	// working state, filled as the run progresses
 	// sourceLastUpdated is the source server's meta.lastUpdated from the first resource type's search
@@ -429,7 +430,11 @@ func (c *Component) TriggerLrzaSync(ctx context.Context, _ api.TriggerLrzaSyncRe
 		slog.ErrorContext(ctx, "LRZA update failed", logging.Error(err))
 		return api.TriggerLrzaSync500JSONResponse{Error: new("Failed to update LRZA: " + err.Error())}, nil
 	}
+	if report.Covered {
+		return api.TriggerLrzaSync200JSONResponse{Status: api.Covered}, nil
+	}
 	return api.TriggerLrzaSync200JSONResponse(api.DirectoryUpdateReport{
+		Status:   api.Completed,
 		Created:  new(report.CountCreated),
 		Updated:  new(report.CountUpdated),
 		Deleted:  new(report.CountDeleted),
@@ -441,7 +446,7 @@ func (c *Component) TriggerLrzaSync(ctx context.Context, _ api.TriggerLrzaSyncRe
 // update runs one sync cycle under the global lock (see globallock.go): streams the trusted source's history page by
 // page, applying each page as its own transaction to the query directory, and records the timestamp for the next
 // incremental sync once everything has been applied successfully. It waits for a sync running in this process or on
-// another instance first.
+// another instance first, and runs none of its own when a sync that started after this call completed meanwhile.
 //
 // Only one sync runs at a time, also across instances, and a sync that stops making progress must not block every
 // later one. The comments below walk through how update makes sure of both.
@@ -457,6 +462,15 @@ func (c *Component) update(ctx context.Context) (report UpdateReport, err error)
 		}
 	}()
 
+	if c.config.QueryBaseUrl == "" {
+		return UpdateReport{Warnings: []string{}, Errors: []string{}}, errors.New("LRZA sync needs a query directory (lrza.querybaseurl)")
+	}
+	// Read before waiting, so a sync that claims the lock later is known to have started after this call.
+	observed, err := c.readGlobalLock(ctx)
+	if err != nil {
+		return UpdateReport{Warnings: []string{}, Errors: []string{}}, err
+	}
+
 	// Wait for a running sync in this process to finish, but no longer than the caller is willing to: a request to
 	// /lrza/update gives up when its client does, and the sync after a write when the component stops.
 	if err := c.processLock.Acquire(ctx, 1); err != nil {
@@ -469,11 +483,11 @@ func (c *Component) update(ctx context.Context) (report UpdateReport, err error)
 		return UpdateReport{Warnings: []string{}, Errors: []string{}}, errComponentStopped
 	}
 
-	if c.config.QueryBaseUrl == "" {
-		return UpdateReport{Warnings: []string{}, Errors: []string{}}, errors.New("LRZA sync needs a query directory (lrza.querybaseurl)")
-	}
 	// Then wait for a sync on another instance, and claim the lock.
-	lock, err := c.acquireGlobalLock(ctx)
+	lock, err := c.acquireGlobalLock(ctx, observed)
+	if errors.Is(err, errCoveredByLaterSync) {
+		return UpdateReport{Covered: true, Warnings: []string{}, Errors: []string{}}, nil
+	}
 	if err != nil {
 		return UpdateReport{Warnings: []string{}, Errors: []string{}}, err
 	}
@@ -536,7 +550,8 @@ func (c *Component) syncHolding(ctx context.Context, lock *heldGlobalLock) (Upda
 
 // finishSync releases the lock and saves the synced-up-to time, in one transaction:
 //   - an incremental sync saves its own start, and only after it applied changes. That keeps the sync-state's
-//     history to real updates: after a sync without changes the old time is still correct.
+//     history to real updates: after a sync without changes the old time is still correct. It also records its claim
+//     as the last completed one (see acquireGlobalLock).
 //   - a full sync saves the boundary recorded by the first page with data (run.lock's fullSyncSince), which is an
 //     interrupted earlier attempt's when there was one, and removes it from the lock. It does so also when it applied
 //     nothing itself: that attempt may have written resources that have been deleted since, and a full sync never
@@ -550,8 +565,9 @@ func (c *Component) finishSync(ctx context.Context, run *syncRun) error {
 	next.sequence++
 	var saveAt *time.Time
 	if run.incremental() {
+		next.completedClaim = run.lock.claim
 		if run.report.CountCreated+run.report.CountUpdated+run.report.CountDeleted > 0 {
-			boundary := c.runBoundary(ctx, run)
+			boundary := c.syncedUpToTime(ctx, run)
 			saveAt = &boundary
 		}
 	} else {
@@ -572,15 +588,6 @@ func (c *Component) finishSync(ctx context.Context, run *syncRun) error {
 		return fmt.Errorf("failed to release the LRZA global lock: %w", err)
 	}
 	return nil
-}
-
-// runBoundary is syncedUpToTime for this run, computed once.
-func (c *Component) runBoundary(ctx context.Context, run *syncRun) time.Time {
-	if run.boundary == nil {
-		boundary := c.syncedUpToTime(ctx, run)
-		run.boundary = &boundary
-	}
-	return *run.boundary
 }
 
 func weakETagOrEmpty(version string) string {
@@ -820,7 +827,7 @@ func (c *Component) applyTransaction(ctx context.Context, run *syncRun) error {
 	if !run.incremental() && next.fullSyncSince == nil {
 		// The first page with data of a full sync records where the sync started, so an instance that finishes it
 		// after an interruption hands this boundary over (see finishSync). An earlier attempt's boundary is kept.
-		boundary := c.runBoundary(ctx, run)
+		boundary := c.syncedUpToTime(ctx, run)
 		next.fullSyncSince = &boundary
 	}
 	responses, err := c.applyLockedTransaction(ctx, run.lock, run.tx.Entry, next)

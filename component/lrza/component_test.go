@@ -291,7 +291,7 @@ func TestNew_ClientsAreBounded(t *testing.T) {
 
 func TestUpdate_Bounded(t *testing.T) {
 	t.Run("waiting for a running sync ends with the caller's context", func(t *testing.T) {
-		c, err := New(Config{LRZABaseUrl: "http://lrza.example/fhir", QueryBaseUrl: "http://query.example/fhir"})
+		c, err := New(Config{LRZABaseUrl: "http://lrza.example/fhir", QueryBaseUrl: newFakeQueryDirectory(t).server.URL})
 		require.NoError(t, err)
 		require.NoError(t, c.processLock.Acquire(context.Background(), 1)) // a sync is running
 
@@ -433,7 +433,8 @@ func TestStop_GivesUpAfterGracePeriod(t *testing.T) {
 	c := newGlobalLockComponent(t, newGatedPagingSource(t, 2, beforePage).URL, query)
 	require.NoError(t, c.Start())
 	releaseResponse := query.holdResponseOfNextMatching(isReleaseOf(lockIDOf(t, c)))
-	go func() { _, _ = c.update(context.Background()) }()
+	updateDone := make(chan struct{})
+	go func() { _, _ = c.update(context.Background()); close(updateDone) }()
 	<-atPageOne
 
 	start := time.Now()
@@ -444,6 +445,7 @@ func TestStop_GivesUpAfterGracePeriod(t *testing.T) {
 	assert.Less(t, elapsed, time.Second, "but no longer than the grace period")
 	releaseResponse()
 	resume()
+	<-updateDone
 }
 
 // blockingLogHandler holds back every log record whose message contains text until release is called, and drops the
@@ -548,7 +550,14 @@ func TestStop_ReleasesLockClaimedWhileStopping(t *testing.T) {
 	require.NoError(t, c.Start())
 	query.holdResponseOfNextMatching(isTransaction) // the claim is applied, its response held back
 	go func() { _, _ = c.update(context.Background()) }()
-	require.Eventually(t, func() bool { return query.get("Basic/"+id) != nil }, 5*time.Second, time.Millisecond, "the claim was applied")
+	require.Eventually(t, func() bool {
+		res := query.get("Basic/" + id)
+		if res == nil {
+			return false
+		}
+		holder, _ := lockFieldsOf(res)
+		return holder == c.instanceID
+	}, 5*time.Second, time.Millisecond, "the claim was applied")
 
 	require.NoError(t, c.Stop(cancelledContext()))
 

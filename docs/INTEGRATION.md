@@ -130,13 +130,16 @@ Because a placeholder already exists when its target arrives, the synchronizatio
   `http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`. Applications reading the Query
   Directory can ignore it.
 - **Several Knooppunt instances can sync into one Query Directory**, for example replicas behind a load balancer. One
-  syncs at a time. A call to `/lrza/update` on another instance, or a sync after a write there, waits for it and then
-  runs a sync of its own. The instances coordinate through a second `Basic` resource, with code
+  syncs at a time. A call to `/lrza/update` or a sync after a write that comes in while a sync runs, on any instance,
+  waits for it. When an incremental sync that claimed the lock after the call first read it has completed meanwhile,
+  the call returns without running one of its own, with status `covered` and no counts in its report, so such calls
+  usually share the next sync. The instances coordinate through a second `Basic` resource, with code
   `http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-lock`, which applications can ignore too. An
   instance that stops releases it if it can reach the Query Directory; one that crashes holds it until 10 minutes after
-  its last write (measured by the Query Directory's clock against the waiting instance's). All instances must have the
-  same `lrza.lrzabaseurl` and `lrza.querybaseurl`: the lock, the saved time and the ids of the synced resources are
-  derived from the LRZA base URL, so two spellings of the same LRZA don't share a lock.
+  its last write (measured by the Query Directory's clock against the waiting instance's, so keep their clocks within a
+  few minutes of each other). All instances must have the same `lrza.lrzabaseurl` and `lrza.querybaseurl`: the lock,
+  the saved time and the ids of the synced resources are derived from the LRZA base URL, so two spellings of the same
+  LRZA don't share a lock.
 - **To force a full sync**, delete the sync-state resource, not the lock:
   `DELETE <query directory>/Basic?code=http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`.
   Do the same when syncs fail because the saved time is invalid. A sync that runs at that moment can't put it back

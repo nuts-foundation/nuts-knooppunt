@@ -28,7 +28,9 @@ import (
 //     returned, and changing its sequence, so the database rejects the page if another instance claimed the lock in
 //     between (an unchanged write would be suppressed, and checked only when the server reads the resource);
 //   - the holder renews its lease with every write: the lock is live until meta.lastUpdated, the server's own clock,
-//     plus leaseDuration.
+//     plus leaseDuration;
+//   - an incremental sync that completes records the sequence of its own claim, so calls that came in before that
+//     claim need no sync of their own (see acquireGlobalLock).
 //
 // A missing or deleted lock is first created free, with a plain PUT, and then claimed like any other. That PUT can't be
 // conditional, since If-Match needs an existing version, so one that takes effect late overwrites a lock another
@@ -39,10 +41,11 @@ import (
 // boundary it recorded is gone: resources it wrote that were deleted from the LRZA before the next full sync started
 // stay in the query directory.
 const (
-	globalLockCode                      = "sync-lock"
-	globalLockHolderExtensionURL        = "http://nuts-foundation.github.io/nuts-knooppunt/StructureDefinition/lrza-sync-lock-holder"
-	globalLockSequenceExtensionURL      = "http://nuts-foundation.github.io/nuts-knooppunt/StructureDefinition/lrza-sync-lock-sequence"
-	globalLockFullSyncSinceExtensionURL = "http://nuts-foundation.github.io/nuts-knooppunt/StructureDefinition/lrza-sync-lock-full-sync-since"
+	globalLockCode                       = "sync-lock"
+	globalLockHolderExtensionURL         = "http://nuts-foundation.github.io/nuts-knooppunt/StructureDefinition/lrza-sync-lock-holder"
+	globalLockSequenceExtensionURL       = "http://nuts-foundation.github.io/nuts-knooppunt/StructureDefinition/lrza-sync-lock-sequence"
+	globalLockFullSyncSinceExtensionURL  = "http://nuts-foundation.github.io/nuts-knooppunt/StructureDefinition/lrza-sync-lock-full-sync-since"
+	globalLockCompletedClaimExtensionURL = "http://nuts-foundation.github.io/nuts-knooppunt/StructureDefinition/lrza-sync-lock-completed-claim"
 )
 
 var (
@@ -64,6 +67,7 @@ var (
 var (
 	errMalformedGlobalLock = errors.New("the LRZA global lock in the query directory is malformed")
 	errGlobalLockLost      = errors.New("another Knooppunt instance took over the LRZA global lock")
+	errCoveredByLaterSync  = errors.New("an LRZA sync that started after this call has completed")
 )
 
 // globalLockRecord is the content of the lock resource, plus what the server reports about it.
@@ -80,6 +84,9 @@ type globalLockRecord struct {
 	sequence int
 	// fullSyncSince is the boundary of a full sync that hasn't finished yet.
 	fullSyncSince *time.Time
+	// completedClaim is the sequence of the claim of the last incremental sync that completed; 0 before the first.
+	// It is always below sequence: the release that records it raises the sequence past the claim.
+	completedClaim int
 }
 
 // live reports whether another instance has to wait for the holder.
@@ -91,6 +98,8 @@ func (r globalLockRecord) live(now time.Time) bool {
 type heldGlobalLock struct {
 	id     string
 	record globalLockRecord
+	// claim is the sequence this sync claimed the lock at.
+	claim int
 	// lastWrite is the local time of the last acknowledged lock write, for renewing the lease during empty pages.
 	lastWrite time.Time
 }
@@ -155,7 +164,7 @@ func globalLockFromBasic(basic fhir.Basic) (globalLockRecord, error) {
 	found := map[string]bool{}
 	for _, extension := range basic.Extension {
 		switch extension.Url {
-		case globalLockHolderExtensionURL, globalLockSequenceExtensionURL, globalLockFullSyncSinceExtensionURL:
+		case globalLockHolderExtensionURL, globalLockSequenceExtensionURL, globalLockFullSyncSinceExtensionURL, globalLockCompletedClaimExtensionURL:
 			if found[extension.Url] {
 				return globalLockRecord{}, fmt.Errorf("%w: more than one %s", errMalformedGlobalLock, extension.Url)
 			}
@@ -181,10 +190,19 @@ func globalLockFromBasic(basic fhir.Basic) (globalLockRecord, error) {
 				return globalLockRecord{}, fmt.Errorf("%w: invalid full sync boundary: %w", errMalformedGlobalLock, err)
 			}
 			record.fullSyncSince = &since
+		case globalLockCompletedClaimExtensionURL:
+			if extension.ValueInteger == nil || *extension.ValueInteger < 0 {
+				return globalLockRecord{}, fmt.Errorf("%w: invalid completed claim", errMalformedGlobalLock)
+			}
+			record.completedClaim = *extension.ValueInteger
 		}
 	}
 	if !found[globalLockSequenceExtensionURL] {
 		return globalLockRecord{}, fmt.Errorf("%w: no sequence", errMalformedGlobalLock)
+	}
+	// One above would cover every call until the lock changed, and nothing would change it.
+	if record.completedClaim != 0 && record.completedClaim >= record.sequence {
+		return globalLockRecord{}, fmt.Errorf("%w: completed claim %d not below sequence %d", errMalformedGlobalLock, record.completedClaim, record.sequence)
 	}
 	return record, nil
 }
@@ -198,6 +216,9 @@ func (r globalLockRecord) toBasic(id string) fhir.Basic {
 	extensions = append(extensions, fhir.Extension{Url: globalLockSequenceExtensionURL, ValueInteger: new(r.sequence)})
 	if r.fullSyncSince != nil {
 		extensions = append(extensions, fhir.Extension{Url: globalLockFullSyncSinceExtensionURL, ValueInstant: new(r.fullSyncSince.UTC().Format(time.RFC3339Nano))})
+	}
+	if r.completedClaim > 0 {
+		extensions = append(extensions, fhir.Extension{Url: globalLockCompletedClaimExtensionURL, ValueInteger: new(r.completedClaim)})
 	}
 	return fhir.Basic{
 		Id:   &id,
@@ -276,7 +297,13 @@ func checkTransactionResponse(sent, result fhir.Bundle) error {
 }
 
 // acquireGlobalLock waits until no other instance holds the lock, and claims it. The caller's context bounds the wait.
-func (c *Component) acquireGlobalLock(ctx context.Context) (*heldGlobalLock, error) {
+//
+// observed is the lock as the caller read it when it came in. A sync that claims the lock after that read starts after
+// the caller, so once one has completed (completedClaim above observed's sequence: every lock write raises it), the
+// caller needs no sync of its own and acquireGlobalLock returns errCoveredByLaterSync. That way the calls that come in
+// while a sync runs usually share the next one, also across instances. A failed sync records nothing, nor does a full
+// sync, which can't see deletions; and a lock started over counts from 0 again. All of these only cost a sync too many.
+func (c *Component) acquireGlobalLock(ctx context.Context, observed globalLockRecord) (*heldGlobalLock, error) {
 	id, err := c.globalLockID()
 	if err != nil {
 		return nil, err
@@ -284,6 +311,7 @@ func (c *Component) acquireGlobalLock(ctx context.Context) (*heldGlobalLock, err
 	// waitingFor is the holder this call is waiting for, if any, so an error during the wait names it.
 	waitingFor := ""
 	conflicts, conflictVersion := 0, ""
+	var lastConflict error
 	// created is set while this call has just created the lock: a server that answers it is missing on the next read
 	// ends in an error instead of a loop.
 	created := false
@@ -306,6 +334,10 @@ func (c *Component) acquireGlobalLock(ctx context.Context) (*heldGlobalLock, err
 			continue
 		}
 		created = false
+		// This instance's own leftover lock (a lost response) is claimed anyway, so the others don't wait out its lease.
+		if record.completedClaim > observed.sequence && record.holder != c.instanceID {
+			return nil, errCoveredByLaterSync
+		}
 		if record.holder != c.instanceID && record.live(time.Now()) {
 			if waitingFor == "" {
 				slog.InfoContext(ctx, "An LRZA sync is running on another Knooppunt instance, waiting for it", slog.String("holder", record.holder))
@@ -316,6 +348,11 @@ func (c *Component) acquireGlobalLock(ctx context.Context) (*heldGlobalLock, err
 			}
 			continue
 		}
+		// Checked after the read rather than right after the last conflict, so a sync that completed or claimed the
+		// lock meanwhile is seen first.
+		if conflicts >= maxClaimConflicts && record.version == conflictVersion {
+			return nil, fmt.Errorf("claiming the LRZA global lock kept failing at version %q: %w", record.version, lastConflict)
+		}
 		next := record
 		next.holder = c.instanceID
 		next.sequence++
@@ -325,6 +362,7 @@ func (c *Component) acquireGlobalLock(ctx context.Context) (*heldGlobalLock, err
 				slog.WarnContext(ctx, "Took over the LRZA global lock from a Knooppunt instance that stopped renewing it",
 					slog.String("holder", record.holder), slog.Time("lastWritten", record.lastUpdated))
 			}
+			lock.claim = next.sequence
 			return lock, nil
 		}
 		// A claim carries only the lock, so 409 and 412 mean a version conflict: another instance got there first.
@@ -343,9 +381,7 @@ func (c *Component) acquireGlobalLock(ctx context.Context) (*heldGlobalLock, err
 		} else {
 			conflicts, conflictVersion = 1, record.version
 		}
-		if conflicts >= maxClaimConflicts {
-			return nil, fmt.Errorf("claiming the LRZA global lock kept failing at version %q: %w", record.version, err)
-		}
+		lastConflict = err
 		slog.DebugContext(ctx, "Another Knooppunt instance claimed the LRZA global lock first", logging.Error(err))
 	}
 }
@@ -382,7 +418,7 @@ func (c *Component) writeGlobalLockAlone(ctx context.Context, id string, next gl
 func (c *Component) applyLockedTransaction(ctx context.Context, lock *heldGlobalLock, entries []fhir.BundleEntry, next globalLockRecord) ([]fhir.BundleEntry, error) {
 	responses, sendErr, err := c.writeLocked(ctx, lock, entries, next)
 	if sendErr != nil {
-		return nil, c.lostLockOr(ctx, lock, sendErr)
+		return nil, c.lostLockOr(ctx, next, sendErr)
 	}
 	return responses, err
 }
@@ -459,15 +495,17 @@ func (c *Component) releaseIfStillOwned(ctx context.Context, id string) {
 	}
 }
 
-// lostLockOr explains a failed transaction of a sync holding lock: when the lock no longer carries this instance as
-// holder, another instance took it over. Otherwise err stands; the status code can't tell, because HAPI also answers
-// 409 when a delete would break a reference.
-func (c *Component) lostLockOr(ctx context.Context, lock *heldGlobalLock, err error) error {
+// lostLockOr explains a failed transaction that would have written the lock as next: when the lock carries neither
+// this instance as holder nor next itself (this transaction applied, with its response lost, as after the release),
+// another instance took the lock over. Otherwise err stands; the status code can't tell, because HAPI also answers 409
+// when a delete would break a reference.
+func (c *Component) lostLockOr(ctx context.Context, next globalLockRecord, err error) error {
 	current, readErr := c.readGlobalLock(ctx)
 	if readErr != nil {
 		return err
 	}
-	if !current.exists || current.holder != c.instanceID {
+	appliedWithLostResponse := current.holder == next.holder && current.sequence == next.sequence
+	if current.holder != c.instanceID && !appliedWithLostResponse {
 		return fmt.Errorf("%w: %w", errGlobalLockLost, err)
 	}
 	return err

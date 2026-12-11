@@ -18,6 +18,24 @@ import (
 	"github.com/zorgbijjou/golang-fhir-models/fhir-models/fhir"
 )
 
+// Defines values for DirectoryUpdateReportStatus.
+const (
+	Completed DirectoryUpdateReportStatus = "completed"
+	Covered   DirectoryUpdateReportStatus = "covered"
+)
+
+// Valid indicates whether the value is a known member of the DirectoryUpdateReportStatus enum.
+func (e DirectoryUpdateReportStatus) Valid() bool {
+	switch e {
+	case Completed:
+		return true
+	case Covered:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PDPAuthzResponsePoliciesReasonsCode.
 const (
 	Info            PDPAuthzResponsePoliciesReasonsCode = "info"
@@ -170,7 +188,7 @@ func (e UpdateLrzaResourceParamsResourceType) Valid() bool {
 
 // DirectoryUpdateReport Result of one LRZA sync cycle.
 //
-// Example: {"created":1,"deleted":0,"errors":[],"updated":5,"warnings":["Some-warning-message"]}
+// Example: {"created":1,"deleted":0,"errors":[],"status":"completed","updated":5,"warnings":["Some-warning-message"]}
 type DirectoryUpdateReport struct {
 	// Created Number of resources created in the Query Directory.
 	//
@@ -187,6 +205,12 @@ type DirectoryUpdateReport struct {
 	// Example: []
 	Errors *[]string `json:"errors,omitempty"`
 
+	// Status `completed`: this call ran the sync, and the other fields report on it. `covered`: this call ran no sync of its own, because a sync that started after it came in, possibly on another instance, completed meanwhile; the other fields are absent.
+	//
+	//
+	// Example: completed
+	Status DirectoryUpdateReportStatus `json:"status"`
+
 	// Updated Number of resources updated in the Query Directory.
 	//
 	// Example: 5
@@ -197,6 +221,11 @@ type DirectoryUpdateReport struct {
 	// Example: ["Some-warning-message"]
 	Warnings *[]string `json:"warnings,omitempty"`
 }
+
+// DirectoryUpdateReportStatus `completed`: this call ran the sync, and the other fields report on it. `covered`: this call ran no sync of its own, because a sync that started after it came in, possibly on another instance, completed meanwhile; the other fields are absent.
+//
+// Example: completed
+type DirectoryUpdateReportStatus string
 
 // FHIRBundle A FHIR R4 Bundle resource. See https://hl7.org/fhir/R4/bundle.html for its schema; not redefined here.
 type FHIRBundle = fhir.Bundle

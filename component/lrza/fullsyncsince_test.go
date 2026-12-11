@@ -237,6 +237,7 @@ func TestFullSyncSince_NextIncrementalDeletesResource(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{t0.Format(time.RFC3339Nano)}, source.historySinceQueries(), "the next sync reads from the first attempt's start")
 	assert.Nil(t, query.get("Organization/"+localIDOf(t, a, "Organization", "x")), "and removes X")
+	assert.Empty(t, storedFullSyncSince(t, query, lockIDOf(t, b)), "an incremental sync sets no full sync boundary")
 }
 
 func TestFullSyncSince_EmptyRetryStillHandsOver(t *testing.T) {

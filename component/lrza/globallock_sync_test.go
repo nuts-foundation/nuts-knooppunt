@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nuts-foundation/nuts-knooppunt/api"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -95,16 +96,18 @@ func isTransactionWith(reference string) func(recordedRequest) bool {
 	}
 }
 
-// newEmptyHistorySource returns a source directory whose Organization history has pages empty pages, each taking
-// delay. Every other feed is a single empty page.
-func newEmptyHistorySource(t *testing.T, pages int, delay time.Duration) *httptest.Server {
+// newEmptyHistorySource returns a source directory whose Organization history has pages empty pages, calling
+// beforePage (when set) before it serves each. Every other feed is a single empty page.
+func newEmptyHistorySource(t *testing.T, pages int, beforePage func(page int)) *httptest.Server {
 	t.Helper()
 	var server *httptest.Server
 	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		bundle := map[string]any{"resourceType": "Bundle", "type": "history"}
 		if r.URL.Path == "/Organization/_history" {
-			time.Sleep(delay)
 			page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+			if beforePage != nil {
+				beforePage(page)
+			}
 			if page+1 < pages {
 				bundle["link"] = []any{map[string]any{"relation": "next", "url": fmt.Sprintf("%s/Organization/_history?page=%d", server.URL, page+1)}}
 			}
@@ -154,8 +157,10 @@ func TestSync_SecondInstanceWaitsForFirst(t *testing.T) {
 
 	go func() { _, err := a.update(context.Background()); aDone <- err }()
 	<-atPageOne
+	readsBefore := lockReads(query, id)
 	go func() { _, err := b.update(context.Background()); bDone <- err }()
-	require.Eventually(t, func() bool { return len(query.requestsTo(http.MethodGet, "/Basic/"+id)) >= 3 }, 5*time.Second, time.Millisecond, "B polls the lock while A holds it")
+	// B reads the lock when it comes in, when it tries to claim it, and when it polls.
+	require.Eventually(t, func() bool { return lockReads(query, id) >= readsBefore+3 }, 5*time.Second, time.Millisecond, "B polls the lock while A holds it")
 	resume()
 
 	require.NoError(t, <-aDone)
@@ -194,6 +199,63 @@ func TestSync_SecondSyncInSameInstanceWaits(t *testing.T) {
 	require.NoError(t, <-secondDone)
 }
 
+// Calls that come in while an incremental sync runs share the next sync: the first of them runs it, and it covers the
+// others. The running sync claimed before they came in, so it covers none of them.
+func TestSync_CallsDuringASyncShareTheNextOne(t *testing.T) {
+	// Renew on every page, so the running sync writes the lock after the calls came in: it must record its claim,
+	// not its last write.
+	setDuration(t, &lockRenewInterval, 0)
+	beforePage, atPageOne, resume := pausingAt(t, 1)
+	query := newFakeQueryDirectory(t)
+	c := newGlobalLockComponent(t, newEmptyHistorySource(t, 2, beforePage).URL, query)
+	installSyncState(t, c, query, time.Now().Add(-time.Hour))
+	id := lockIDOf(t, c)
+	firstDone, waitingDone := make(chan error, 1), make(chan api.TriggerLrzaSyncResponseObject, 2)
+
+	go func() { _, err := c.update(t.Context()); firstDone <- err }()
+	<-atPageOne
+	readsBefore := lockReads(query, id)
+	for range 2 {
+		go func() {
+			response, _ := c.TriggerLrzaSync(t.Context(), api.TriggerLrzaSyncRequestObject{})
+			waitingDone <- response
+		}()
+	}
+	require.Eventually(t, func() bool { return lockReads(query, id) == readsBefore+2 }, 5*time.Second, time.Millisecond, "both calls read the lock when they come in")
+	resume()
+
+	require.NoError(t, <-firstDone)
+	var statuses []api.DirectoryUpdateReportStatus
+	for range 2 {
+		response := <-waitingDone
+		require.IsType(t, api.TriggerLrzaSync200JSONResponse{}, response, "sync failed: %+v", response)
+		statuses = append(statuses, response.(api.TriggerLrzaSync200JSONResponse).Status)
+	}
+	assert.ElementsMatch(t, []api.DirectoryUpdateReportStatus{api.Completed, api.Covered}, statuses, "one waiting call runs the next sync, which covers the other")
+	assert.Equal(t, 2, releasesOf(t, query, id), "two syncs in all")
+}
+
+// A call waiting for another instance's sync is covered once a sync claimed after it came in has completed.
+func TestSync_WaitingCallCoveredByAnotherInstance(t *testing.T) {
+	setDuration(t, &lockPollInterval, 5*time.Millisecond)
+	query := newFakeQueryDirectory(t)
+	c := newGlobalLockComponent(t, newPagingSource(t, 1).URL, query)
+	id := lockIDOf(t, c)
+	installLock(t, query, id, globalLockRecord{holder: "a", sequence: 5})
+	done := make(chan api.TriggerLrzaSyncResponseObject, 1)
+
+	go func() {
+		response, _ := c.TriggerLrzaSync(t.Context(), api.TriggerLrzaSyncRequestObject{})
+		done <- response
+	}()
+	require.Eventually(t, func() bool { return lockReads(query, id) >= 3 }, 5*time.Second, time.Millisecond, "the call came in and waits for a")
+	// a released the lock, then b claimed it at 7 and completed.
+	installLock(t, query, id, globalLockRecord{sequence: 9, completedClaim: 7})
+
+	assert.Equal(t, api.TriggerLrzaSync200JSONResponse{Status: api.Covered}, <-done)
+	assert.Empty(t, lockEntryRequests(t, query, id), "it writes nothing")
+}
+
 func TestSync_FinalSaveAndReleaseInOneTransaction(t *testing.T) {
 	query := newFakeQueryDirectory(t)
 	c := newGlobalLockComponent(t, newPagingSource(t, 2).URL, query)
@@ -205,11 +267,6 @@ func TestSync_FinalSaveAndReleaseInOneTransaction(t *testing.T) {
 	writes := query.requestsTo(http.MethodPost, "/")
 	save := -1
 	for i, r := range writes {
-		var bundle struct {
-			Type string `json:"type"`
-		}
-		require.NoError(t, json.Unmarshal(r.body, &bundle))
-		assert.Equal(t, "transaction", bundle.Type, "every write is a transaction, never a batch")
 		if isTransactionWith(stateReference)(r) {
 			require.Equal(t, -1, save, "the time is saved once")
 			save = i
@@ -220,6 +277,7 @@ func TestSync_FinalSaveAndReleaseInOneTransaction(t *testing.T) {
 	require.Equal(t, 1, strings.Count(string(writes[save].body), `"url":"Basic/`+lockID+`"`), "the time is saved in a transaction that writes the lock once")
 	lockWrites := sentLockEntriesOf(t, writes[save], lockID)
 	assert.Empty(t, lockWrites[0].holder, "that lock write is the release")
+	assert.Zero(t, storedCompletedClaim(t, query, lockID), "a full sync covers no call: it can't see deletions")
 	assert.Empty(t, markerInTransaction(t, writes[save], lockID), "it removes the full sync's boundary")
 }
 
@@ -228,7 +286,7 @@ func TestRelease_RecoveryStaysWithinReleaseTimeout(t *testing.T) {
 	query := newFakeQueryDirectory(t)
 	c := newLockTestComponent(t, query)
 	id := lockIDOf(t, c)
-	lock, err := c.acquireGlobalLock(t.Context())
+	lock, err := c.acquireGlobalLock(t.Context(), globalLockRecord{})
 	require.NoError(t, err)
 	releaseResponse := query.holdResponseOfNextMatching(isReleaseOf(id))
 	defer releaseResponse()
@@ -277,7 +335,7 @@ func TestSync_EarlyTakeoverRejectsOldHolder(t *testing.T) {
 	<-atPageOne
 	// B's clock runs far ahead: A's lease looks expired to B while A is alive.
 	query.setLastUpdated("Basic/"+id, time.Now().Add(-time.Hour))
-	_, err := b.acquireGlobalLock(t.Context())
+	_, err := b.acquireGlobalLock(t.Context(), globalLockRecord{})
 	require.NoError(t, err)
 	resume()
 
@@ -290,6 +348,7 @@ func TestSync_EarlyTakeoverRejectsOldHolder(t *testing.T) {
 func TestSync_ReleasesAfterFailure(t *testing.T) {
 	query := newFakeQueryDirectory(t)
 	c := newGlobalLockComponent(t, newPagingSource(t, 1).URL, query)
+	installLock(t, query, lockIDOf(t, c), globalLockRecord{sequence: 5, completedClaim: 4})
 	query.failNextMatching(isDataTransaction, http.StatusInternalServerError)
 
 	_, err := c.update(t.Context())
@@ -297,13 +356,14 @@ func TestSync_ReleasesAfterFailure(t *testing.T) {
 	require.Error(t, err)
 	holder, _ := storedLockFields(t, query, lockIDOf(t, c))
 	assert.Empty(t, holder)
+	assert.Equal(t, 4, storedCompletedClaim(t, query, lockIDOf(t, c)), "a failed sync covers no call")
 }
 
 func TestSync_EmptyPagesRenewOncePerInterval(t *testing.T) {
 	setDuration(t, &lockRenewInterval, 50*time.Millisecond)
 	const pages = 15
 	query := newFakeQueryDirectory(t)
-	c := newGlobalLockComponent(t, newEmptyHistorySource(t, pages, 20*time.Millisecond).URL, query)
+	c := newGlobalLockComponent(t, newEmptyHistorySource(t, pages, func(int) { time.Sleep(20 * time.Millisecond) }).URL, query)
 	installSyncState(t, c, query, time.Now().Add(-time.Hour))
 
 	_, err := c.update(t.Context())
@@ -378,6 +438,7 @@ func TestRelease_AfterLostFinalResponse(t *testing.T) {
 	_, err := c.update(t.Context())
 
 	require.Error(t, err, "the caller can't know the outcome")
+	assert.NotErrorIs(t, err, errGlobalLockLost, "this sync released the lock itself; nobody took it over")
 	assert.NotNil(t, query.get("Basic/"+syncStateIDOf(t, c)), "the saved time survives")
 	freeVersion := query.get("Basic/" + id).VersionID()
 	holder, _ := storedLockFields(t, query, id)

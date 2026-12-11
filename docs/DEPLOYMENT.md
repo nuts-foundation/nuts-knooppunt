@@ -79,7 +79,9 @@ Directory (see [LRZA synchronization and restarts](./INTEGRATION.md#lrza-synchro
 `Bundle.entry.request.ifMatch` in transactions, so the Query Directory's FHIR server must reject the whole transaction
 when a version doesn't match, also when another transaction changed the resource in between, and must not answer reads
 from a stale replica. Every sync takes the lock, so this also holds for a single instance. HAPI FHIR 7.2.0, 8.2.0 and
-9.0.0 were checked on PostgreSQL and on H2 (the check that a transaction is rejected at commit on PostgreSQL only).
+9.0.0 were checked by hand on PostgreSQL and on H2 (the check that a transaction is rejected at commit on PostgreSQL
+only). `Test_QueryDirectoryLockContract` in `test/e2e/lrza` checks the If-Match behavior the lock relies on against the
+HAPI image the e2e tests run.
 
 #### Using the mCSD Administration Application
 

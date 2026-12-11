@@ -70,9 +70,10 @@ All in `component.go`:
   `httpclient.DefaultRequestTimeout` (2 minutes) each.
 
 The cron job that triggers `/lrza/update` can run more often than a full sync takes: a call that comes in
-while a sync runs, on this instance or another one, waits for it, until the caller gives up. Prevent overlapping runs
-at the scheduler so calls don't pile up, and don't give the call a timeout shorter than a full sync: a cancelled call
-cancels its sync.
+while a sync runs, on this instance or another one, waits for it and then usually for a next sync that it shares with
+the other calls that came in meanwhile, until the caller gives up. Prevent overlapping runs at the scheduler so waiting
+calls don't pile up, and don't give the call a timeout shorter than a full sync: a cancelled call cancels the sync it
+runs.
 
 ## Open questions for the LRZA (MinVWS / CIBG)
 

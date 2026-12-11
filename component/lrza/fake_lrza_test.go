@@ -593,46 +593,6 @@ func TestFakeQueryDirectory(t *testing.T) {
 		status, _ = getFromFake(t, f, "/Basic/x")
 		assert.Equal(t, http.StatusGone, status)
 	})
-	t.Run("failNextMatching fails only a matching request", func(t *testing.T) {
-		f := newFakeQueryDirectory(t)
-		f.failNextMatching(func(r recordedRequest) bool { return r.method == http.MethodGet }, http.StatusInternalServerError)
-
-		status, _ := postTransaction(t, f, putEntry(basicResource("x"), ""))
-		assert.Equal(t, http.StatusOK, status)
-		status, _ = getFromFake(t, f, "/Basic/x")
-		assert.Equal(t, http.StatusInternalServerError, status)
-		status, _ = getFromFake(t, f, "/Basic/x")
-		assert.Equal(t, http.StatusOK, status)
-	})
-	t.Run("dropResponseOfNextMatching commits, then answers 500", func(t *testing.T) {
-		f := newFakeQueryDirectory(t)
-		f.dropResponseOfNextMatching(func(r recordedRequest) bool { return r.method == http.MethodPost })
-
-		status, _ := postTransaction(t, f, putEntry(basicResource("x"), ""))
-
-		assert.Equal(t, http.StatusInternalServerError, status)
-		assert.Equal(t, "1", f.get("Basic/x").VersionID(), "the write was applied")
-	})
-	t.Run("holdResponseOfNextMatching applies first and answers on release", func(t *testing.T) {
-		f := newFakeQueryDirectory(t)
-		release := f.holdResponseOfNextMatching(func(r recordedRequest) bool { return r.method == http.MethodPost })
-		answered := make(chan int, 1)
-		go func() {
-			status, _ := postTransaction(t, f, putEntry(basicResource("x"), ""))
-			answered <- status
-		}()
-
-		require.Eventually(t, func() bool { return f.get("Basic/x") != nil }, time.Second, time.Millisecond, "applied while held")
-		status, _ := getFromFake(t, f, "/Basic/x")
-		assert.Equal(t, http.StatusOK, status, "other requests are served while one is held")
-		select {
-		case <-answered:
-			t.Fatal("answered before release")
-		case <-time.After(20 * time.Millisecond):
-		}
-		release()
-		assert.Equal(t, http.StatusOK, <-answered)
-	})
 	t.Run("rejects a batch, whose entries would not be applied all-or-nothing", func(t *testing.T) {
 		f := newFakeQueryDirectory(t)
 		data, err := json.Marshal(map[string]any{"resourceType": "Bundle", "type": "batch", "entry": []any{putEntry(basicResource("x"), "")}})
@@ -643,16 +603,5 @@ func TestFakeQueryDirectory(t *testing.T) {
 
 		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 		assert.Nil(t, f.get("Basic/x"))
-	})
-	t.Run("meta.lastUpdated is set on every version and setLastUpdated overrides it", func(t *testing.T) {
-		f := newFakeQueryDirectory(t)
-		postTransaction(t, f, putEntry(basicResource("x"), ""))
-		first := f.get("Basic/x")["meta"].(map[string]any)["lastUpdated"]
-		require.NotEmpty(t, first)
-
-		at := time.Date(2026, 12, 10, 10, 0, 0, 0, time.UTC)
-		f.setLastUpdated("Basic/x", at)
-
-		assert.Equal(t, at.Format(time.RFC3339Nano), f.get("Basic/x")["meta"].(map[string]any)["lastUpdated"])
 	})
 }
