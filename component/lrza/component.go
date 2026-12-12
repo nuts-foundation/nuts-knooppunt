@@ -155,10 +155,10 @@ type Component struct {
 	fhirLRZAClient  fhirclient.Client
 	fhirQueryClient fhirclient.Client
 
-	// processLock lets one sync run at a time within this process; the global lock in the query directory (see
-	// globallock.go) does the same across instances. A sync holds processLock until it has released the global lock,
-	// which is what Stop waits for. It is a semaphore of weight 1 rather than a sync.Mutex, because waiting for it
-	// can be given up when the caller's context ends (see update).
+	// processLock lets one sync run at a time within this process; the global lock (see globallock.go) does the same
+	// across instances. A sync holds it until it has released the global lock, which is what Stop waits for. It is a
+	// semaphore of weight 1 rather than a sync.Mutex, because waiting for it can be given up when the caller's context
+	// ends (see update).
 	processLock *semaphore.Weighted
 
 	// instanceID identifies this process as a holder of the global lock (see globallock.go).
@@ -344,7 +344,6 @@ func (c *Component) Stop(_ context.Context) error {
 	c.stopLifecycle()
 	ctx, cancel := context.WithTimeout(context.Background(), stopGracePeriod)
 	defer cancel()
-	// A running sync holds processLock until it has released the global lock, so getting processLock means it is done.
 	if err := c.processLock.Acquire(ctx, 1); err != nil {
 		slog.Warn("LRZA sync didn't stop within the grace period; its global lock expires on its own", slog.Duration("gracePeriod", stopGracePeriod))
 		return nil
@@ -443,14 +442,19 @@ func (c *Component) TriggerLrzaSync(ctx context.Context, _ api.TriggerLrzaSyncRe
 	}), nil
 }
 
-// update runs one sync cycle under the global lock (see globallock.go): streams the trusted source's history page by
-// page, applying each page as its own transaction to the query directory, and records the timestamp for the next
-// incremental sync once everything has been applied successfully. It waits for a sync running in this process or on
-// another instance first, and runs none of its own when a sync that started after this call completed meanwhile.
+// update runs one sync cycle: streams the trusted source's history page by page, applying each page as
+// its own transaction to the query directory, and records the timestamp for the next incremental sync
+// once everything has been applied successfully. It first waits for a sync running in this process or on
+// another instance (see globallock.go), and runs none of its own when a sync that started after this call
+// completed meanwhile.
 //
-// Only one sync runs at a time, also across instances, and a sync that stops making progress must not block every
-// later one. The comments below walk through how update makes sure of both.
+// Only one sync runs at a time, and a sync that stops making progress must not block every later one.
+// The comments below walk through how update makes sure of both.
 func (c *Component) update(ctx context.Context) (report UpdateReport, err error) {
+	// Once the component stops, no sync starts.
+	if c.lifecycle.Err() != nil {
+		return UpdateReport{Warnings: []string{}, Errors: []string{}}, errComponentStopped
+	}
 	// End the sync when the component stops, also when its caller (a request to /lrza/update) is still waiting.
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
@@ -477,14 +481,13 @@ func (c *Component) update(ctx context.Context) (report UpdateReport, err error)
 		return UpdateReport{}, fmt.Errorf("waiting for a running LRZA sync: %w", err)
 	}
 	defer c.processLock.Release(1)
-	// Once the component stops, no sync starts. Checked while holding processLock, so Stop waits for every sync that
-	// got past this check.
+	// Checked again while holding processLock, so Stop waits for every sync that got past this check.
 	if c.lifecycle.Err() != nil {
 		return UpdateReport{Warnings: []string{}, Errors: []string{}}, errComponentStopped
 	}
 
 	// Then wait for a sync on another instance, and claim the lock.
-	lock, err := c.acquireGlobalLock(ctx, observed)
+	lock, err := c.acquireGlobalLock(ctx, observed.sequence)
 	if errors.Is(err, errCoveredByLaterSync) {
 		return UpdateReport{Covered: true, Warnings: []string{}, Errors: []string{}}, nil
 	}
@@ -496,12 +499,12 @@ func (c *Component) update(ctx context.Context) (report UpdateReport, err error)
 
 // syncHolding runs one sync cycle while holding lock, and releases it.
 func (c *Component) syncHolding(ctx context.Context, lock *heldGlobalLock) (UpdateReport, error) {
-	// Give up on a sync that takes too long altogether, or that stops making progress. The timers start only now,
-	// so waiting for another instance's sync doesn't count. Two timers can cancel the sync's context, each with its
-	// own cause, so the error says which limit was hit:
+	// Give up on a sync that takes too long altogether, or that stops making progress. Two timers can
+	// cancel the sync's context, each with its own cause, so the error says which limit was hit:
 	//   - deadline fires once, syncTimeout after the start;
-	//   - watchdog fires pageTimeout after the last processed page. Every page resets it (see run.pageDone below),
-	//     so it only fires when no page completes for that long.
+	//   - watchdog fires pageTimeout after the last processed page. Every page resets it (see
+	//     run.pageDone below), so it only fires when no page completes for that long.
+	// Both start after the claim, so waiting for another instance's sync doesn't count.
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	deadline := time.AfterFunc(syncTimeout, func() { cancel(fmt.Errorf("%w (%s)", errSyncTimeout, syncTimeout)) })
@@ -516,8 +519,8 @@ func (c *Component) syncHolding(ctx context.Context, lock *heldGlobalLock) (Upda
 		}
 	}()
 
-	// Read on every sync rather than kept in memory: the query directory holds the only copy. Read after the claim,
-	// so no other instance can change it until the sync is done.
+	// Read on every sync rather than kept in memory: the query directory holds the only copy.
+	// Read after the claim, so no other instance can change it until the sync is done.
 	since, syncStateVersion, err := c.loadSyncedUpTo(ctx)
 	if err != nil {
 		return UpdateReport{Warnings: []string{}, Errors: []string{}}, err
@@ -535,10 +538,11 @@ func (c *Component) syncHolding(ctx context.Context, lock *heldGlobalLock) (Upda
 		if cause := context.Cause(ctx); cause != nil {
 			err = fmt.Errorf("%w: %w", cause, err)
 		}
-		// Return progress tallied by already-applied pages rather than discarding it, and skip saving the
-		// synced-up-to time so the next sync retries the whole window from the old one instead of skipping past
-		// what never got applied. Safe to retry: every write is a PUT or DELETE by an id derived from the source's,
-		// so re-applying already-applied pages is a no-op.
+		// Return progress tallied by already-applied pages rather than discarding it, and skip
+		// saving the synced-up-to time below so the next sync retries the whole window from the old
+		// one instead of skipping past what never got applied. Safe to retry: every write
+		// is a PUT or DELETE by an id derived from the source's, so re-applying already-applied pages
+		// is a no-op.
 		return run.finalizedReport(), err
 	}
 	if err := c.finishSync(ctx, run); err != nil {
@@ -575,7 +579,7 @@ func (c *Component) finishSync(ctx context.Context, run *syncRun) error {
 	}
 	var entries []fhir.BundleEntry
 	if saveAt != nil {
-		entry, err := c.syncStateEntry(*saveAt, weakETagOrEmpty(run.syncStateVersion))
+		entry, err := c.syncStateEntry(*saveAt, run.syncStateVersion)
 		if err != nil {
 			return err
 		}
@@ -588,13 +592,6 @@ func (c *Component) finishSync(ctx context.Context, run *syncRun) error {
 		return fmt.Errorf("failed to release the LRZA global lock: %w", err)
 	}
 	return nil
-}
-
-func weakETagOrEmpty(version string) string {
-	if version == "" {
-		return ""
-	}
-	return weakETag(version)
 }
 
 // newSyncRun creates a run with the search parameters for this cycle. The first sync (no timestamp

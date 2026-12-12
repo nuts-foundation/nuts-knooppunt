@@ -50,66 +50,44 @@ func installLock(t *testing.T, query *fakeLRZA, id string, record globalLockReco
 	query.put(lockAsResource(t, id, record))
 }
 
-// storedLockFields reads the lock's content straight from the fake, without the code under test.
-func storedLockFields(t *testing.T, query *fakeLRZA, id string) (holder string, sequence int) {
+// lockFields is a lock resource's content, read without the code under test.
+type lockFields struct {
+	holder         string
+	sequence       int
+	fullSyncSince  string
+	completedClaim int
+}
+
+func lockFieldsOf(res resource) lockFields {
+	var fields lockFields
+	extensions, _ := res["extension"].([]any)
+	for _, e := range extensions {
+		extension := e.(map[string]any)
+		switch extension["url"] {
+		case globalLockHolderExtensionURL:
+			fields.holder = extension["valueString"].(string)
+		case globalLockSequenceExtensionURL:
+			fields.sequence = int(extension["valueInteger"].(float64))
+		case globalLockFullSyncSinceExtensionURL:
+			fields.fullSyncSince = extension["valueInstant"].(string)
+		case globalLockCompletedClaimExtensionURL:
+			fields.completedClaim = int(extension["valueInteger"].(float64))
+		}
+	}
+	return fields
+}
+
+// storedLock reads the lock straight from the fake.
+func storedLock(t *testing.T, query *fakeLRZA, id string) lockFields {
 	t.Helper()
 	res := query.get("Basic/" + id)
 	require.NotNil(t, res, "no lock in the query directory")
 	return lockFieldsOf(res)
 }
 
-// storedCompletedClaim reads the lock's completed claim straight from the fake, without the code under test.
-func storedCompletedClaim(t *testing.T, query *fakeLRZA, id string) int {
-	t.Helper()
-	res := query.get("Basic/" + id)
-	require.NotNil(t, res, "no lock in the query directory")
-	extensions, _ := res["extension"].([]any)
-	for _, e := range extensions {
-		if extension := e.(map[string]any); extension["url"] == globalLockCompletedClaimExtensionURL {
-			return int(extension["valueInteger"].(float64))
-		}
-	}
-	return 0
-}
-
 // lockReads counts the reads of the lock, for tests that wait until an instance polls it.
 func lockReads(query *fakeLRZA, id string) int {
 	return len(query.requestsTo(http.MethodGet, "/Basic/"+id))
-}
-
-// lockFieldsOf reads a lock resource's content, without the code under test.
-func lockFieldsOf(res map[string]any) (holder string, sequence int) {
-	extensions, _ := res["extension"].([]any)
-	for _, e := range extensions {
-		extension := e.(map[string]any)
-		switch extension["url"] {
-		case globalLockHolderExtensionURL:
-			holder = extension["valueString"].(string)
-		case globalLockSequenceExtensionURL:
-			sequence = int(extension["valueInteger"].(float64))
-		}
-	}
-	return holder, sequence
-}
-
-// lockEntryRequests returns the request part of every transaction entry that wrote the lock, in order.
-func lockEntryRequests(t *testing.T, query *fakeLRZA, id string) []map[string]any {
-	t.Helper()
-	var result []map[string]any
-	for _, r := range query.requestsTo(http.MethodPost, "/") {
-		var bundle struct {
-			Entry []struct {
-				Request map[string]any `json:"request"`
-			} `json:"entry"`
-		}
-		require.NoError(t, json.Unmarshal(r.body, &bundle))
-		for _, entry := range bundle.Entry {
-			if entry.Request["url"] == "Basic/"+id {
-				result = append(result, entry.Request)
-			}
-		}
-	}
-	return result
 }
 
 func isTransaction(r recordedRequest) bool {
@@ -131,19 +109,19 @@ func TestAcquire_CreatesMissingLockThenClaims(t *testing.T) {
 	c := newLockTestComponent(t, query)
 	id := lockIDOf(t, c)
 
-	lock, err := c.acquireGlobalLock(t.Context(), globalLockRecord{})
+	lock, err := c.acquireGlobalLock(t.Context(), 0)
 
 	require.NoError(t, err)
 	creates := query.requestsTo(http.MethodPut, "/Basic/"+id)
 	require.Len(t, creates, 1)
 	assert.Empty(t, creates[0].header.Get("If-Match"), "the create is a plain PUT")
-	holder, sequence := storedLockFields(t, query, id)
-	assert.Equal(t, c.instanceID, holder)
-	assert.Equal(t, 1, sequence)
+	stored := storedLock(t, query, id)
+	assert.Equal(t, c.instanceID, stored.holder)
+	assert.Equal(t, 1, stored.sequence)
 	assert.Equal(t, "2", lock.record.version, "1 is the free lock, 2 the claim")
-	claims := lockEntryRequests(t, query, id)
+	claims := sentLockEntries(query, id)
 	require.Len(t, claims, 1)
-	assert.Equal(t, `W/"1"`, claims[0]["ifMatch"])
+	assert.Equal(t, `W/"1"`, claims[0].ifMatch)
 }
 
 func TestAcquire_BringsBackDeletedLock(t *testing.T) {
@@ -153,16 +131,16 @@ func TestAcquire_BringsBackDeletedLock(t *testing.T) {
 	installLock(t, query, id, globalLockRecord{sequence: 7})
 	query.deleteResource("Basic/" + id) // the delete is version 2
 
-	lock, err := c.acquireGlobalLock(t.Context(), globalLockRecord{})
+	lock, err := c.acquireGlobalLock(t.Context(), 0)
 
 	require.NoError(t, err)
-	holder, sequence := storedLockFields(t, query, id)
-	assert.Equal(t, c.instanceID, holder)
-	assert.Equal(t, 1, sequence, "a lock brought back starts afresh")
+	stored := storedLock(t, query, id)
+	assert.Equal(t, c.instanceID, stored.holder)
+	assert.Equal(t, 1, stored.sequence, "a lock brought back starts afresh")
 	assert.Equal(t, "4", lock.record.version, "3 is the free lock brought back, 4 the claim")
-	claims := lockEntryRequests(t, query, id)
+	claims := sentLockEntries(query, id)
 	require.Len(t, claims, 1)
-	assert.Equal(t, `W/"3"`, claims[0]["ifMatch"])
+	assert.Equal(t, `W/"3"`, claims[0].ifMatch)
 }
 
 func TestAcquire_LockStillMissingAfterCreatingFails(t *testing.T) {
@@ -177,7 +155,7 @@ func TestAcquire_LockStillMissingAfterCreatingFails(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
 
-	_, err := c.acquireGlobalLock(ctx, globalLockRecord{})
+	_, err := c.acquireGlobalLock(ctx, 0)
 
 	require.ErrorContains(t, err, "still missing after creating it")
 	assert.Len(t, query.requestsTo(http.MethodGet, "/Basic/"+id), 2, "the read that found no lock, and the one after creating it")
@@ -195,12 +173,12 @@ func TestAcquire_WaitsForLiveHolder(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
 	defer cancel()
 
-	_, err := c.acquireGlobalLock(ctx, globalLockRecord{})
+	_, err := c.acquireGlobalLock(ctx, 0)
 
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	assert.ErrorContains(t, err, "other")
 	assert.Equal(t, 1, strings.Count(logs.String(), "running on another Knooppunt instance"), "logged once, not on every poll")
-	assert.Empty(t, lockEntryRequests(t, query, id))
+	assert.Empty(t, sentLockEntries(query, id))
 }
 
 func TestAcquire_TakesOverExpiredLease(t *testing.T) {
@@ -208,15 +186,15 @@ func TestAcquire_TakesOverExpiredLease(t *testing.T) {
 	c := newLockTestComponent(t, query)
 	id := lockIDOf(t, c)
 	installLock(t, query, id, globalLockRecord{holder: "other", sequence: 9})
-	query.setLastUpdated("Basic/"+id, time.Now().Add(-11*time.Minute))
+	query.setLastUpdated("Basic/"+id, time.Now().Add(-leaseDuration-time.Minute))
 	logs := captureLogs(t)
 
-	_, err := c.acquireGlobalLock(t.Context(), globalLockRecord{})
+	_, err := c.acquireGlobalLock(t.Context(), 0)
 
 	require.NoError(t, err)
-	holder, sequence := storedLockFields(t, query, id)
-	assert.Equal(t, c.instanceID, holder)
-	assert.Equal(t, 10, sequence)
+	stored := storedLock(t, query, id)
+	assert.Equal(t, c.instanceID, stored.holder)
+	assert.Equal(t, 10, stored.sequence)
 	assert.Contains(t, logs.String(), `"level":"WARN"`)
 	assert.Contains(t, logs.String(), "other")
 }
@@ -229,12 +207,12 @@ func TestAcquire_ReclaimsOwnLeftoverLock(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
 
-	_, err := c.acquireGlobalLock(ctx, globalLockRecord{})
+	_, err := c.acquireGlobalLock(ctx, 0)
 
 	require.NoError(t, err, "a live lock carrying the own instance id is left over from this process, not a reason to wait")
-	holder, sequence := storedLockFields(t, query, id)
-	assert.Equal(t, c.instanceID, holder)
-	assert.Equal(t, 6, sequence, "claimed again")
+	stored := storedLock(t, query, id)
+	assert.Equal(t, c.instanceID, stored.holder)
+	assert.Equal(t, 6, stored.sequence, "claimed again")
 }
 
 func TestAcquire_RepeatedConflictsStop(t *testing.T) {
@@ -242,14 +220,14 @@ func TestAcquire_RepeatedConflictsStop(t *testing.T) {
 	c := newLockTestComponent(t, query)
 	id := lockIDOf(t, c)
 	installLock(t, query, id, globalLockRecord{holder: "other", sequence: 1})
-	query.setLastUpdated("Basic/"+id, time.Now().Add(-11*time.Minute))
+	query.setLastUpdated("Basic/"+id, time.Now().Add(-leaseDuration-time.Minute))
 	for range maxClaimConflicts + 1 {
 		query.failNextMatching(isTransaction, http.StatusConflict)
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 
-	_, err := c.acquireGlobalLock(ctx, globalLockRecord{})
+	_, err := c.acquireGlobalLock(ctx, 0)
 
 	require.Error(t, err)
 	assert.NotErrorIs(t, err, context.DeadlineExceeded, "it gives up instead of spinning")
@@ -258,7 +236,7 @@ func TestAcquire_RepeatedConflictsStop(t *testing.T) {
 
 // A call that read sequence 5 when it came in is covered only by a completed sync whose claim came after that.
 func TestAcquire_CoveredByLaterCompletedSync(t *testing.T) {
-	observed := globalLockRecord{exists: true, sequence: 5}
+	observedSequence := 5
 	testCases := []struct {
 		name           string
 		ownLeftover    bool
@@ -280,11 +258,11 @@ func TestAcquire_CoveredByLaterCompletedSync(t *testing.T) {
 			}
 			installLock(t, query, id, stored)
 
-			lock, err := c.acquireGlobalLock(t.Context(), observed)
+			lock, err := c.acquireGlobalLock(t.Context(), observedSequence)
 
 			if tc.wantCovered {
 				require.ErrorIs(t, err, errCoveredByLaterSync)
-				assert.Empty(t, lockEntryRequests(t, query, id), "no claim")
+				assert.Empty(t, sentLockEntries(query, id), "no claim")
 				return
 			}
 			require.NoError(t, err)
@@ -307,11 +285,11 @@ func TestAcquire_LostRacesKeepClaiming(t *testing.T) {
 		}
 	}
 
-	lock, err := c.acquireGlobalLock(t.Context(), globalLockRecord{})
+	lock, err := c.acquireGlobalLock(t.Context(), 0)
 
 	require.NoError(t, err)
 	assert.Equal(t, 10*maxClaimConflicts+1, lock.claim)
-	assert.Len(t, lockEntryRequests(t, query, id), maxClaimConflicts+1, "every lost race, then the claim")
+	assert.Len(t, sentLockEntries(query, id), maxClaimConflicts+1, "every lost race, then the claim")
 }
 
 // After claims the server rejected at the same version, a last claim that loses to another instance is not a reason
@@ -345,7 +323,7 @@ func TestAcquire_LastConflictAfterRejectedClaims(t *testing.T) {
 				}
 			}
 
-			lock, err := c.acquireGlobalLock(t.Context(), globalLockRecord{exists: true, sequence: 5})
+			lock, err := c.acquireGlobalLock(t.Context(), 5)
 
 			if tc.wantCovered {
 				require.ErrorIs(t, err, errCoveredByLaterSync)
@@ -363,85 +341,72 @@ func TestAcquire_LostClaimResponseReturnsError(t *testing.T) {
 	id := lockIDOf(t, c)
 	query.dropResponseOfNextMatching(isTransaction)
 
-	_, err := c.acquireGlobalLock(t.Context(), globalLockRecord{})
+	_, err := c.acquireGlobalLock(t.Context(), 0)
 
 	require.Error(t, err)
-	writes := lockEntryRequests(t, query, id)
+	writes := sentLockEntries(query, id)
 	require.Len(t, writes, 2, "one claim, then one release: no reclaim in the same call")
-	holder, _ := storedLockFields(t, query, id)
-	assert.Empty(t, holder, "the claim was applied, so the lock it turned out to hold is released")
+	assert.Empty(t, storedLock(t, query, id).holder, "the claim was applied, so the lock it turned out to hold is released")
 }
 
-func TestAcquire_MalformedLock(t *testing.T) {
-	// setExtension replaces the lock's value for url, or removes it when value is nil.
-	setExtension := func(res resource, url string, value map[string]any) {
-		var kept []any
-		for _, e := range res["extension"].([]any) {
-			if e.(map[string]any)["url"] != url {
-				kept = append(kept, e)
-			}
-		}
-		if value != nil {
-			value["url"] = url
-			kept = append(kept, value)
-		}
-		res["extension"] = kept
+func TestGlobalLockFromBasic_Malformed(t *testing.T) {
+	holder := func(value *string) fhir.Extension {
+		return fhir.Extension{Url: globalLockHolderExtensionURL, ValueString: value}
 	}
-	addExtension := func(res resource, value map[string]any) {
-		res["extension"] = append(res["extension"].([]any), value)
+	fullSyncSince := func(value string) fhir.Extension {
+		return fhir.Extension{Url: globalLockFullSyncSinceExtensionURL, ValueInstant: &value}
 	}
-	testCases := map[string]func(res resource){
-		"no lastUpdated": func(res resource) { delete(res["meta"].(map[string]any), "lastUpdated") },
-		"holder without a value": func(res resource) {
-			setExtension(res, globalLockHolderExtensionURL, map[string]any{})
-		},
-		"empty holder": func(res resource) {
-			setExtension(res, globalLockHolderExtensionURL, map[string]any{"valueString": ""})
-		},
-		"second holder": func(res resource) {
-			addExtension(res, map[string]any{"url": globalLockHolderExtensionURL, "valueString": "third"})
-		},
-		"no sequence": func(res resource) { setExtension(res, globalLockSequenceExtensionURL, nil) },
-		"negative sequence": func(res resource) {
-			setExtension(res, globalLockSequenceExtensionURL, map[string]any{"valueInteger": -1})
-		},
-		"second full sync boundary": func(res resource) {
-			setExtension(res, globalLockFullSyncSinceExtensionURL, map[string]any{"valueInstant": "2026-12-10T10:00:00Z"})
-			addExtension(res, map[string]any{"url": globalLockFullSyncSinceExtensionURL, "valueInstant": "2026-12-10T11:00:00Z"})
-		},
-		"negative completed claim": func(res resource) {
-			setExtension(res, globalLockCompletedClaimExtensionURL, map[string]any{"valueInteger": -1})
-		},
-		"completed claim not below the sequence": func(res resource) {
-			setExtension(res, globalLockCompletedClaimExtensionURL, map[string]any{"valueInteger": 9})
-		},
-		"second completed claim": func(res resource) {
-			setExtension(res, globalLockCompletedClaimExtensionURL, map[string]any{"valueInteger": 3})
-			addExtension(res, map[string]any{"url": globalLockCompletedClaimExtensionURL, "valueInteger": 4})
-		},
+	completedClaim := func(value int) fhir.Extension {
+		return fhir.Extension{Url: globalLockCompletedClaimExtensionURL, ValueInteger: &value}
 	}
+	adding := func(extensions ...fhir.Extension) func(*fhir.Basic) {
+		return func(basic *fhir.Basic) { basic.Extension = append(basic.Extension, extensions...) }
+	}
+	testCases := map[string]func(*fhir.Basic){
+		"no version":                             func(basic *fhir.Basic) { basic.Meta.VersionId = nil },
+		"no lastUpdated":                         func(basic *fhir.Basic) { basic.Meta.LastUpdated = nil },
+		"holder without a value":                 adding(holder(nil)),
+		"empty holder":                           adding(holder(new(""))),
+		"second holder":                          adding(holder(new("a")), holder(new("b"))),
+		"no sequence":                            func(basic *fhir.Basic) { basic.Extension = nil },
+		"negative sequence":                      func(basic *fhir.Basic) { basic.Extension[0].ValueInteger = new(-1) },
+		"second full sync boundary":              adding(fullSyncSince("2026-12-10T10:00:00Z"), fullSyncSince("2026-12-10T11:00:00Z")),
+		"negative completed claim":               adding(completedClaim(-1)),
+		"completed claim not below the sequence": adding(completedClaim(9)),
+		"second completed claim":                 adding(completedClaim(3), completedClaim(4)),
+	}
+	valid := func() fhir.Basic {
+		basic := globalLockRecord{sequence: 9}.toBasic("lock")
+		basic.Meta.VersionId, basic.Meta.LastUpdated = new("1"), new("2026-12-10T10:00:00Z")
+		return basic
+	}
+	_, err := globalLockFromBasic(valid())
+	require.NoError(t, err)
 	for name, edit := range testCases {
 		t.Run(name, func(t *testing.T) {
-			query := newFakeQueryDirectory(t)
-			c := newLockTestComponent(t, query)
-			id := lockIDOf(t, c)
-			query.onRequest = func(f *fakeLRZA, r recordedRequest) {
-				if r.method == http.MethodGet {
-					if res := f.resources["Basic/"+id]; res != nil {
-						edit(res)
-					}
-				}
-			}
-			installLock(t, query, id, globalLockRecord{holder: "other", sequence: 9})
-			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
-			defer cancel()
+			basic := valid()
+			edit(&basic)
 
-			_, err := c.acquireGlobalLock(ctx, globalLockRecord{})
+			_, err := globalLockFromBasic(basic)
 
 			require.ErrorIs(t, err, errMalformedGlobalLock)
-			assert.Empty(t, query.requestsTo(http.MethodPost, "/"))
 		})
 	}
+}
+
+func TestAcquire_MalformedLockDoesNotClaim(t *testing.T) {
+	query := newFakeQueryDirectory(t)
+	c := newLockTestComponent(t, query)
+	id := lockIDOf(t, c)
+	installLock(t, query, id, globalLockRecord{holder: "other", sequence: 9})
+	query.mux.Lock()
+	query.resources["Basic/"+id]["extension"] = []any{} // no sequence
+	query.mux.Unlock()
+
+	_, err := c.acquireGlobalLock(t.Context(), 0)
+
+	require.ErrorIs(t, err, errMalformedGlobalLock)
+	assert.Empty(t, query.requestsTo(http.MethodPost, "/"))
 }
 
 func TestAcquire_ReadErrorDoesNotClaim(t *testing.T) {
@@ -449,7 +414,7 @@ func TestAcquire_ReadErrorDoesNotClaim(t *testing.T) {
 	c := newLockTestComponent(t, query)
 	query.failNextMatching(func(r recordedRequest) bool { return r.method == http.MethodGet }, http.StatusInternalServerError)
 
-	_, err := c.acquireGlobalLock(t.Context(), globalLockRecord{})
+	_, err := c.acquireGlobalLock(t.Context(), 0)
 
 	require.Error(t, err)
 	assert.Empty(t, query.requestsTo(http.MethodPost, "/"))
@@ -514,7 +479,7 @@ func TestLockedTransaction_UntrustedResponseFails(t *testing.T) {
 			t.Cleanup(query.Close)
 			c, err := New(Config{LRZABaseUrl: "http://lrza.example/fhir", QueryBaseUrl: query.URL})
 			require.NoError(t, err)
-			lock := &heldGlobalLock{id: "lock", record: globalLockRecord{exists: true, version: "1", holder: c.instanceID, sequence: 1}}
+			lock := &heldGlobalLock{id: "lock", record: globalLockRecord{version: "1", holder: c.instanceID, sequence: 1}}
 			next := lock.record
 			next.sequence++
 
@@ -536,7 +501,7 @@ func organizationEntry(t *testing.T, id string) fhir.BundleEntry {
 func TestLockedTransaction_DataAndLockEntry(t *testing.T) {
 	query := newFakeQueryDirectory(t)
 	c := newLockTestComponent(t, query)
-	lock, err := c.acquireGlobalLock(t.Context(), globalLockRecord{})
+	lock, err := c.acquireGlobalLock(t.Context(), 0)
 	require.NoError(t, err)
 	data := organizationEntry(t, "org-1")
 	next := lock.record
@@ -548,8 +513,7 @@ func TestLockedTransaction_DataAndLockEntry(t *testing.T) {
 	require.Len(t, responses, 1, "only the data entry's response")
 	assert.Equal(t, "3", lock.record.version, "the lock entry's new version")
 	assert.Equal(t, 2, lock.record.sequence)
-	_, storedSequence := storedLockFields(t, query, lock.id)
-	assert.Equal(t, 2, storedSequence)
+	assert.Equal(t, 2, storedLock(t, query, lock.id).sequence)
 	run := &syncRun{tx: fhir.Bundle{Entry: []fhir.BundleEntry{data}}}
 	run.tallyTransactionResult(fhir.Bundle{Entry: responses})
 	assert.Equal(t, 1, run.report.CountCreated)

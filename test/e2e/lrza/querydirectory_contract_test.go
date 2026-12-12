@@ -67,31 +67,48 @@ type contractClient struct {
 	base string
 }
 
-func (c contractClient) do(method, path string, body any) contractResponse {
-	c.t.Helper()
+// send sends a request without test assertions, so it can run in a goroutine.
+func (c contractClient) send(method, path string, body any) (contractResponse, error) {
 	var reader io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)
-		require.NoError(c.t, err)
+		if err != nil {
+			return contractResponse{}, err
+		}
 		reader = bytes.NewReader(data)
 	}
 	request, err := http.NewRequest(method, strings.TrimSuffix(c.base, "/")+path, reader)
-	require.NoError(c.t, err)
+	if err != nil {
+		return contractResponse{}, err
+	}
 	request.Header.Set("Accept", "application/fhir+json")
 	if body != nil {
 		request.Header.Set("Content-Type", "application/fhir+json")
 	}
 	response, err := http.DefaultClient.Do(request)
-	require.NoError(c.t, err)
+	if err != nil {
+		return contractResponse{}, err
+	}
 	defer response.Body.Close()
 	var parsed map[string]any
 	_ = json.NewDecoder(response.Body).Decode(&parsed)
-	return contractResponse{status: response.StatusCode, body: parsed}
+	return contractResponse{status: response.StatusCode, body: parsed}, nil
+}
+
+func (c contractClient) do(method, path string, body any) contractResponse {
+	c.t.Helper()
+	response, err := c.send(method, path, body)
+	require.NoError(c.t, err)
+	return response
+}
+
+func contractTransaction(entries ...map[string]any) map[string]any {
+	return map[string]any{"resourceType": "Bundle", "type": "transaction", "entry": entries}
 }
 
 func (c contractClient) transaction(entries ...map[string]any) contractResponse {
 	c.t.Helper()
-	return c.do(http.MethodPost, "", map[string]any{"resourceType": "Bundle", "type": "transaction", "entry": entries})
+	return c.do(http.MethodPost, "", contractTransaction(entries...))
 }
 
 // stored reads a resource: its status, version, name and lock fields.
@@ -124,52 +141,6 @@ func (c contractClient) stored(reference string) (status int, version, name stri
 func requireVersionConflict(t *testing.T, response contractResponse) {
 	t.Helper()
 	require.Contains(t, []int{http.StatusConflict, http.StatusPreconditionFailed}, response.status, "want a version conflict, got %d: %v", response.status, response.body)
-}
-
-// transactionStatus sends a transaction and returns its status, without test assertions, so it can run in a goroutine.
-func (c contractClient) transactionStatus(entries ...map[string]any) (int, error) {
-	data, err := json.Marshal(map[string]any{"resourceType": "Bundle", "type": "transaction", "entry": entries})
-	if err != nil {
-		return 0, err
-	}
-	response, err := http.Post(strings.TrimSuffix(c.base, "/"), "application/fhir+json", bytes.NewReader(data))
-	if err != nil {
-		return 0, err
-	}
-	_ = response.Body.Close()
-	return response.StatusCode, nil
-}
-
-// concurrentClaims sends n claims at once, each with a distinct holder, and returns their statuses.
-func (c contractClient) concurrentClaims(id, ifMatch string, n int, lock func(holder string) contractLock) []int {
-	c.t.Helper()
-	statuses, errs := make([]int, n), make([]error, n)
-	var wg gosync.WaitGroup
-	start := make(chan struct{})
-	for i := range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			<-start
-			statuses[i], errs[i] = c.transactionStatus(contractPut(contractLockResource(id, lock(fmt.Sprintf("holder-%d", i))), ifMatch))
-		}()
-	}
-	close(start)
-	wg.Wait()
-	for _, err := range errs {
-		require.NoError(c.t, err)
-	}
-	return statuses
-}
-
-func successes(statuses []int) []int {
-	var winners []int
-	for i, status := range statuses {
-		if status >= 200 && status < 300 {
-			winners = append(winners, i)
-		}
-	}
-	return winners
 }
 
 // Test_QueryDirectoryLockContract pins the behavior of the Query Directory's FHIR server that the LRZA global lock
@@ -229,20 +200,34 @@ func Test_QueryDirectoryLockContract(t *testing.T) {
 		lock := id("lock4")
 		require.Equal(t, http.StatusOK, query.transaction(contractPut(contractLockResource(lock, contractLock{sequence: 1}), "")).status)
 
-		statuses := query.concurrentClaims(lock, `W/"1"`, 10, func(holder string) contractLock {
-			return contractLock{holder: holder, sequence: 2}
-		})
-
-		winners := successes(statuses)
-		require.Len(t, winners, 1, "statuses %v", statuses)
-		for i, status := range statuses {
-			if i != winners[0] {
-				requireVersionConflict(t, contractResponse{status: status})
-			}
+		const contenders = 10
+		responses, errs := make([]contractResponse, contenders), make([]error, contenders)
+		start := make(chan struct{})
+		var wg gosync.WaitGroup
+		for i := range contenders {
+			wg.Go(func() {
+				claim := contractPut(contractLockResource(lock, contractLock{holder: fmt.Sprintf("holder-%d", i), sequence: 2}), `W/"1"`)
+				<-start
+				responses[i], errs[i] = query.send(http.MethodPost, "", contractTransaction(claim))
+			})
 		}
+		close(start)
+		wg.Wait()
+
+		winner := -1
+		for i, response := range responses {
+			require.NoError(t, errs[i])
+			if response.status == http.StatusOK {
+				require.Equal(t, -1, winner, "a second claim succeeded")
+				winner = i
+				continue
+			}
+			requireVersionConflict(t, response)
+		}
+		require.NotEqual(t, -1, winner, "no claim succeeded")
 		_, version, _, stored := query.stored("Basic/" + lock)
 		assert.Equal(t, "2", version)
-		assert.Equal(t, fmt.Sprintf("holder-%d", winners[0]), stored.holder)
+		assert.Equal(t, fmt.Sprintf("holder-%d", winner), stored.holder)
 	})
 
 	t.Run("final transaction with a stale sync-state rolls back the release", func(t *testing.T) {

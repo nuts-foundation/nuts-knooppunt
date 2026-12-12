@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -47,43 +46,28 @@ func installSyncState(t *testing.T, c *Component, query *fakeLRZA, at time.Time)
 
 // sentLockEntry is a lock write as sent in a transaction.
 type sentLockEntry struct {
-	holder   string
-	sequence int
-	ifMatch  string
+	lockFields
+	ifMatch string
 	// dataEntries counts the transaction's other entries: a page has some, a claim, renewal or release none.
 	dataEntries int
 }
 
 // sentLockEntries returns the lock writes of all recorded transactions, in order.
-func sentLockEntries(t *testing.T, query *fakeLRZA, id string) []sentLockEntry {
-	t.Helper()
+func sentLockEntries(query *fakeLRZA, id string) []sentLockEntry {
 	var result []sentLockEntry
 	for _, r := range query.requestsTo(http.MethodPost, "/") {
-		var bundle struct {
-			Entry []struct {
-				Resource map[string]any `json:"resource"`
-				Request  struct {
-					Url     string `json:"url"`
-					IfMatch string `json:"ifMatch"`
-				} `json:"request"`
-			} `json:"entry"`
-		}
-		require.NoError(t, json.Unmarshal(r.body, &bundle))
-		var entry *sentLockEntry
-		data := 0
-		for _, e := range bundle.Entry {
-			if e.Request.Url != "Basic/"+id {
-				if !strings.HasPrefix(e.Request.Url, "Basic/") {
-					data++
-				}
-				continue
-			}
-			holder, sequence := lockFieldsOf(e.Resource)
-			entry = &sentLockEntry{holder: holder, sequence: sequence, ifMatch: e.Request.IfMatch}
-		}
-		if entry != nil {
-			entry.dataEntries = data
-			result = append(result, *entry)
+		result = append(result, sentLockEntriesOf(r, id)...)
+	}
+	return result
+}
+
+// sentLockEntriesOf returns the lock writes of one recorded request; none when it isn't a transaction.
+func sentLockEntriesOf(r recordedRequest, id string) []sentLockEntry {
+	bundle, _ := transactionOf(r)
+	var result []sentLockEntry
+	for _, entry := range bundle.Entry {
+		if entry.Request.Url == "Basic/"+id {
+			result = append(result, sentLockEntry{lockFields: lockFieldsOf(entry.Resource), ifMatch: entry.Request.IfMatch, dataEntries: bundle.dataEntries()})
 		}
 	}
 	return result
@@ -92,7 +76,8 @@ func sentLockEntries(t *testing.T, query *fakeLRZA, id string) []sentLockEntry {
 // isTransactionWith reports whether r is a transaction with an entry for reference.
 func isTransactionWith(reference string) func(recordedRequest) bool {
 	return func(r recordedRequest) bool {
-		return isTransaction(r) && strings.Contains(string(r.body), `"url":"`+reference+`"`)
+		bundle, _ := transactionOf(r)
+		return slices.ContainsFunc(bundle.Entry, func(entry transactionEntry) bool { return entry.Request.Url == reference })
 	}
 }
 
@@ -165,7 +150,7 @@ func TestSync_SecondInstanceWaitsForFirst(t *testing.T) {
 
 	require.NoError(t, <-aDone)
 	require.NoError(t, <-bDone)
-	writes := sentLockEntries(t, query, id)
+	writes := sentLockEntries(query, id)
 	release := slices.IndexFunc(writes, func(w sentLockEntry) bool { return w.holder == "" })
 	require.NotEqual(t, -1, release, "A released the lock")
 	bClaimed := false
@@ -176,31 +161,13 @@ func TestSync_SecondInstanceWaitsForFirst(t *testing.T) {
 		}
 	}
 	assert.True(t, bClaimed, "B ran a sync of its own after A")
-	holder, _ := storedLockFields(t, query, id)
-	assert.Empty(t, holder, "B's sync released the lock too")
+	assert.Empty(t, storedLock(t, query, id).holder, "B's sync released the lock too")
 }
 
-// The global lock can't keep two syncs in one instance apart: they share a holder, so the second takes the lock as its
-// own leftover. processLock makes the second wait.
-func TestSync_SecondSyncInSameInstanceWaits(t *testing.T) {
-	beforePage, atPageOne, resume := pausingAt(t, 1)
-	query := newFakeQueryDirectory(t)
-	c := newGlobalLockComponent(t, newGatedPagingSource(t, 2, beforePage).URL, query)
-	firstDone, secondDone := make(chan error, 1), make(chan error, 1)
-
-	go func() { _, err := c.update(t.Context()); firstDone <- err }()
-	<-atPageOne
-	transactionsBefore := len(query.requestsTo(http.MethodPost, "/"))
-	go func() { _, err := c.update(t.Context()); secondDone <- err }()
-
-	assert.Never(t, func() bool { return len(query.requestsTo(http.MethodPost, "/")) > transactionsBefore }, 200*time.Millisecond, 5*time.Millisecond, "the second sync writes nothing while the first runs")
-	resume()
-	require.NoError(t, <-firstDone)
-	require.NoError(t, <-secondDone)
-}
-
-// Calls that come in while an incremental sync runs share the next sync: the first of them runs it, and it covers the
-// others. The running sync claimed before they came in, so it covers none of them.
+// Calls that come in while an incremental sync runs wait for it and share the next sync: the first of them runs it, and
+// it covers the others. The running sync claimed before they came in, so it covers none of them. Within one instance
+// the global lock can't make them wait (they share its holder, so a call would take the lock as its own leftover):
+// processLock does.
 func TestSync_CallsDuringASyncShareTheNextOne(t *testing.T) {
 	// Renew on every page, so the running sync writes the lock after the calls came in: it must record its claim,
 	// not its last write.
@@ -214,7 +181,7 @@ func TestSync_CallsDuringASyncShareTheNextOne(t *testing.T) {
 
 	go func() { _, err := c.update(t.Context()); firstDone <- err }()
 	<-atPageOne
-	readsBefore := lockReads(query, id)
+	readsBefore, transactionsBefore := lockReads(query, id), len(query.requestsTo(http.MethodPost, "/"))
 	for range 2 {
 		go func() {
 			response, _ := c.TriggerLrzaSync(t.Context(), api.TriggerLrzaSyncRequestObject{})
@@ -222,6 +189,7 @@ func TestSync_CallsDuringASyncShareTheNextOne(t *testing.T) {
 		}()
 	}
 	require.Eventually(t, func() bool { return lockReads(query, id) == readsBefore+2 }, 5*time.Second, time.Millisecond, "both calls read the lock when they come in")
+	assert.Len(t, query.requestsTo(http.MethodPost, "/"), transactionsBefore, "they write nothing while the sync runs")
 	resume()
 
 	require.NoError(t, <-firstDone)
@@ -253,7 +221,7 @@ func TestSync_WaitingCallCoveredByAnotherInstance(t *testing.T) {
 	installLock(t, query, id, globalLockRecord{sequence: 9, completedClaim: 7})
 
 	assert.Equal(t, api.TriggerLrzaSync200JSONResponse{Status: api.Covered}, <-done)
-	assert.Empty(t, lockEntryRequests(t, query, id), "it writes nothing")
+	assert.Empty(t, sentLockEntries(query, id), "it writes nothing")
 }
 
 func TestSync_FinalSaveAndReleaseInOneTransaction(t *testing.T) {
@@ -274,11 +242,16 @@ func TestSync_FinalSaveAndReleaseInOneTransaction(t *testing.T) {
 	}
 	require.NotEqual(t, -1, save, "the time is saved")
 	assert.Equal(t, len(writes)-1, save, "no lock write follows the save")
-	require.Equal(t, 1, strings.Count(string(writes[save].body), `"url":"Basic/`+lockID+`"`), "the time is saved in a transaction that writes the lock once")
-	lockWrites := sentLockEntriesOf(t, writes[save], lockID)
-	assert.Empty(t, lockWrites[0].holder, "that lock write is the release")
-	assert.Zero(t, storedCompletedClaim(t, query, lockID), "a full sync covers no call: it can't see deletions")
-	assert.Empty(t, markerInTransaction(t, writes[save], lockID), "it removes the full sync's boundary")
+	release := sentLockEntriesOf(writes[save], lockID)
+	require.Len(t, release, 1, "the time is saved in a transaction that writes the lock once")
+	assert.Empty(t, release[0].holder, "that lock write is the release")
+	assert.Empty(t, release[0].fullSyncSince, "it removes the full sync's boundary")
+	assert.Zero(t, storedLock(t, query, lockID).completedClaim, "a full sync covers no call: it can't see deletions")
+	lockWrites := sentLockEntries(query, lockID)
+	require.Len(t, lockWrites, 4, "the claim, the two pages and the release")
+	for i, w := range lockWrites {
+		assert.Equal(t, i+1, w.sequence, "every lock write changes the lock")
+	}
 }
 
 func TestRelease_RecoveryStaysWithinReleaseTimeout(t *testing.T) {
@@ -286,7 +259,7 @@ func TestRelease_RecoveryStaysWithinReleaseTimeout(t *testing.T) {
 	query := newFakeQueryDirectory(t)
 	c := newLockTestComponent(t, query)
 	id := lockIDOf(t, c)
-	lock, err := c.acquireGlobalLock(t.Context(), globalLockRecord{})
+	lock, err := c.acquireGlobalLock(t.Context(), 0)
 	require.NoError(t, err)
 	releaseResponse := query.holdResponseOfNextMatching(isReleaseOf(id))
 	defer releaseResponse()
@@ -297,52 +270,32 @@ func TestRelease_RecoveryStaysWithinReleaseTimeout(t *testing.T) {
 	assert.Equal(t, readsBefore, lockReads(query, id), "the stalled release used up releaseTimeout, so no recovery read follows")
 }
 
-func TestSync_TakeoverMidRun(t *testing.T) {
-	source := newGatedPagingSource(t, 3, nil)
-	query := newFakeQueryDirectory(t)
-	c := newGlobalLockComponent(t, source.URL, query)
-	id := lockIDOf(t, c)
-	pages := 0
-	query.onRequest = func(f *fakeLRZA, r recordedRequest) {
-		if isDataTransaction(r) {
-			pages++
-			if pages == 2 {
-				// Another instance takes the lock over just before the second page arrives.
-				f.put(lockAsResource(t, id, globalLockRecord{holder: "other", sequence: 10}))
-			}
-		}
-	}
-
-	report, err := c.update(t.Context())
-
-	require.ErrorIs(t, err, errGlobalLockLost)
-	assert.Equal(t, 1, report.CountCreated, "the first page is in the report")
-	assert.Equal(t, 1, organizations(query), "the second page is absent")
-	assert.Nil(t, query.get("Basic/"+syncStateIDOf(t, c)), "no synced-up-to time saved")
-	holder, _ := storedLockFields(t, query, id)
-	assert.Equal(t, "other", holder)
-}
-
 func TestSync_EarlyTakeoverRejectsOldHolder(t *testing.T) {
 	beforePage, atPageOne, resume := pausingAt(t, 1)
 	source := newGatedPagingSource(t, 2, beforePage)
 	query := newFakeQueryDirectory(t)
 	a, b := newGlobalLockComponent(t, source.URL, query), newGlobalLockComponent(t, source.URL, query)
 	id := lockIDOf(t, a)
+	var aReport UpdateReport
 	aDone := make(chan error, 1)
 
-	go func() { _, err := a.update(context.Background()); aDone <- err }()
+	go func() {
+		var err error
+		aReport, err = a.update(context.Background())
+		aDone <- err
+	}()
 	<-atPageOne
 	// B's clock runs far ahead: A's lease looks expired to B while A is alive.
 	query.setLastUpdated("Basic/"+id, time.Now().Add(-time.Hour))
-	_, err := b.acquireGlobalLock(t.Context(), globalLockRecord{})
+	_, err := b.acquireGlobalLock(t.Context(), 0)
 	require.NoError(t, err)
 	resume()
 
 	require.ErrorIs(t, <-aDone, errGlobalLockLost)
+	assert.Equal(t, 1, aReport.CountCreated, "A's first page is in its report")
 	assert.Equal(t, 1, organizations(query), "A's page after the takeover is absent")
-	holder, _ := storedLockFields(t, query, id)
-	assert.Equal(t, b.instanceID, holder)
+	assert.Nil(t, query.get("Basic/"+syncStateIDOf(t, a)), "no synced-up-to time saved")
+	assert.Equal(t, b.instanceID, storedLock(t, query, id).holder)
 }
 
 func TestSync_ReleasesAfterFailure(t *testing.T) {
@@ -354,9 +307,9 @@ func TestSync_ReleasesAfterFailure(t *testing.T) {
 	_, err := c.update(t.Context())
 
 	require.Error(t, err)
-	holder, _ := storedLockFields(t, query, lockIDOf(t, c))
-	assert.Empty(t, holder)
-	assert.Equal(t, 4, storedCompletedClaim(t, query, lockIDOf(t, c)), "a failed sync covers no call")
+	stored := storedLock(t, query, lockIDOf(t, c))
+	assert.Empty(t, stored.holder)
+	assert.Equal(t, 4, stored.completedClaim, "a failed sync covers no call")
 }
 
 func TestSync_EmptyPagesRenewOncePerInterval(t *testing.T) {
@@ -370,7 +323,7 @@ func TestSync_EmptyPagesRenewOncePerInterval(t *testing.T) {
 
 	require.NoError(t, err)
 	renewals := 0
-	for _, w := range sentLockEntries(t, query, lockIDOf(t, c)) {
+	for _, w := range sentLockEntries(query, lockIDOf(t, c)) {
 		if w.holder != "" && w.dataEntries == 0 && w.sequence > 1 {
 			renewals++
 		}
@@ -398,8 +351,7 @@ func TestSync_DeletedSyncStateDuringSyncFailsSave(t *testing.T) {
 	require.ErrorContains(t, err, "failed to write LRZA synced-up-to time")
 	status, _ := getFromFake(t, query, "/Basic/"+stateID)
 	assert.Equal(t, http.StatusGone, status, "the delete stands, so the next sync is a full one")
-	holder, _ := storedLockFields(t, query, lockIDOf(t, c))
-	assert.Empty(t, holder, "the best-effort release freed the lock")
+	assert.Empty(t, storedLock(t, query, lockIDOf(t, c)).holder, "the best-effort release freed the lock")
 }
 
 func TestSync_SyncStateWithoutVersionFails(t *testing.T) {
@@ -416,19 +368,6 @@ func TestSync_SyncStateWithoutVersionFails(t *testing.T) {
 	assert.Zero(t, organizations(query))
 }
 
-func TestRelease_AfterLostPageResponse(t *testing.T) {
-	query := newFakeQueryDirectory(t)
-	c := newGlobalLockComponent(t, newPagingSource(t, 1).URL, query)
-	query.dropResponseOfNextMatching(isDataTransaction)
-
-	_, err := c.update(t.Context())
-
-	require.Error(t, err)
-	holder, sequence := storedLockFields(t, query, lockIDOf(t, c))
-	assert.Empty(t, holder, "released from the body read after the lost response")
-	assert.Equal(t, 3, sequence, "claim 1, the page whose response was lost 2, the release 3")
-}
-
 func TestRelease_AfterLostFinalResponse(t *testing.T) {
 	query := newFakeQueryDirectory(t)
 	c := newGlobalLockComponent(t, newPagingSource(t, 1).URL, query)
@@ -441,9 +380,8 @@ func TestRelease_AfterLostFinalResponse(t *testing.T) {
 	assert.NotErrorIs(t, err, errGlobalLockLost, "this sync released the lock itself; nobody took it over")
 	assert.NotNil(t, query.get("Basic/"+syncStateIDOf(t, c)), "the saved time survives")
 	freeVersion := query.get("Basic/" + id).VersionID()
-	holder, _ := storedLockFields(t, query, id)
-	assert.Empty(t, holder)
-	for _, w := range sentLockEntries(t, query, id) {
+	assert.Empty(t, storedLock(t, query, id).holder)
+	for _, w := range sentLockEntries(query, id) {
 		assert.NotEqual(t, weakETag(freeVersion), w.ifMatch, "no write aimed at the free lock")
 	}
 }
@@ -458,7 +396,7 @@ func TestRelease_OtherClaimedBeforeRecoveryRead(t *testing.T) {
 		if !isTransaction(r) || isDataTransaction(r) {
 			return
 		}
-		for _, w := range sentLockEntriesOf(t, r, id) {
+		for _, w := range sentLockEntriesOf(r, id) {
 			if w.holder == "" {
 				// Another instance claims the lock just as this sync tries to release it.
 				f.put(otherClaim)
@@ -470,34 +408,13 @@ func TestRelease_OtherClaimedBeforeRecoveryRead(t *testing.T) {
 	_, err := c.update(t.Context())
 
 	require.Error(t, err)
-	holder, sequence := storedLockFields(t, query, id)
-	assert.Equal(t, "other", holder)
-	assert.Equal(t, 20, sequence)
+	stored := storedLock(t, query, id)
+	assert.Equal(t, "other", stored.holder)
+	assert.Equal(t, 20, stored.sequence)
 	query.mux.Lock()
 	last := query.requests[len(query.requests)-1]
 	query.mux.Unlock()
 	assert.Equal(t, http.MethodGet, last.method, "the read that saw the other holder is the last request")
-}
-
-// sentLockEntriesOf parses the lock entries of one recorded transaction.
-func sentLockEntriesOf(t *testing.T, r recordedRequest, id string) []sentLockEntry {
-	t.Helper()
-	single := &fakeLRZA{requests: []recordedRequest{r}}
-	return sentLockEntries(t, single, id)
-}
-
-func TestSync_EveryLockWriteChangesTheLock(t *testing.T) {
-	query := newFakeQueryDirectory(t)
-	c := newGlobalLockComponent(t, newPagingSource(t, 3).URL, query)
-
-	_, err := c.update(t.Context())
-
-	require.NoError(t, err)
-	writes := sentLockEntries(t, query, lockIDOf(t, c))
-	require.Greater(t, len(writes), 3, "the claim, the pages and the release")
-	for i := 1; i < len(writes); i++ {
-		assert.Equal(t, writes[i-1].sequence+1, writes[i].sequence, "write %d changes the lock", i)
-	}
 }
 
 func TestSync_TimersStartAfterClaim(t *testing.T) {

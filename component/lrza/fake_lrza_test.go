@@ -170,28 +170,45 @@ func (f *fakeLRZA) holdResponseOfNextMatching(match func(recordedRequest) bool) 
 	return release
 }
 
-// isDataTransaction reports whether r is a transaction with an entry for something other than a Basic: a page of the
-// sync, as opposed to a lock write on its own.
-func isDataTransaction(r recordedRequest) bool {
-	if r.method != http.MethodPost || r.path != "/" {
-		return false
+// transactionBundle is a transaction as the fake receives it.
+type transactionBundle struct {
+	Type  string             `json:"type"`
+	Entry []transactionEntry `json:"entry"`
+}
+
+type transactionEntry struct {
+	FullUrl  string   `json:"fullUrl"`
+	Resource resource `json:"resource"`
+	Request  struct {
+		Method  string `json:"method"`
+		Url     string `json:"url"`
+		IfMatch string `json:"ifMatch"`
+	} `json:"request"`
+}
+
+// transactionOf decodes r when it is a transaction; ok is false otherwise.
+func transactionOf(r recordedRequest) (bundle transactionBundle, ok bool) {
+	if r.method != http.MethodPost || r.path != "/" || json.Unmarshal(r.body, &bundle) != nil {
+		return transactionBundle{}, false
 	}
-	var bundle struct {
-		Entry []struct {
-			Request struct {
-				Url string `json:"url"`
-			} `json:"request"`
-		} `json:"entry"`
-	}
-	if json.Unmarshal(r.body, &bundle) != nil {
-		return false
-	}
-	for _, entry := range bundle.Entry {
+	return bundle, true
+}
+
+// dataEntries counts the entries for something other than a Basic: a page of the sync has some, a lock write on its
+// own none.
+func (b transactionBundle) dataEntries() int {
+	count := 0
+	for _, entry := range b.Entry {
 		if !strings.HasPrefix(entry.Request.Url, "Basic/") {
-			return true
+			count++
 		}
 	}
-	return false
+	return count
+}
+
+func isDataTransaction(r recordedRequest) bool {
+	bundle, ok := transactionOf(r)
+	return ok && bundle.dataEntries() > 0
 }
 
 func (f *fakeLRZA) get(reference string) resource {
@@ -406,18 +423,7 @@ func (f *fakeLRZA) search(w http.ResponseWriter, resourceType string, r *http.Re
 
 // transaction applies a transaction all-or-nothing: every entry's ifMatch is checked first.
 func (f *fakeLRZA) transaction(w http.ResponseWriter, body []byte) {
-	var bundle struct {
-		Type  string `json:"type"`
-		Entry []struct {
-			FullUrl  string   `json:"fullUrl"`
-			Resource resource `json:"resource"`
-			Request  struct {
-				Method  string `json:"method"`
-				Url     string `json:"url"`
-				IfMatch string `json:"ifMatch"`
-			} `json:"request"`
-		} `json:"entry"`
-	}
+	var bundle transactionBundle
 	if err := json.Unmarshal(body, &bundle); err != nil {
 		writeOutcome(w, http.StatusBadRequest, err.Error())
 		return

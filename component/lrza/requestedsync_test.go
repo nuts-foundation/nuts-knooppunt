@@ -25,7 +25,7 @@ func startRequestedSyncWorker(t *testing.T, c *Component) {
 func releasesOf(t *testing.T, query *fakeLRZA, id string) int {
 	t.Helper()
 	releases := 0
-	for _, w := range sentLockEntries(t, query, id) {
+	for _, w := range sentLockEntries(query, id) {
 		if w.holder == "" {
 			releases++
 		}

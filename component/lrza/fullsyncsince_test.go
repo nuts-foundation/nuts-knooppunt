@@ -2,10 +2,10 @@ package lrza
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -110,20 +110,6 @@ func (s *clockedSource) handle(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, bundle)
 }
 
-// storedFullSyncSince reads the lock's full sync boundary straight from the fake ("" when absent).
-func storedFullSyncSince(t *testing.T, query *fakeLRZA, id string) string {
-	t.Helper()
-	res := query.get("Basic/" + id)
-	require.NotNil(t, res)
-	for _, e := range res["extension"].([]any) {
-		extension := e.(map[string]any)
-		if extension["url"] == globalLockFullSyncSinceExtensionURL {
-			return extension["valueInstant"].(string)
-		}
-	}
-	return ""
-}
-
 func storedSyncedUpTo(t *testing.T, c *Component) string {
 	t.Helper()
 	syncedUpTo, _, err := c.loadSyncedUpTo(context.Background())
@@ -132,52 +118,6 @@ func storedSyncedUpTo(t *testing.T, c *Component) string {
 		return ""
 	}
 	return syncedUpTo.UTC().Format(time.RFC3339Nano)
-}
-
-// sentFullSyncSince returns the full sync boundary carried by each lock write sent, in order ("" when absent), with
-// whether that write carried data.
-func sentFullSyncSince(t *testing.T, query *fakeLRZA, id string) (markers []string, withData []bool) {
-	t.Helper()
-	for _, r := range query.requestsTo(http.MethodPost, "/") {
-		for _, w := range sentLockEntriesOf(t, r, id) {
-			markers = append(markers, "")
-			withData = append(withData, w.dataEntries > 0)
-		}
-		if len(markers) > 0 && markers[len(markers)-1] == "" {
-			markers[len(markers)-1] = markerInTransaction(t, r, id)
-		}
-	}
-	return markers, withData
-}
-
-// markerInTransaction returns the full sync boundary in a recorded transaction's lock entry ("" when absent).
-func markerInTransaction(t *testing.T, r recordedRequest, id string) string {
-	t.Helper()
-	var bundle struct {
-		Entry []struct {
-			Resource struct {
-				Extension []struct {
-					Url          string `json:"url"`
-					ValueInstant string `json:"valueInstant"`
-				} `json:"extension"`
-			} `json:"resource"`
-			Request struct {
-				Url string `json:"url"`
-			} `json:"request"`
-		} `json:"entry"`
-	}
-	require.NoError(t, json.Unmarshal(r.body, &bundle))
-	for _, entry := range bundle.Entry {
-		if entry.Request.Url != "Basic/"+id {
-			continue
-		}
-		for _, extension := range entry.Resource.Extension {
-			if extension.Url == globalLockFullSyncSinceExtensionURL {
-				return extension.ValueInstant
-			}
-		}
-	}
-	return ""
 }
 
 var (
@@ -221,23 +161,20 @@ func localIDOf(t *testing.T, c *Component, resourceType, id string) string {
 }
 
 func TestFullSyncSince_SurvivesTakeover(t *testing.T) {
-	_, query, a, b, aErr := interruptedFullSync(t, false)
+	source, query, a, b, aErr := interruptedFullSync(t, false)
+	x := "Organization/" + localIDOf(t, a, "Organization", "x")
 
 	require.ErrorIs(t, aErr, errGlobalLockLost, "A's next page after the takeover is rejected")
-	assert.NotNil(t, query.get("Organization/"+localIDOf(t, a, "Organization", "x")), "B's full search doesn't see X, so X is still there")
+	assert.NotNil(t, query.get(x), "B's full search doesn't see X, so X is still there")
 	assert.Equal(t, t0.Format(time.RFC3339Nano), storedSyncedUpTo(t, b), "B saves where the first attempt started")
-	assert.Empty(t, storedFullSyncSince(t, query, lockIDOf(t, b)), "B's release removes the marker")
-}
-
-func TestFullSyncSince_NextIncrementalDeletesResource(t *testing.T) {
-	source, query, a, b, _ := interruptedFullSync(t, false)
+	assert.Empty(t, storedLock(t, query, lockIDOf(t, b)).fullSyncSince, "B's release removes the marker")
 
 	_, err := b.update(context.Background())
 
 	require.NoError(t, err)
 	require.Equal(t, []string{t0.Format(time.RFC3339Nano)}, source.historySinceQueries(), "the next sync reads from the first attempt's start")
-	assert.Nil(t, query.get("Organization/"+localIDOf(t, a, "Organization", "x")), "and removes X")
-	assert.Empty(t, storedFullSyncSince(t, query, lockIDOf(t, b)), "an incremental sync sets no full sync boundary")
+	assert.Nil(t, query.get(x), "and removes X")
+	assert.Empty(t, storedLock(t, query, lockIDOf(t, b)).fullSyncSince, "an incremental sync sets no full sync boundary")
 }
 
 func TestFullSyncSince_EmptyRetryStillHandsOver(t *testing.T) {
@@ -245,35 +182,28 @@ func TestFullSyncSince_EmptyRetryStillHandsOver(t *testing.T) {
 
 	require.ErrorIs(t, aErr, errGlobalLockLost)
 	assert.Equal(t, t0.Format(time.RFC3339Nano), storedSyncedUpTo(t, b), "B applied nothing and still hands over")
-	assert.Empty(t, storedFullSyncSince(t, query, lockIDOf(t, b)))
+	assert.Empty(t, storedLock(t, query, lockIDOf(t, b)).fullSyncSince)
 }
 
 func TestFullSyncSince_SetByFirstDataPageOnly(t *testing.T) {
-	setDuration(t, &lockRenewInterval, time.Millisecond)
+	setDuration(t, &lockRenewInterval, 0)
 	// Empty first pages (renewals), then X.
 	source := newClockedSource(t, t0, "deleted-1", "deleted-2", "x")
 	source.deleteOrganization("deleted-1", t0.Add(-time.Hour))
 	source.deleteOrganization("deleted-2", t0.Add(-time.Hour))
-	source.beforePage = func(int) { time.Sleep(5 * time.Millisecond) }
 	query := newFakeQueryDirectory(t)
 	c := newGlobalLockComponent(t, source.server.URL, query)
 
 	_, err := c.update(context.Background())
 
 	require.NoError(t, err)
-	markers, withData := sentFullSyncSince(t, query, lockIDOf(t, c))
-	firstData := -1
-	for i := range markers {
-		if withData[i] {
-			firstData = i
-			break
-		}
+	writes := sentLockEntries(query, lockIDOf(t, c))
+	firstData := slices.IndexFunc(writes, func(w sentLockEntry) bool { return w.dataEntries > 0 })
+	require.Greater(t, firstData, 1, "renewals came after the claim and before the first data page")
+	for _, w := range writes[:firstData] {
+		assert.Empty(t, w.fullSyncSince, "a lock write without data never sets the marker")
 	}
-	require.Positive(t, firstData, "renewals came before the first data page")
-	for i := 0; i < firstData; i++ {
-		assert.Empty(t, markers[i], "a lock write without data never sets the marker")
-	}
-	assert.Equal(t, t0.Format(time.RFC3339Nano), markers[firstData], "the first data page sets it to the run's boundary")
+	assert.Equal(t, t0.Format(time.RFC3339Nano), writes[firstData].fullSyncSince, "the first data page sets it to the run's boundary")
 }
 
 func TestFullSyncSince_EmptyFirstLoadSavesNothing(t *testing.T) {
@@ -296,10 +226,10 @@ func TestFullSyncSince_KeptByReleaseAfterLostResponse(t *testing.T) {
 	_, err := c.update(context.Background())
 
 	require.Error(t, err)
-	id := lockIDOf(t, c)
-	holder, _ := storedLockFields(t, query, id)
-	assert.Empty(t, holder)
-	assert.Equal(t, t0.Format(time.RFC3339Nano), storedFullSyncSince(t, query, id), "the release keeps the marker the lost page set")
+	lock := storedLock(t, query, lockIDOf(t, c))
+	assert.Empty(t, lock.holder, "released from the body read after the lost response")
+	assert.Equal(t, 3, lock.sequence, "claim 1, the page whose response was lost 2, the release 3")
+	assert.Equal(t, t0.Format(time.RFC3339Nano), lock.fullSyncSince, "the release keeps the marker the lost page set")
 }
 
 func TestFullSyncSince_FallbackTime(t *testing.T) {
@@ -312,14 +242,10 @@ func TestFullSyncSince_FallbackTime(t *testing.T) {
 	_, err := c.update(context.Background())
 
 	require.NoError(t, err)
-	markers, withData := sentFullSyncSince(t, query, lockIDOf(t, c))
-	var marker string
-	for i := range markers {
-		if withData[i] {
-			marker = markers[i]
-			break
-		}
-	}
+	writes := sentLockEntries(query, lockIDOf(t, c))
+	firstData := slices.IndexFunc(writes, func(w sentLockEntry) bool { return w.dataEntries > 0 })
+	require.NotEqual(t, -1, firstData, "a data page was written")
+	marker := writes[firstData].fullSyncSince
 	require.NotEmpty(t, marker, "the first data page sets the marker from the fallback time")
 	markerTime, err := time.Parse(time.RFC3339Nano, marker)
 	require.NoError(t, err)

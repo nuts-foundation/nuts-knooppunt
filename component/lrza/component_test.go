@@ -4,12 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
-	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -361,27 +358,8 @@ func TestUpdate_Bounded(t *testing.T) {
 // isReleaseOf reports whether r is a transaction that only frees the lock id: a release.
 func isReleaseOf(id string) func(recordedRequest) bool {
 	return func(r recordedRequest) bool {
-		if !isTransaction(r) || isDataTransaction(r) {
-			return false
-		}
-		var bundle struct {
-			Entry []struct {
-				Resource map[string]any `json:"resource"`
-				Request  struct {
-					Url string `json:"url"`
-				} `json:"request"`
-			} `json:"entry"`
-		}
-		if json.Unmarshal(r.body, &bundle) != nil {
-			return false
-		}
-		for _, entry := range bundle.Entry {
-			if entry.Request.Url == "Basic/"+id {
-				holder, _ := lockFieldsOf(entry.Resource)
-				return holder == ""
-			}
-		}
-		return false
+		writes := sentLockEntriesOf(r, id)
+		return len(writes) == 1 && writes[0].holder == "" && writes[0].dataEntries == 0
 	}
 }
 
@@ -407,8 +385,7 @@ func TestStop_WaitsForReleaseOfHTTPTriggeredSync(t *testing.T) {
 	go func() { _ = c.Stop(cancelledContext()); close(stopped) }()
 
 	require.Eventually(t, func() bool {
-		holder, _ := storedLockFields(t, query, id)
-		return holder == ""
+		return storedLock(t, query, id).holder == ""
 	}, 5*time.Second, time.Millisecond, "the release was applied")
 	select {
 	case <-stopped:
@@ -448,56 +425,19 @@ func TestStop_GivesUpAfterGracePeriod(t *testing.T) {
 	<-updateDone
 }
 
-// blockingLogHandler holds back every log record whose message contains text until release is called, and drops the
-// others.
-type blockingLogHandler struct {
-	text                     string
-	blocked, released        chan struct{}
-	blockedOnce, releaseOnce sync.Once
-}
-
-// blockLogsContaining makes the default logger a blockingLogHandler for the duration of the test.
-func blockLogsContaining(t *testing.T, text string) *blockingLogHandler {
-	t.Helper()
-	h := &blockingLogHandler{text: text, blocked: make(chan struct{}), released: make(chan struct{})}
-	original := slog.Default()
-	slog.SetDefault(slog.New(h))
-	t.Cleanup(func() { h.release(); slog.SetDefault(original) })
-	return h
-}
-
-func (h *blockingLogHandler) Enabled(context.Context, slog.Level) bool { return true }
-func (h *blockingLogHandler) WithAttrs([]slog.Attr) slog.Handler       { return h }
-func (h *blockingLogHandler) WithGroup(string) slog.Handler            { return h }
-func (h *blockingLogHandler) release()                                 { h.releaseOnce.Do(func() { close(h.released) }) }
-
-func (h *blockingLogHandler) Handle(_ context.Context, r slog.Record) error {
-	if strings.Contains(r.Message, h.text) {
-		h.blockedOnce.Do(func() { close(h.blocked) })
-		<-h.released
-	}
-	return nil
-}
-
 func TestStop_GivesUpOnWorkerStuckOutsideSync(t *testing.T) {
 	setDuration(t, &stopGracePeriod, 100*time.Millisecond)
-	setDuration(t, &syncAfterWriteDelay, time.Millisecond)
-	query := newFakeQueryDirectory(t)
-	c := newGlobalLockComponent(t, newPagingSource(t, 1).URL, query)
-	query.failNextMatching(isTransaction, http.StatusInternalServerError) // the claim, so the sync after the write fails
-	logs := blockLogsContaining(t, "LRZA sync after write failed, retrying")
-	require.NoError(t, c.Start())
-	t.Cleanup(func() { c.stopLifecycle(); logs.release(); <-c.syncDone })
-	c.requestSync()
-	select {
-	case <-logs.blocked: // the worker is stuck logging the failure, after the sync released processLock
-	case <-time.After(5 * time.Second):
-		t.Fatal("the sync after the write didn't fail")
-	}
-
+	c := newLockTestComponent(t, newFakeQueryDirectory(t))
+	c.syncDone = make(chan struct{}) // a worker that doesn't stop, while no sync holds processLock
 	stopped := make(chan struct{})
-	go func() { _ = c.Stop(context.Background()); close(stopped) }()
 
+	go func() { _ = c.Stop(cancelledContext()); close(stopped) }()
+
+	select {
+	case <-stopped:
+		t.Fatal("Stop didn't wait for the worker")
+	case <-time.After(stopGracePeriod / 2):
+	}
 	select {
 	case <-stopped:
 	case <-time.After(time.Second):
@@ -555,12 +495,10 @@ func TestStop_ReleasesLockClaimedWhileStopping(t *testing.T) {
 		if res == nil {
 			return false
 		}
-		holder, _ := lockFieldsOf(res)
-		return holder == c.instanceID
+		return lockFieldsOf(res).holder == c.instanceID
 	}, 5*time.Second, time.Millisecond, "the claim was applied")
 
 	require.NoError(t, c.Stop(cancelledContext()))
 
-	holder, _ := storedLockFields(t, query, id)
-	assert.Empty(t, holder, "the instance releases the lock it turned out to hold before it stops")
+	assert.Empty(t, storedLock(t, query, id).holder, "the instance releases the lock it turned out to hold before it stops")
 }

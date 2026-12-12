@@ -48,20 +48,23 @@ const (
 	globalLockCompletedClaimExtensionURL = "http://nuts-foundation.github.io/nuts-knooppunt/StructureDefinition/lrza-sync-lock-completed-claim"
 )
 
-var (
+const (
 	// leaseDuration is how long the other instances wait after the holder's last write before they take the lock
 	// over: 2 × pageTimeout. The holder writes the lock with every page with data, and during pages without data at
 	// least every lockRenewInterval; the page watchdog ends a sync that goes pageTimeout without a page.
 	leaseDuration = 10 * time.Minute
+	// maxClaimConflicts bounds the claims that fail with a version conflict while the lock keeps the same version,
+	// so a claim the server keeps rejecting ends in an error instead of a loop.
+	maxClaimConflicts = 3
+)
+
+var (
 	// lockPollInterval is how often an instance waiting for another instance's sync reads the lock again.
 	lockPollInterval = 10 * time.Second
 	// lockRenewInterval is how often a sync renews its lease during pages without data, which write nothing else.
 	lockRenewInterval = time.Minute
 	// releaseTimeout bounds releasing the lock after a failed sync, whose own context may already be done.
 	releaseTimeout = 5 * time.Second
-	// maxClaimConflicts bounds the claims that fail with a version conflict while the lock keeps the same version,
-	// so a claim the server keeps rejecting ends in an error instead of a loop.
-	maxClaimConflicts = 3
 )
 
 var (
@@ -72,9 +75,8 @@ var (
 
 // globalLockRecord is the content of the lock resource, plus what the server reports about it.
 type globalLockRecord struct {
-	// exists is false when the lock is missing (404) or deleted (410).
-	exists bool
-	// version is the lock's version as last acknowledged by the server.
+	// version is the lock's version as last acknowledged by the server; empty when the lock is missing (404) or
+	// deleted (410).
 	version     string
 	lastUpdated time.Time
 	// holder is the instance id of the instance holding the lock; empty when it is free. One sync at a time runs in an
@@ -160,7 +162,7 @@ func globalLockFromBasic(basic fhir.Basic) (globalLockRecord, error) {
 	if err != nil {
 		return globalLockRecord{}, fmt.Errorf("%w: invalid meta.lastUpdated: %w", errMalformedGlobalLock, err)
 	}
-	record := globalLockRecord{exists: true, version: *basic.Meta.VersionId, lastUpdated: lastUpdated}
+	record := globalLockRecord{version: *basic.Meta.VersionId, lastUpdated: lastUpdated}
 	found := map[string]bool{}
 	for _, extension := range basic.Extension {
 		switch extension.Url {
@@ -207,7 +209,6 @@ func globalLockFromBasic(basic fhir.Basic) (globalLockRecord, error) {
 	return record, nil
 }
 
-// toBasic is the lock resource for this record.
 func (r globalLockRecord) toBasic(id string) fhir.Basic {
 	var extensions []fhir.Extension
 	if r.holder != "" {
@@ -230,7 +231,6 @@ func (r globalLockRecord) toBasic(id string) fhir.Basic {
 	}
 }
 
-// globalLockEntry is a transaction entry writing the lock as record, conditional on ifMatch.
 func globalLockEntry(id string, record globalLockRecord, ifMatch string) fhir.BundleEntry {
 	// Marshalling cannot fail: the resource holds only strings and integers.
 	resourceJSON, _ := json.Marshal(record.toBasic(id))
@@ -253,10 +253,9 @@ func versionFromETag(etag string) string {
 	return strings.Trim(strings.TrimPrefix(etag, "W/"), `"`)
 }
 
-// versionFromResponse returns the version a transaction response entry reports for reference: from its etag, from
-// the _history part of its location, or from both when they agree. A location of another resource, or an etag and a
-// location that disagree, is an error: trusting a wrong version could let a later fenced write succeed against a lock
-// another instance has claimed.
+// versionFromResponse returns the version a transaction response entry reports for reference, from its etag or the
+// _history part of its location. A location of another resource, or an etag and a location that disagree, is an
+// error: a wrong version could let a later fenced write succeed against a lock another instance has claimed.
 func versionFromResponse(response *fhir.BundleEntryResponse, reference string) (string, error) {
 	if response == nil {
 		return "", errors.New("transaction response entry without a response")
@@ -298,12 +297,12 @@ func checkTransactionResponse(sent, result fhir.Bundle) error {
 
 // acquireGlobalLock waits until no other instance holds the lock, and claims it. The caller's context bounds the wait.
 //
-// observed is the lock as the caller read it when it came in. A sync that claims the lock after that read starts after
-// the caller, so once one has completed (completedClaim above observed's sequence: every lock write raises it), the
+// observedSequence is the lock's sequence when the caller came in. A sync that claims the lock after that starts after
+// the caller, so once one has completed (completedClaim above observedSequence: every lock write raises it), the
 // caller needs no sync of its own and acquireGlobalLock returns errCoveredByLaterSync. That way the calls that come in
 // while a sync runs usually share the next one, also across instances. A failed sync records nothing, nor does a full
 // sync, which can't see deletions; and a lock started over counts from 0 again. All of these only cost a sync too many.
-func (c *Component) acquireGlobalLock(ctx context.Context, observed globalLockRecord) (*heldGlobalLock, error) {
+func (c *Component) acquireGlobalLock(ctx context.Context, observedSequence int) (*heldGlobalLock, error) {
 	id, err := c.globalLockID()
 	if err != nil {
 		return nil, err
@@ -323,7 +322,7 @@ func (c *Component) acquireGlobalLock(ctx context.Context, observed globalLockRe
 			}
 			return nil, err
 		}
-		if !record.exists {
+		if record.version == "" {
 			if created {
 				return nil, errors.New("the LRZA global lock is still missing after creating it")
 			}
@@ -335,7 +334,7 @@ func (c *Component) acquireGlobalLock(ctx context.Context, observed globalLockRe
 		}
 		created = false
 		// This instance's own leftover lock (a lost response) is claimed anyway, so the others don't wait out its lease.
-		if record.completedClaim > observed.sequence && record.holder != c.instanceID {
+		if record.completedClaim > observedSequence && record.holder != c.instanceID {
 			return nil, errCoveredByLaterSync
 		}
 		if record.holder != c.instanceID && record.live(time.Now()) {
@@ -356,21 +355,21 @@ func (c *Component) acquireGlobalLock(ctx context.Context, observed globalLockRe
 		next := record
 		next.holder = c.instanceID
 		next.sequence++
-		lock, status, err := c.writeGlobalLockAlone(ctx, id, next, weakETag(record.version))
+		lock := &heldGlobalLock{id: id, record: record, claim: next.sequence}
+		var status int
+		_, sendErr, responseErr := c.writeLocked(ctx, lock, nil, next, fhirclient.ResponseStatusCode(&status))
+		err = errors.Join(sendErr, responseErr)
 		if err == nil {
 			if record.holder != "" && record.holder != c.instanceID {
 				slog.WarnContext(ctx, "Took over the LRZA global lock from a Knooppunt instance that stopped renewing it",
 					slog.String("holder", record.holder), slog.Time("lastWritten", record.lastUpdated))
 			}
-			lock.claim = next.sequence
 			return lock, nil
 		}
-		// A claim carries only the lock, so 409 and 412 mean a version conflict: another instance got there first.
-		// Anything else (a lost response included) goes to the caller; a later attempt reclaims an own leftover lock.
+		// A claim carries only the lock, so 409 and 412 mean another instance claimed it first.
 		if status != http.StatusConflict && status != http.StatusPreconditionFailed {
 			// The claim may have been applied with its response lost (a cancelled request during shutdown, say):
-			// release the lock if it turns out to be this claim's, so the other instances don't wait a lease. That
-			// gets a context of its own, since ctx may be done.
+			// release the lock if it is this claim's, so the other instances don't wait a lease.
 			releaseCtx, cancelRelease := context.WithTimeout(context.WithoutCancel(ctx), releaseTimeout)
 			c.releaseIfStillOwned(releaseCtx, id)
 			cancelRelease()
@@ -390,26 +389,6 @@ func waitingError(holder string, err error) error {
 	return fmt.Errorf("waiting for the LRZA sync running on another Knooppunt instance (%s): %w", holder, err)
 }
 
-// writeGlobalLockAlone writes the lock in a transaction of its own, and returns it as held. status is the HTTP status
-// of the response, for telling a version conflict from other failures.
-func (c *Component) writeGlobalLockAlone(ctx context.Context, id string, next globalLockRecord, ifMatch string) (*heldGlobalLock, int, error) {
-	bundle := fhir.Bundle{Type: fhir.BundleTypeTransaction, Entry: []fhir.BundleEntry{globalLockEntry(id, next, ifMatch)}}
-	var result fhir.Bundle
-	var status int
-	if err := c.fhirQueryClient.CreateWithContext(ctx, bundle, &result, fhirclient.AtPath("/"), fhirclient.ResponseStatusCode(&status)); err != nil {
-		return nil, status, err
-	}
-	if err := checkTransactionResponse(bundle, result); err != nil {
-		return nil, status, err
-	}
-	version, err := versionFromResponse(result.Entry[0].Response, "Basic/"+id)
-	if err != nil {
-		return nil, status, err
-	}
-	next.exists, next.version = true, version
-	return &heldGlobalLock{id: id, record: next, lastWrite: time.Now()}, status, nil
-}
-
 // applyLockedTransaction applies entries to the query directory in one transaction, together with a write of the lock
 // as next, conditional on the version this sync last saw acknowledged. next must change the lock (a higher sequence):
 // only then does the server update the lock's row, so the database rejects the transaction when another instance
@@ -424,14 +403,14 @@ func (c *Component) applyLockedTransaction(ctx context.Context, lock *heldGlobal
 }
 
 // writeLocked is applyLockedTransaction without explaining a failure: sendErr is a failure to apply the transaction,
-// err a response that can't be trusted.
-func (c *Component) writeLocked(ctx context.Context, lock *heldGlobalLock, entries []fhir.BundleEntry, next globalLockRecord) (responses []fhir.BundleEntry, sendErr, err error) {
+// err a response that can't be trusted. opts go to the request, such as one that captures the response status.
+func (c *Component) writeLocked(ctx context.Context, lock *heldGlobalLock, entries []fhir.BundleEntry, next globalLockRecord, opts ...fhirclient.Option) (responses []fhir.BundleEntry, sendErr, err error) {
 	bundle := fhir.Bundle{
 		Type:  fhir.BundleTypeTransaction,
 		Entry: append(slices.Clone(entries), globalLockEntry(lock.id, next, weakETag(lock.record.version))),
 	}
 	var result fhir.Bundle
-	if err := c.fhirQueryClient.CreateWithContext(ctx, bundle, &result, fhirclient.AtPath("/")); err != nil {
+	if err := c.fhirQueryClient.CreateWithContext(ctx, bundle, &result, append(opts, fhirclient.AtPath("/"))...); err != nil {
 		return nil, err, nil
 	}
 	if err := checkTransactionResponse(bundle, result); err != nil {
@@ -441,7 +420,7 @@ func (c *Component) writeLocked(ctx context.Context, lock *heldGlobalLock, entri
 	if err != nil {
 		return nil, nil, err
 	}
-	next.exists, next.version = true, version
+	next.version = version
 	lock.record = next
 	lock.lastWrite = time.Now()
 	return result.Entry[:len(entries)], nil, nil
@@ -462,10 +441,8 @@ func (c *Component) renewGlobalLockIfDue(ctx context.Context, lock *heldGlobalLo
 }
 
 // releaseGlobalLockBestEffort frees the lock after a failed sync, within releaseTimeout of a context of its own, since
-// the sync's may be done. It writes the last acknowledged body without a holder. If that fails because a response of
-// this sync's own write was lost (the lock still carries this instance as holder), it releases from the body read
-// instead, in what is left of releaseTimeout; a free lock, or one of another holder, is left alone. When all of this
-// fails, the lease expires.
+// the sync's may be done. It writes the last acknowledged version without a holder first; when that fails, it falls
+// back to releaseIfStillOwned. When both fail, the lease expires.
 func (c *Component) releaseGlobalLockBestEffort(ctx context.Context, lock *heldGlobalLock) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), releaseTimeout)
 	defer cancel()
@@ -479,12 +456,11 @@ func (c *Component) releaseGlobalLockBestEffort(ctx context.Context, lock *heldG
 	c.releaseIfStillOwned(ctx, lock.id)
 }
 
-// releaseIfStillOwned reads the lock and, when it still carries this instance as holder (a response of its own write
-// was lost), releases it from the body read: clearing only the holder and raising the sequence. A free lock, or one of
-// another holder, is left alone. When it fails, the lease expires.
+// releaseIfStillOwned releases the lock from the body read when it still carries this instance as holder, as it does
+// after a lost response to the instance's own write. A free lock, or one of another holder, is left alone.
 func (c *Component) releaseIfStillOwned(ctx context.Context, id string) {
 	current, err := c.readGlobalLock(ctx)
-	if err != nil || !current.exists || current.holder != c.instanceID {
+	if err != nil || current.holder != c.instanceID {
 		return
 	}
 	next := current

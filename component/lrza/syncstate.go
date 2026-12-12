@@ -60,10 +60,10 @@ func (c *Component) loadSyncedUpTo(ctx context.Context) (syncedUpTo time.Time, v
 	return time.Time{}, "", fmt.Errorf("invalid LRZA synced-up-to time in query directory (Basic/%s)", id)
 }
 
-// syncStateEntry is a transaction entry saving the synced-up-to time, conditional on ifMatch when it is set (the
+// syncStateEntry is a transaction entry saving the synced-up-to time, conditional on version when it is set (the
 // sync-state's version when the sync started; empty when there was none). Only a sync holding the lock writes it, in
 // the transaction that releases the lock.
-func (c *Component) syncStateEntry(syncedUpTo time.Time, ifMatch string) (fhir.BundleEntry, error) {
+func (c *Component) syncStateEntry(syncedUpTo time.Time, version string) (fhir.BundleEntry, error) {
 	id, err := c.syncStateID()
 	if err != nil {
 		return fhir.BundleEntry{}, err
@@ -84,8 +84,8 @@ func (c *Component) syncStateEntry(syncedUpTo time.Time, ifMatch string) (fhir.B
 		Resource: resourceJSON,
 		Request:  &fhir.BundleEntryRequest{Method: fhir.HTTPVerbPUT, Url: "Basic/" + id},
 	}
-	if ifMatch != "" {
-		entry.Request.IfMatch = &ifMatch
+	if version != "" {
+		entry.Request.IfMatch = new(weakETag(version))
 	}
 	return entry, nil
 }

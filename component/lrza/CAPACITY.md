@@ -71,9 +71,8 @@ All in `component.go`:
 
 The cron job that triggers `/lrza/update` can run more often than a full sync takes: a call that comes in
 while a sync runs, on this instance or another one, waits for it and then usually for a next sync that it shares with
-the other calls that came in meanwhile, until the caller gives up. Prevent overlapping runs at the scheduler so waiting
-calls don't pile up, and don't give the call a timeout shorter than a full sync: a cancelled call cancels the sync it
-runs.
+the other calls that came in meanwhile, until the caller gives up. See
+[LRZA synchronization and restarts](../../docs/INTEGRATION.md#lrza-synchronization-and-restarts) for how to schedule it.
 
 ## Open questions for the LRZA (MinVWS / CIBG)
 
