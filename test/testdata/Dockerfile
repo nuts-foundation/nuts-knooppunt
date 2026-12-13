@@ -21,7 +21,7 @@ COPY test/testdata/ .
 
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /out/seed ./cmd
 
-FROM alpine:3.24.4
+FROM alpine:3.25.0
 
 RUN adduser -D -u 10000 seed
 USER seed
