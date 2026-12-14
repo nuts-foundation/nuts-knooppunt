@@ -14,7 +14,7 @@ RUN go mod download && go mod verify
 COPY . .
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /gf-sandbox ./sandbox/app
 
-FROM alpine:3.24.4 AS runtime
+FROM alpine:3.25.0 AS runtime
 # Alpine fixes that are newer than the base image. The build workflow ignores
 # the layer cache for this stage (no-cache-filters), so each build gets them.
 RUN apk upgrade --no-cache
