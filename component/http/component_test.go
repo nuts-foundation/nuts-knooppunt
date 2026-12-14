@@ -125,7 +125,7 @@ func TestComponent_ServerTimeouts(t *testing.T) {
 		assert.Equal(t, 64*kibibyte, server.MaxHeaderBytes, name)
 	}
 	assert.Equal(t, 60*time.Second, instance.publicServer.WriteTimeout)
-	// A write timeout here would cut off POST /lrza/update and POST /mcsd/update.
+	// A write timeout here would cut off POST /lrza/update.
 	assert.Zero(t, instance.internalServer.WriteTimeout)
 }
 

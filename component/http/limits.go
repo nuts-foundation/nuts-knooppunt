@@ -25,9 +25,9 @@ const (
 	maxHeaderBytes = 64 * kibibyte
 	// publicWriteTimeout bounds writing the response on the public interface.
 	publicWriteTimeout = 60 * time.Second
-	// internalWriteTimeout is 0 (no limit): POST /lrza/update and POST /mcsd/update run a full
-	// sync before they respond, which a server-wide write timeout would cut off. The LRZA sync
-	// bounds itself instead (syncTimeout and pageTimeout in component/lrza).
+	// internalWriteTimeout is 0 (no limit): POST /lrza/update runs a full sync before it
+	// responds, which a server-wide write timeout would cut off. The LRZA sync bounds itself
+	// instead (syncTimeout and pageTimeout in component/lrza).
 	internalWriteTimeout = 0
 )
 

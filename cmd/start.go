@@ -10,7 +10,6 @@ import (
 	"github.com/nuts-foundation/nuts-knooppunt/component/authn"
 	libHTTPComponent "github.com/nuts-foundation/nuts-knooppunt/component/http"
 	"github.com/nuts-foundation/nuts-knooppunt/component/lrza"
-	"github.com/nuts-foundation/nuts-knooppunt/component/mcsd"
 	"github.com/nuts-foundation/nuts-knooppunt/component/mcsdadmin"
 	"github.com/nuts-foundation/nuts-knooppunt/component/mitz"
 	"github.com/nuts-foundation/nuts-knooppunt/component/nutsnode"
@@ -40,18 +39,10 @@ func Start(ctx context.Context, config Config) error {
 		return errors.Wrap(err, "failed to start tracing component")
 	}
 
+	logRemovedSettings(ctx, config)
+
 	var err error
 	var components []component.Lifecycle
-	if config.MCSD.Enabled {
-		mcsdUpdateClient, err := mcsd.New(config.MCSD)
-		if err != nil {
-			return errors.Wrap(err, "failed to create mCSD component")
-		}
-		components = append(components, mcsdUpdateClient)
-	} else {
-		logDisabled(ctx, "mCSD", "mcsd", config.MCSD.QueryDirectory.FHIRBaseURL != "" || len(config.MCSD.AdministrationDirectories) > 0)
-	}
-
 	if config.MCSDAdmin.Enabled {
 		mcsdAdminComponent, err := mcsdadmin.New(config.MCSDAdmin)
 		if err != nil {
@@ -182,6 +173,14 @@ func Start(ctx context.Context, config Config) error {
 		fmt.Printf("Error stopping tracing component: %v\n", err)
 	}
 	return nil
+}
+
+// logRemovedSettings warns about settings of removed components that are still configured;
+// they would otherwise be ignored silently.
+func logRemovedSettings(ctx context.Context, config Config) {
+	if config.mcsdConfigured {
+		slog.WarnContext(ctx, "The mCSD update client (mcsd) was removed; addressing is synced from the LRZA (lrza.*). Remove the mcsd settings.")
+	}
 }
 
 // logDisabled logs that a component is disabled. When the component has settings

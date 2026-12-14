@@ -78,7 +78,6 @@ Components are turned on or off under `config` (rendered into `knooppunt.yml`). 
 | `config.nvi.enabled` | GF Localization (NVI). Requires `config.nvi.baseurl`. | `false` |
 | `config.mitz.enabled` | Mitz connector. Requires `config.mitz.mitzbase`. | `false` |
 | `config.pdp.enabled` | Policy Decision Point. | `false` |
-| `config.mcsd.enabled` | mCSD update client. Requires `config.mcsd.query.fhirbaseurl`. | `false` |
 | `config.mcsdadmin.enabled` | mCSD admin web interface. Requires `config.mcsdadmin.fhirbaseurl`. | `false` |
 | `config.nuts.enabled` | Embedded Nuts node. The chart sets it to `true`; the Knooppunt's own default is `false`. | `true` |
 

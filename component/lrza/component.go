@@ -1,10 +1,10 @@
 // Package lrza implements a synchronization client for a single trusted mCSD Directory (the LRZA -
 // Landelijk Register Zorgaanbieders, the government-controlled registry of care providers).
 //
-// Unlike the mcsd component - which discovers peer directories and applies anti-spoofing validation
-// to their contents - lrza syncs from one directory that is trusted wholesale. There is therefore no
-// discovery phase and no per-resource validation: every resource the source returns is imported into
-// the local query directory as-is, under ids derived from the source's (see localID). The first sync reads the current resources via a full search; once
+// The LRZA is the one central directory and is trusted wholesale, so there is no discovery phase and
+// no per-resource validation: every resource the source returns is imported into the local query
+// directory as-is, under ids derived from the source's (see localID). The first sync reads the
+// current resources via a full search; once
 // a timestamp has been recorded, later syncs read changes incrementally via _history with _since
 // (which also propagates deletions). Each page of each resource type's feed is deduplicated to one
 // entry per resource (a resource's versions can be split across pages, so dedup state spans the whole
@@ -566,9 +566,7 @@ func (c *Component) buildTransaction(ctx context.Context, run *syncRun, entries 
 // POST/PUT (upsert) or DELETE; full-search entries (initial sync) carry only a resource body and no
 // request, and are always upserts. Only a DELETE request produces a delete.
 //
-// This is lrza's trimmed counterpart to mcsd's buildUpdateTransaction: because the source is trusted,
-// there is no anti-spoofing validation and no discoverable-directory filtering - every entry is
-// imported as-is.
+// Because the source is trusted, every entry is imported as-is.
 func (c *Component) appendTransactionEntry(ctx context.Context, run *syncRun, entry fhir.BundleEntry) error {
 	// A DELETE history entry carries no resource body; its request URL names the resource. Everything
 	// else (a history upsert, or a full-search result with no request) is an upsert.

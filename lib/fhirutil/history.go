@@ -4,40 +4,28 @@ import (
 	"github.com/zorgbijjou/golang-fhir-models/fhir-models/fhir"
 )
 
-// DeduplicateHistoryEntries collapses a FHIR _history feed so each resource appears at most once,
-// keeping only its most recent version. A _history query can return several versions of the same
-// resource (including a DELETE), but a transaction Bundle must reference each resource at most once,
-// so the feed must be deduplicated before it can be replayed as a transaction.
+// HistoryDeduplicator collapses a FHIR _history feed so each resource appears at most once, keeping
+// only its most recent version. A _history query can return several versions of the same resource
+// (including a DELETE), but a transaction Bundle must reference each resource at most once, so the
+// feed must be deduplicated before it can be replayed as a transaction.
 //
 // FHIR _history entries are full snapshots rather than deltas, so keeping the latest version yields
 // the resource's current state; versions are not merged.
 //
-// The implementation relies on the spec-mandated history ordering: a history Bundle is "sorted with
-// oldest versions last" (default _sort is -_lastUpdated), so the first entry seen for a given
-// resource is its most recent version. We therefore keep the first occurrence of each resource and
-// drop the rest - no timestamp comparison needed - which also makes DELETEs (the newest version,
-// hence first) correctly win. Callers querying _history must not override that ordering. Input order
-// is preserved in the output.
+// It relies on the spec-mandated history ordering: a history Bundle is "sorted with oldest versions
+// last" (default _sort is -_lastUpdated), so the first entry seen for a given resource is its most
+// recent version. It therefore keeps the first occurrence of each resource and drops the rest - no
+// timestamp comparison needed - which also makes DELETEs (the newest version, hence first) correctly
+// win. Callers querying _history must not override that ordering.
 //
 // Resources are keyed by "ResourceType/id", not by bare id: a FHIR logical id is only unique within
 // a resource type, so e.g. Organization/1 and Endpoint/1 are distinct resources that must not be
 // collapsed into one.
-func DeduplicateHistoryEntries(entries []fhir.BundleEntry) []fhir.BundleEntry {
-	dedup := NewHistoryDeduplicator()
-	result := make([]fhir.BundleEntry, 0, len(entries))
-	for _, entry := range entries {
-		if dedup.Keep(entry) {
-			result = append(result, entry)
-		}
-	}
-	return result
-}
-
-// HistoryDeduplicator deduplicates a _history feed incrementally, for callers that process it page by
-// page (e.g. to bound memory use) rather than holding the whole feed in memory at once. A single
-// instance must be reused across every page of one resource type's feed: a resource's versions can be
-// split across pages, and an older version must never be let through after its newer version has
-// already been kept - see DeduplicateHistoryEntries for the newest-first ordering this relies on.
+//
+// It works incrementally, so callers can process the feed page by page (e.g. to bound memory use)
+// rather than holding it in memory at once. A single instance must be reused across every page of
+// one resource type's feed: a resource's versions can be split across pages, and an older version
+// must never be let through after its newer version has already been kept.
 type HistoryDeduplicator struct {
 	seen map[string]struct{}
 }
