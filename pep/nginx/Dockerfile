@@ -1,7 +1,7 @@
 # Knooppunt Policy Enforcement Point (PEP)
 # NGINX with JavaScript module for authorization
 
-FROM nginx:1.31.10-alpine AS runtime
+FROM nginx:1.31.11-alpine AS runtime
 
 # Alpine fixes that are newer than the base image. The build workflow ignores
 # the layer cache for this stage (no-cache-filters), so each build gets them.
