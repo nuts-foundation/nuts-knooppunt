@@ -69,7 +69,7 @@ var (
 
 var (
 	errMalformedGlobalLock = errors.New("the LRZA global lock in the query directory is malformed")
-	errGlobalLockLost      = errors.New("another Knooppunt instance took over the LRZA global lock")
+	errGlobalLockLost      = errors.New("this sync no longer holds the LRZA global lock")
 	errCoveredByLaterSync  = errors.New("an LRZA sync that started after this call has completed")
 )
 
@@ -473,7 +473,7 @@ func (c *Component) releaseIfStillOwned(ctx context.Context, id string) {
 
 // lostLockOr explains a failed transaction that would have written the lock as next: when the lock carries neither
 // this instance as holder nor next itself (this transaction applied, with its response lost, as after the release),
-// another instance took the lock over. Otherwise err stands; the status code can't tell, because HAPI also answers 409
+// this sync no longer holds the lock. Otherwise err stands; the status code can't tell, because HAPI also answers 409
 // when a delete would break a reference.
 func (c *Component) lostLockOr(ctx context.Context, next globalLockRecord, err error) error {
 	current, readErr := c.readGlobalLock(ctx)

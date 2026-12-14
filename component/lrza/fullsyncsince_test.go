@@ -249,7 +249,7 @@ func TestFullSyncSince_FallbackTime(t *testing.T) {
 	require.NotEmpty(t, marker, "the first data page sets the marker from the fallback time")
 	markerTime, err := time.Parse(time.RFC3339Nano, marker)
 	require.NoError(t, err)
-	assert.WithinRange(t, markerTime, start.Add(-clockSkewBuffer-time.Second), time.Now())
+	assert.WithinRange(t, markerTime, start.Add(-clockSkewBuffer), time.Now().Add(-clockSkewBuffer))
 	saved, err := time.Parse(time.RFC3339Nano, storedSyncedUpTo(t, c))
 	require.NoError(t, err)
 	assert.True(t, saved.Equal(markerTime), "the hand-over saves the marker")

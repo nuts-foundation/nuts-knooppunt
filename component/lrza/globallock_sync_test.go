@@ -351,7 +351,9 @@ func TestSync_DeletedSyncStateDuringSyncFailsSave(t *testing.T) {
 	require.ErrorContains(t, err, "failed to write LRZA synced-up-to time")
 	status, _ := getFromFake(t, query, "/Basic/"+stateID)
 	assert.Equal(t, http.StatusGone, status, "the delete stands, so the next sync is a full one")
-	assert.Empty(t, storedLock(t, query, lockIDOf(t, c)).holder, "the best-effort release freed the lock")
+	lock := storedLock(t, query, lockIDOf(t, c))
+	assert.Empty(t, lock.holder, "the best-effort release freed the lock")
+	assert.Zero(t, lock.completedClaim, "a failed sync covers no call")
 }
 
 func TestSync_SyncStateWithoutVersionFails(t *testing.T) {
@@ -369,6 +371,7 @@ func TestSync_SyncStateWithoutVersionFails(t *testing.T) {
 }
 
 func TestRelease_AfterLostFinalResponse(t *testing.T) {
+	setDuration(t, &lockRenewInterval, syncTimeout)
 	query := newFakeQueryDirectory(t)
 	c := newGlobalLockComponent(t, newPagingSource(t, 1).URL, query)
 	id := lockIDOf(t, c)
@@ -379,7 +382,7 @@ func TestRelease_AfterLostFinalResponse(t *testing.T) {
 	require.Error(t, err, "the caller can't know the outcome")
 	assert.NotErrorIs(t, err, errGlobalLockLost, "this sync released the lock itself; nobody took it over")
 	assert.NotNil(t, query.get("Basic/"+syncStateIDOf(t, c)), "the saved time survives")
-	freeVersion := query.get("Basic/" + id).VersionID()
+	const freeVersion = "4" // created, claimed, one data page, released
 	assert.Empty(t, storedLock(t, query, id).holder)
 	for _, w := range sentLockEntries(query, id) {
 		assert.NotEqual(t, weakETag(freeVersion), w.ifMatch, "no write aimed at the free lock")
