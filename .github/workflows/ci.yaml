@@ -15,11 +15,15 @@ name: 'Build and deploy test'
 # commit - hence pinning every component below to this run's exact commit
 # SHA instead of the moving "main" tag.
 #
-# workflow_dispatch is deploy-only: it redeploys a commit that was already
-# built and pushed to main (skipping the 9 build jobs), for rollback or
-# retrying a deploy without rebuilding. It only works for a commit that
-# already has sha-<short-sha> images published - it doesn't build arbitrary
-# commits on demand.
+# workflow_dispatch has two modes. Without the commit input it builds and
+# deploys the head of main, the same as a push (run it from main; other
+# refs build nothing). That is how to catch up after this workflow was
+# disabled, which stops the image builds too. With a commit it only
+# deploys: it redeploys a commit that was already built and pushed to main
+# (skipping the 9 build jobs), for rollback or retrying a deploy without
+# rebuilding. That only works for a commit that already has
+# sha-<short-sha> images published - it doesn't build arbitrary commits on
+# demand.
 on:
   push:
     branches:
@@ -27,13 +31,15 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: 'Full 40-character commit SHA to redeploy - must already be on main and built (has sha-<short-sha> images published)'
-        required: true
+        description: 'Run from main. Leave empty to build and deploy the head of main, or give the full 40-character SHA of a commit on main that was already built, to redeploy it without building'
+        required: false
         type: string
 
 jobs:
+  # The builds run on a push to main and on a manual run from main without
+  # a commit. A manual run with a commit only redeploys, so they skip.
   build-knooppunt:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && !github.event.inputs.commit
     # For signing: the called workflow can only lower what is granted here.
     permissions:
       contents: read
@@ -43,7 +49,7 @@ jobs:
     secrets: inherit
 
   build-pep:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && !github.event.inputs.commit
     # For signing: the called workflow can only lower what is granted here.
     permissions:
       contents: read
@@ -53,37 +59,37 @@ jobs:
     secrets: inherit
 
   build-mock-vc-issuer:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && !github.event.inputs.commit
     uses: ./.github/workflows/build-mock-vc-issuer-image.yaml
     secrets: inherit
 
   build-mock-mitz:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && !github.event.inputs.commit
     uses: ./.github/workflows/build-mock-mitz-image.yaml
     secrets: inherit
 
   build-mock-dezi:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && !github.event.inputs.commit
     uses: ./.github/workflows/build-mock-dezi-image.yaml
     secrets: inherit
 
   build-mock-prs:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && !github.event.inputs.commit
     uses: ./.github/workflows/build-mock-prs-image.yaml
     secrets: inherit
 
   build-gf-sandbox:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && !github.event.inputs.commit
     uses: ./.github/workflows/build-gf-sandbox-image.yaml
     secrets: inherit
 
   build-fakenvi:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && !github.event.inputs.commit
     uses: ./.github/workflows/build-fakenvi-image.yaml
     secrets: inherit
 
   build-seed:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && !github.event.inputs.commit
     uses: ./.github/workflows/build-seed-image.yaml
     secrets: inherit
 
@@ -98,7 +104,7 @@ jobs:
       - build-gf-sandbox
       - build-fakenvi
       - build-seed
-    # needs: jobs that were skipped (workflow_dispatch) still let this run;
+    # needs: jobs that were skipped (a manual redeploy) still let this run;
     # a genuine build failure OR a build cancelled by a concurrency-group
     # collision (see d079c12) both block it - a cancelled build may never
     # have published its sha- image at all.
@@ -121,6 +127,9 @@ jobs:
       # trust it as a checkout ref before Validate commit below confirms
       # it's an actual commit already on main.
       COMMIT: ${{ github.event.inputs.commit || github.sha }}
+      # True on a push and on a manual run without a commit: the run deploys
+      # the head of main.
+      DEPLOY_HEAD: ${{ !github.event.inputs.commit }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -134,10 +143,11 @@ jobs:
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::commit must be a full 40-character SHA, got '$COMMIT'"; exit 1; }
           git fetch origin main --quiet
           git merge-base --is-ancestor "$COMMIT" origin/main || { echo "::error::$COMMIT is not on main"; exit 1; }
-          # For push runs specifically: a workflow re-run keeps the original
-          # run's github.sha, so "re-run failed jobs" on an old, superseded
-          # run would otherwise silently redeploy an old commit.
-          if [ "${{ github.event_name }}" = "push" ]; then
+          # For runs that deploy the head of main (a push, or a manual run
+          # without a commit): a workflow re-run keeps the original run's
+          # github.sha, so "re-run failed jobs" on an old, superseded run
+          # would otherwise silently redeploy an old commit.
+          if [ "$DEPLOY_HEAD" = "true" ]; then
             head="$(git rev-parse origin/main)"
             [ "$COMMIT" = "$head" ] || { echo "superseded=true" >> "$GITHUB_OUTPUT"; echo "::error::$COMMIT is no longer the head of main ($head) - this run is stale (likely a re-run of an old workflow run), refusing to deploy it"; exit 1; }
           fi
