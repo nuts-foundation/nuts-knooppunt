@@ -288,9 +288,9 @@ func TestNew_ClientsAreBounded(t *testing.T) {
 
 func TestUpdate_Bounded(t *testing.T) {
 	t.Run("waiting for a running sync ends with the caller's context", func(t *testing.T) {
-		c, err := New(Config{LRZABaseUrl: "http://lrza.example/fhir", QueryBaseUrl: "http://query.example/fhir"})
+		c, err := New(Config{LRZABaseUrl: "http://lrza.example/fhir", QueryBaseUrl: newFakeQueryDirectory(t).server.URL})
 		require.NoError(t, err)
-		require.NoError(t, c.syncLock.Acquire(context.Background(), 1)) // a sync is running
+		require.NoError(t, c.processLock.Acquire(context.Background(), 1)) // a sync is running
 
 		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 		defer cancel()
@@ -303,13 +303,13 @@ func TestUpdate_Bounded(t *testing.T) {
 	t.Run("a sync that stops making progress ends after pageTimeout and frees the lock", func(t *testing.T) {
 		setDuration(t, &pageTimeout, 100*time.Millisecond)
 		source := newHangingServer(t)
-		c, err := New(Config{LRZABaseUrl: source.URL, QueryBaseUrl: newFakeLRZA(t).server.URL})
+		c, err := New(Config{LRZABaseUrl: source.URL, QueryBaseUrl: newFakeQueryDirectory(t).server.URL})
 		require.NoError(t, err)
 
 		_, err = c.update(context.Background())
 
 		require.ErrorIs(t, err, errPageTimeout)
-		assert.True(t, c.syncLock.TryAcquire(1), "the next sync must be able to run")
+		assert.True(t, c.processLock.TryAcquire(1), "the next sync must be able to run")
 	})
 
 	t.Run("a slow sync that keeps making progress is not cut off by pageTimeout", func(t *testing.T) {
@@ -331,7 +331,7 @@ func TestUpdate_Bounded(t *testing.T) {
 			writeJSON(w, http.StatusOK, bundle)
 		}))
 		t.Cleanup(source.Close)
-		c, err := New(Config{LRZABaseUrl: source.URL, QueryBaseUrl: newFakeLRZA(t).server.URL})
+		c, err := New(Config{LRZABaseUrl: source.URL, QueryBaseUrl: newFakeQueryDirectory(t).server.URL})
 		require.NoError(t, err)
 
 		start := time.Now()
@@ -345,12 +345,160 @@ func TestUpdate_Bounded(t *testing.T) {
 	t.Run("a sync that never ends stops after syncTimeout and frees the lock", func(t *testing.T) {
 		setDuration(t, &syncTimeout, 100*time.Millisecond)
 		source := newHangingServer(t)
-		c, err := New(Config{LRZABaseUrl: source.URL, QueryBaseUrl: newFakeLRZA(t).server.URL})
+		c, err := New(Config{LRZABaseUrl: source.URL, QueryBaseUrl: newFakeQueryDirectory(t).server.URL})
 		require.NoError(t, err)
 
 		_, err = c.update(context.Background())
 
 		require.ErrorIs(t, err, errSyncTimeout)
-		assert.True(t, c.syncLock.TryAcquire(1), "the next sync must be able to run")
+		assert.True(t, c.processLock.TryAcquire(1), "the next sync must be able to run")
 	})
+}
+
+// isReleaseOf reports whether r is a transaction that only frees the lock id: a release.
+func isReleaseOf(id string) func(recordedRequest) bool {
+	return func(r recordedRequest) bool {
+		writes := sentLockEntriesOf(r, id)
+		return len(writes) == 1 && writes[0].holder == "" && writes[0].dataEntries == 0
+	}
+}
+
+func cancelledContext() context.Context {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	return ctx
+}
+
+func TestStop_WaitsForReleaseOfHTTPTriggeredSync(t *testing.T) {
+	setDuration(t, &stopGracePeriod, 5*time.Second)
+	beforePage, atPageOne, resume := pausingAt(t, 1)
+	query := newFakeQueryDirectory(t)
+	c := newGlobalLockComponent(t, newGatedPagingSource(t, 2, beforePage).URL, query)
+	require.NoError(t, c.Start())
+	id := lockIDOf(t, c)
+	releaseResponse := query.holdResponseOfNextMatching(isReleaseOf(id))
+	updateDone := make(chan error, 1)
+	go func() { _, err := c.update(context.Background()); updateDone <- err }()
+	<-atPageOne
+
+	stopped := make(chan struct{})
+	go func() { _ = c.Stop(cancelledContext()); close(stopped) }()
+
+	require.Eventually(t, func() bool {
+		return storedLock(t, query, id).holder == ""
+	}, 5*time.Second, time.Millisecond, "the release was applied")
+	select {
+	case <-stopped:
+		t.Fatal("Stop returned before the release was acknowledged")
+	case <-time.After(50 * time.Millisecond):
+	}
+	releaseResponse()
+	select {
+	case <-stopped:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Stop didn't return after the release was acknowledged")
+	}
+	require.ErrorIs(t, <-updateDone, errComponentStopped)
+	resume()
+}
+
+func TestStop_GivesUpAfterGracePeriod(t *testing.T) {
+	setDuration(t, &stopGracePeriod, 200*time.Millisecond)
+	setDuration(t, &releaseTimeout, 3*time.Second)
+	beforePage, atPageOne, resume := pausingAt(t, 1)
+	query := newFakeQueryDirectory(t)
+	c := newGlobalLockComponent(t, newGatedPagingSource(t, 2, beforePage).URL, query)
+	require.NoError(t, c.Start())
+	releaseResponse := query.holdResponseOfNextMatching(isReleaseOf(lockIDOf(t, c)))
+	updateDone := make(chan struct{})
+	go func() { _, _ = c.update(context.Background()); close(updateDone) }()
+	<-atPageOne
+
+	start := time.Now()
+	require.NoError(t, c.Stop(cancelledContext()))
+	elapsed := time.Since(start)
+
+	assert.GreaterOrEqual(t, elapsed, stopGracePeriod, "Stop waits for the release")
+	assert.Less(t, elapsed, time.Second, "but no longer than the grace period")
+	releaseResponse()
+	resume()
+	<-updateDone
+}
+
+func TestStop_GivesUpOnWorkerStuckOutsideSync(t *testing.T) {
+	setDuration(t, &stopGracePeriod, 100*time.Millisecond)
+	c := newLockTestComponent(t, newFakeQueryDirectory(t))
+	c.syncDone = make(chan struct{}) // a worker that doesn't stop, while no sync holds processLock
+	stopped := make(chan struct{})
+
+	go func() { _ = c.Stop(cancelledContext()); close(stopped) }()
+
+	select {
+	case <-stopped:
+		t.Fatal("Stop didn't wait for the worker")
+	case <-time.After(stopGracePeriod / 2):
+	}
+	select {
+	case <-stopped:
+	case <-time.After(time.Second):
+		t.Fatal("Stop waited for the worker beyond the grace period")
+	}
+}
+
+func TestStop_DuringRemoteWait(t *testing.T) {
+	setDuration(t, &lockPollInterval, 10*time.Millisecond)
+	query := newFakeQueryDirectory(t)
+	c := newGlobalLockComponent(t, newPagingSource(t, 1).URL, query)
+	id := lockIDOf(t, c)
+	installLock(t, query, id, globalLockRecord{holder: "other", sequence: 1})
+	require.NoError(t, c.Start())
+	updateDone := make(chan error, 1)
+	go func() { _, err := c.update(context.Background()); updateDone <- err }()
+	require.Eventually(t, func() bool { return lockReads(query, id) >= 2 }, 5*time.Second, time.Millisecond, "waiting for the other instance")
+
+	start := time.Now()
+	require.NoError(t, c.Stop(cancelledContext()))
+
+	assert.Less(t, time.Since(start), time.Second)
+	select {
+	case err := <-updateDone:
+		require.ErrorIs(t, err, errComponentStopped)
+	case <-time.After(time.Second):
+		t.Fatal("the waiting sync didn't end")
+	}
+	assert.Empty(t, query.requestsTo(http.MethodPost, "/"), "no claim")
+}
+
+func TestStop_RefusesNewSyncs(t *testing.T) {
+	query := newFakeQueryDirectory(t)
+	c := newGlobalLockComponent(t, newPagingSource(t, 1).URL, query)
+	require.NoError(t, c.Start())
+	require.NoError(t, c.Stop(context.Background()))
+
+	_, err := c.update(context.Background())
+
+	require.ErrorIs(t, err, errComponentStopped)
+	query.mux.Lock()
+	defer query.mux.Unlock()
+	assert.Empty(t, query.requests)
+}
+
+func TestStop_ReleasesLockClaimedWhileStopping(t *testing.T) {
+	query := newFakeQueryDirectory(t)
+	c := newGlobalLockComponent(t, newPagingSource(t, 1).URL, query)
+	id := lockIDOf(t, c)
+	require.NoError(t, c.Start())
+	query.holdResponseOfNextMatching(isTransaction) // the claim is applied, its response held back
+	go func() { _, _ = c.update(context.Background()) }()
+	require.Eventually(t, func() bool {
+		res := query.get("Basic/" + id)
+		if res == nil {
+			return false
+		}
+		return lockFieldsOf(res).holder == c.instanceID
+	}, 5*time.Second, time.Millisecond, "the claim was applied")
+
+	require.NoError(t, c.Stop(cancelledContext()))
+
+	assert.Empty(t, storedLock(t, query, id).holder, "the instance releases the lock it turned out to hold before it stops")
 }

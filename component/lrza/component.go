@@ -11,6 +11,9 @@
 // feed) and applied to the query directory as its own FHIR transaction, so memory use and FHIR
 // transaction size are both bounded by the page size rather than by the size of the source directory.
 //
+// Several instances can sync the same LRZA into the same query directory: a lock in the query directory makes them
+// take turns (see globallock.go).
+//
 // The package also implements the write path to the LRZA: a proxy through which tenants register their
 // own addressing resources (see registration.go).
 package lrza
@@ -136,6 +139,9 @@ type SigningConfig struct {
 
 // UpdateReport summarizes the outcome of a single sync cycle.
 type UpdateReport struct {
+	// Covered is set when this call ran no sync of its own, because a sync that started after it completed meanwhile
+	// (see acquireGlobalLock). The counts are then empty.
+	Covered      bool     `json:"covered"`
 	CountCreated int      `json:"created"`
 	CountUpdated int      `json:"updated"`
 	CountDeleted int      `json:"deleted"`
@@ -149,23 +155,40 @@ type Component struct {
 	fhirLRZAClient  fhirclient.Client
 	fhirQueryClient fhirclient.Client
 
-	// syncLock lets one sync run at a time. It is a semaphore of weight 1 rather than a sync.Mutex,
-	// because waiting for it can be given up when the caller's context ends (see update).
-	syncLock *semaphore.Weighted
+	// processLock lets one sync run at a time within this process; the global lock (see globallock.go) does the same
+	// across instances. A sync holds it until it has released the global lock, which is what Stop waits for. It is a
+	// semaphore of weight 1 rather than a sync.Mutex, because waiting for it can be given up when the caller's context
+	// ends (see update).
+	processLock *semaphore.Weighted
+
+	// instanceID identifies this process as a holder of the global lock (see globallock.go).
+	instanceID string
 
 	// registrar serves the /lrza/fhir write operations.
 	registrar *registrar
 	// syncRequests carries requests for a sync after a write. It has capacity 1, so a burst of
 	// writes collapses into a single pending sync (see requestSync).
 	syncRequests chan struct{}
-	stopSync     context.CancelFunc
-	syncDone     chan struct{}
+	// syncDone closes when the sync-after-write worker has stopped; nil before Start.
+	syncDone chan struct{}
+
+	// lifecycle ends when the component stops. Every sync, also one started through /lrza/update, ends when either
+	// its caller's context or lifecycle does.
+	lifecycle     context.Context
+	stopLifecycle context.CancelFunc
 }
 
 // syncAfterWriteDelay is how long a sync after a write waits before it runs, so that a burst of writes
 // (an EHR registering a Location, its Endpoint and the link between them, say) leads to one sync of
 // the query directory rather than one per write.
 var syncAfterWriteDelay = 5 * time.Second
+
+// requestedSyncRetryMin and requestedSyncRetryMax bound the backoff between attempts of a sync after a write that
+// failed: the first retry waits requestedSyncRetryMin, every next one twice as long, up to requestedSyncRetryMax.
+var (
+	requestedSyncRetryMin = 30 * time.Second
+	requestedSyncRetryMax = 5 * time.Minute
+)
 
 // syncTimeout bounds one sync cycle, full or incremental. It is a guard against a sync that never ends (a
 // server that keeps returning a next link, say), not a size limit, so it must stay well above the duration
@@ -178,9 +201,14 @@ var syncTimeout = 6 * time.Hour
 // leaves room for both to take their full time.
 var pageTimeout = 5 * time.Minute
 
+// stopGracePeriod bounds how long Stop waits for running syncs to release the global lock. Stop gets a context that is
+// already done (see cmd/start.go), so it waits on a timer of its own.
+var stopGracePeriod = 5 * time.Second
+
 var (
-	errSyncTimeout = errors.New("LRZA sync took longer than its timeout")
-	errPageTimeout = errors.New("LRZA sync made no progress within the page timeout")
+	errSyncTimeout      = errors.New("LRZA sync took longer than its timeout")
+	errPageTimeout      = errors.New("LRZA sync made no progress within the page timeout")
+	errComponentStopped = errors.New("the LRZA component is stopping")
 )
 
 // syncRun holds the state of a single sync cycle, threaded through each step (fetch -> build -> apply
@@ -193,6 +221,12 @@ type syncRun struct {
 	searchParams url.Values
 	// pageDone, if set, is called after each page has been applied to the query directory (see update).
 	pageDone func()
+
+	// lock is the global lock this run holds; every page transaction is fenced with it.
+	lock *heldGlobalLock
+	// syncStateVersion is the sync-state's version when the run started (empty when there was none); the save is
+	// conditional on it.
+	syncStateVersion string
 
 	// working state, filled as the run progresses
 	// sourceLastUpdated is the source server's meta.lastUpdated from the first resource type's search
@@ -222,12 +256,16 @@ func New(config Config) (*Component, error) {
 		return nil, fmt.Errorf("invalid LRZA query directory FHIR base URL (url=%s): %w", config.QueryBaseUrl, err)
 	}
 
+	lifecycle, stopLifecycle := context.WithCancel(context.Background())
 	result := &Component{
+		lifecycle:       lifecycle,
+		stopLifecycle:   stopLifecycle,
 		config:          config,
 		fhirLRZAClient:  fhirclient.New(sourceBaseURL, sourceHTTPClient, &fhirclient.Config{UsePostSearch: false}),
 		fhirQueryClient: fhirclient.New(queryBaseURL, newQueryHTTPClient(), &fhirclient.Config{UsePostSearch: false}),
-		syncLock:        semaphore.NewWeighted(1),
+		processLock:     semaphore.NewWeighted(1),
 		syncRequests:    make(chan struct{}, 1),
+		instanceID:      newInstanceID(),
 	}
 	// The write path shares the sync client's HTTP client: same mTLS certificate, tracing and OAuth2,
 	// and the same retry transport, whose rule is method-aware (see retryTransport).
@@ -295,17 +333,29 @@ func (c *Component) Start() error {
 		logging.FHIRServer(c.config.LRZABaseUrl),
 		slog.Any("resourceTypes", resourceTypes))
 
-	ctx, cancel := context.WithCancel(context.Background())
-	c.stopSync = cancel
 	c.syncDone = make(chan struct{})
-	go c.runRequestedSyncs(ctx)
+	go c.runRequestedSyncs(c.lifecycle)
 	return nil
 }
 
+// Stop ends a running sync and waits, up to stopGracePeriod, for it to release the global lock, so another instance can
+// take over at once. A sync that doesn't release in time leaves the lock to expire.
 func (c *Component) Stop(_ context.Context) error {
-	if c.stopSync != nil {
-		c.stopSync()
-		<-c.syncDone
+	c.stopLifecycle()
+	ctx, cancel := context.WithTimeout(context.Background(), stopGracePeriod)
+	defer cancel()
+	if err := c.processLock.Acquire(ctx, 1); err != nil {
+		slog.Warn("LRZA sync didn't stop within the grace period; its global lock expires on its own", slog.Duration("gracePeriod", stopGracePeriod))
+		return nil
+	}
+	c.processLock.Release(1)
+	if c.syncDone == nil {
+		return nil // never started
+	}
+	select {
+	case <-c.syncDone:
+	case <-ctx.Done():
+		slog.Warn("LRZA sync-after-write worker didn't stop within the grace period", slog.Duration("gracePeriod", stopGracePeriod))
 	}
 	return nil
 }
@@ -325,7 +375,7 @@ func (c *Component) requestSync() {
 
 // runRequestedSyncs runs a sync for requests on syncRequests until ctx is cancelled. Each sync waits
 // syncAfterWriteDelay first, so the writes of a burst are picked up by one sync; a write that comes in
-// while a sync runs schedules exactly one more. update holds syncLock, so these serialize with syncs
+// while a sync runs schedules exactly one more. update holds processLock, so these serialize with syncs
 // triggered through /lrza/update.
 func (c *Component) runRequestedSyncs(ctx context.Context) {
 	defer close(c.syncDone)
@@ -343,9 +393,28 @@ func (c *Component) runRequestedSyncs(ctx context.Context) {
 		case <-c.syncRequests:
 		default:
 		}
-		if _, err := c.update(ctx); err != nil && ctx.Err() == nil {
-			slog.ErrorContext(ctx, "LRZA sync after write failed", logging.Error(err))
+		if !c.handleRequestedSync(ctx) {
+			return
 		}
+	}
+}
+
+// handleRequestedSync runs a sync after a write, and retries a failed one with a growing backoff until it succeeds or
+// ctx ends. It returns false when ctx ended. A write that comes in meanwhile signals syncRequests again.
+func (c *Component) handleRequestedSync(ctx context.Context) bool {
+	backoff := requestedSyncRetryMin
+	for {
+		_, err := c.update(ctx)
+		if err == nil {
+			return true
+		}
+		if ctx.Err() == nil {
+			slog.ErrorContext(ctx, "LRZA sync after write failed, retrying", logging.Error(err))
+		}
+		if err := sleep(ctx, backoff); err != nil {
+			return false
+		}
+		backoff = min(2*backoff, requestedSyncRetryMax)
 	}
 }
 
@@ -360,7 +429,11 @@ func (c *Component) TriggerLrzaSync(ctx context.Context, _ api.TriggerLrzaSyncRe
 		slog.ErrorContext(ctx, "LRZA update failed", logging.Error(err))
 		return api.TriggerLrzaSync500JSONResponse{Error: new("Failed to update LRZA: " + err.Error())}, nil
 	}
+	if report.Covered {
+		return api.TriggerLrzaSync200JSONResponse{Status: api.Covered}, nil
+	}
 	return api.TriggerLrzaSync200JSONResponse(api.DirectoryUpdateReport{
+		Status:   api.Completed,
 		Created:  new(report.CountCreated),
 		Updated:  new(report.CountUpdated),
 		Deleted:  new(report.CountDeleted),
@@ -371,40 +444,91 @@ func (c *Component) TriggerLrzaSync(ctx context.Context, _ api.TriggerLrzaSyncRe
 
 // update runs one sync cycle: streams the trusted source's history page by page, applying each page as
 // its own transaction to the query directory, and records the timestamp for the next incremental sync
-// once everything has been applied successfully.
+// once everything has been applied successfully. It first waits for a sync running in this process or on
+// another instance (see globallock.go), and runs none of its own when a sync that started after this call
+// completed meanwhile.
 //
 // Only one sync runs at a time, and a sync that stops making progress must not block every later one.
 // The comments below walk through how update makes sure of both.
-func (c *Component) update(ctx context.Context) (UpdateReport, error) {
-	// Wait for a running sync to finish, but no longer than the caller is willing to: a request to
+func (c *Component) update(ctx context.Context) (report UpdateReport, err error) {
+	// Once the component stops, no sync starts.
+	if c.lifecycle.Err() != nil {
+		return UpdateReport{Warnings: []string{}, Errors: []string{}}, errComponentStopped
+	}
+	// End the sync when the component stops, also when its caller (a request to /lrza/update) is still waiting.
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	stopOnShutdown := context.AfterFunc(c.lifecycle, func() { cancel(errComponentStopped) })
+	defer stopOnShutdown()
+	defer func() {
+		if err != nil && errors.Is(context.Cause(ctx), errComponentStopped) && !errors.Is(err, errComponentStopped) {
+			err = fmt.Errorf("%w: %w", errComponentStopped, err)
+		}
+	}()
+
+	if c.config.QueryBaseUrl == "" {
+		return UpdateReport{Warnings: []string{}, Errors: []string{}}, errors.New("LRZA sync needs a query directory (lrza.querybaseurl)")
+	}
+	// Read before waiting, so a sync that claims the lock later is known to have started after this call.
+	observed, err := c.readGlobalLock(ctx)
+	if err != nil {
+		return UpdateReport{Warnings: []string{}, Errors: []string{}}, err
+	}
+
+	// Wait for a running sync in this process to finish, but no longer than the caller is willing to: a request to
 	// /lrza/update gives up when its client does, and the sync after a write when the component stops.
-	if err := c.syncLock.Acquire(ctx, 1); err != nil {
+	if err := c.processLock.Acquire(ctx, 1); err != nil {
 		return UpdateReport{}, fmt.Errorf("waiting for a running LRZA sync: %w", err)
 	}
-	defer c.syncLock.Release(1)
+	defer c.processLock.Release(1)
+	// Checked again while holding processLock, so Stop waits for every sync that got past this check.
+	if c.lifecycle.Err() != nil {
+		return UpdateReport{Warnings: []string{}, Errors: []string{}}, errComponentStopped
+	}
 
+	// Then wait for a sync on another instance, and claim the lock.
+	lock, err := c.acquireGlobalLock(ctx, observed.sequence)
+	if errors.Is(err, errCoveredByLaterSync) {
+		return UpdateReport{Covered: true, Warnings: []string{}, Errors: []string{}}, nil
+	}
+	if err != nil {
+		return UpdateReport{Warnings: []string{}, Errors: []string{}}, err
+	}
+	return c.syncHolding(ctx, lock)
+}
+
+// syncHolding runs one sync cycle while holding lock, and releases it.
+func (c *Component) syncHolding(ctx context.Context, lock *heldGlobalLock) (UpdateReport, error) {
 	// Give up on a sync that takes too long altogether, or that stops making progress. Two timers can
 	// cancel the sync's context, each with its own cause, so the error says which limit was hit:
 	//   - deadline fires once, syncTimeout after the start;
 	//   - watchdog fires pageTimeout after the last processed page. Every page resets it (see
 	//     run.pageDone below), so it only fires when no page completes for that long.
+	// Both start after the claim, so waiting for another instance's sync doesn't count.
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	deadline := time.AfterFunc(syncTimeout, func() { cancel(fmt.Errorf("%w (%s)", errSyncTimeout, syncTimeout)) })
 	defer deadline.Stop()
 	watchdog := time.AfterFunc(pageTimeout, func() { cancel(fmt.Errorf("%w (%s)", errPageTimeout, pageTimeout)) })
 	defer watchdog.Stop()
+	// A sync that doesn't get to release the lock in its final transaction releases it on the way out.
+	released := false
+	defer func() {
+		if !released {
+			c.releaseGlobalLockBestEffort(ctx, lock)
+		}
+	}()
 
-	if c.config.QueryBaseUrl == "" {
-		return UpdateReport{Warnings: []string{}, Errors: []string{}}, errors.New("LRZA sync needs a query directory (lrza.querybaseurl)")
-	}
 	// Read on every sync rather than kept in memory: the query directory holds the only copy.
-	since, err := c.loadSyncedUpTo(ctx)
+	// Read after the claim, so no other instance can change it until the sync is done.
+	since, syncStateVersion, err := c.loadSyncedUpTo(ctx)
 	if err != nil {
 		return UpdateReport{Warnings: []string{}, Errors: []string{}}, err
 	}
 
 	run := c.newSyncRun(since)
+	run.lock = lock
+	run.syncStateVersion = syncStateVersion
 	run.pageDone = func() { watchdog.Reset(pageTimeout) }
 	slog.InfoContext(ctx, "Updating from central LRZA directory",
 		slog.Bool("incremental", run.incremental()))
@@ -421,17 +545,53 @@ func (c *Component) update(ctx context.Context) (UpdateReport, error) {
 		// is a no-op.
 		return run.finalizedReport(), err
 	}
-	// Only save after changes: every save adds a version of the Basic resource, which the FHIR server
-	// keeps. After a sync without changes the old time is still correct. A failed save is an error, so a
-	// save that keeps failing (and so keeps every sync a full sync) gets noticed.
-	appliedChanges := run.report.CountCreated+run.report.CountUpdated+run.report.CountDeleted > 0
-	if appliedChanges {
-		if err := c.saveSyncedUpTo(ctx, c.syncedUpToTime(ctx, run)); err != nil {
-			return run.finalizedReport(), err
-		}
+	if err := c.finishSync(ctx, run); err != nil {
+		return run.finalizedReport(), err
 	}
-
+	released = true
 	return run.finalizedReport(), nil
+}
+
+// finishSync releases the lock and saves the synced-up-to time, in one transaction:
+//   - an incremental sync saves its own start, and only after it applied changes. That keeps the sync-state's
+//     history to real updates: after a sync without changes the old time is still correct. It also records its claim
+//     as the last completed one (see acquireGlobalLock).
+//   - a full sync saves the boundary recorded by the first page with data (run.lock's fullSyncSince), which is an
+//     interrupted earlier attempt's when there was one, and removes it from the lock. It does so also when it applied
+//     nothing itself: that attempt may have written resources that have been deleted since, and a full sync never
+//     sees a deletion, so the next incremental sync must read from that boundary. Without a boundary (no data at all),
+//     nothing is saved and the next sync is again a full one.
+//
+// A failed save is an error, so a save that keeps failing (and so keeps every sync a full sync) gets noticed.
+func (c *Component) finishSync(ctx context.Context, run *syncRun) error {
+	next := run.lock.record
+	next.holder = ""
+	next.sequence++
+	var saveAt *time.Time
+	if run.incremental() {
+		next.completedClaim = run.lock.claim
+		if run.report.CountCreated+run.report.CountUpdated+run.report.CountDeleted > 0 {
+			boundary := c.syncedUpToTime(ctx, run)
+			saveAt = &boundary
+		}
+	} else {
+		saveAt, next.fullSyncSince = next.fullSyncSince, nil
+	}
+	var entries []fhir.BundleEntry
+	if saveAt != nil {
+		entry, err := c.syncStateEntry(*saveAt, run.syncStateVersion)
+		if err != nil {
+			return err
+		}
+		entries = append(entries, entry)
+	}
+	if _, err := c.applyLockedTransaction(ctx, run.lock, entries, next); err != nil {
+		if saveAt != nil {
+			return fmt.Errorf("failed to write LRZA synced-up-to time to query directory: %w", err)
+		}
+		return fmt.Errorf("failed to release the LRZA global lock: %w", err)
+	}
+	return nil
 }
 
 // newSyncRun creates a run with the search parameters for this cycle. The first sync (no timestamp
@@ -500,7 +660,7 @@ func (c *Component) syncPage(ctx context.Context, run *syncRun, dedup *libfhir.H
 	}
 	c.buildTransaction(ctx, run, entries)
 	if len(run.tx.Entry) == 0 {
-		return nil
+		return c.renewGlobalLockIfDue(ctx, run.lock)
 	}
 	return c.applyTransaction(ctx, run)
 }
@@ -655,12 +815,23 @@ func localID(sourceBaseURL, resourceType, resourceID string) (sourceURL, id stri
 // carry an OperationOutcome body as updates. A transaction response keeps one entry per request entry
 // in the same order, so the request at the same index tells us which operation each outcome belongs
 // to; the status then only distinguishes created (201) from updated (200) within a PUT.
+//
+// The transaction also carries a write of the global lock that changes it (see applyLockedTransaction), so the page
+// only lands while this sync still holds the lock.
 func (c *Component) applyTransaction(ctx context.Context, run *syncRun) error {
-	var txResult fhir.Bundle
-	if err := c.fhirQueryClient.CreateWithContext(ctx, run.tx, &txResult, fhirclient.AtPath("/")); err != nil {
+	next := run.lock.record
+	next.sequence++
+	if !run.incremental() && next.fullSyncSince == nil {
+		// The first page with data of a full sync records where the sync started, so an instance that finishes it
+		// after an interruption hands this boundary over (see finishSync). An earlier attempt's boundary is kept.
+		boundary := c.syncedUpToTime(ctx, run)
+		next.fullSyncSince = &boundary
+	}
+	responses, err := c.applyLockedTransaction(ctx, run.lock, run.tx.Entry, next)
+	if err != nil {
 		return fmt.Errorf("failed to apply LRZA update to query directory: %w", err)
 	}
-	run.tallyTransactionResult(txResult)
+	run.tallyTransactionResult(fhir.Bundle{Entry: responses})
 	return nil
 }
 

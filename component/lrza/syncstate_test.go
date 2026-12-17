@@ -44,7 +44,7 @@ func TestSyncState(t *testing.T) {
 	}
 
 	t.Run("a successful sync saves its time", func(t *testing.T) {
-		source, query := newFakeLRZA(t, testDirectory()...), newFakeLRZA(t)
+		source, query := newFakeLRZA(t, testDirectory()...), newFakeQueryDirectory(t)
 		c := newComponent(t, source, query)
 
 		syncOK(t, c)
@@ -52,7 +52,7 @@ func TestSyncState(t *testing.T) {
 		assert.NotEmpty(t, storedSyncedUpTo(t, c, query))
 	})
 	t.Run("a sync without changes keeps the saved time, without a new version", func(t *testing.T) {
-		source, query := newFakeLRZA(t, testDirectory()...), newFakeLRZA(t)
+		source, query := newFakeLRZA(t, testDirectory()...), newFakeQueryDirectory(t)
 		c := newComponent(t, source, query)
 		syncOK(t, c)
 		saved := storedSyncedUpTo(t, c, query)
@@ -71,7 +71,7 @@ func TestSyncState(t *testing.T) {
 		assert.Equal(t, version, query.get("Basic/"+id).VersionID())
 	})
 	t.Run("after a restart, the first sync is incremental from the saved time", func(t *testing.T) {
-		source, query := newFakeLRZA(t, testDirectory()...), newFakeLRZA(t)
+		source, query := newFakeLRZA(t, testDirectory()...), newFakeQueryDirectory(t)
 		first := newComponent(t, source, query)
 		syncOK(t, first)
 		require.Equal(t, 1, fullReads(source))
@@ -86,38 +86,38 @@ func TestSyncState(t *testing.T) {
 		assert.Equal(t, saved, since)
 	})
 	t.Run("a failed sync keeps the last successful time, also across a restart", func(t *testing.T) {
-		source, query := newFakeLRZA(t, testDirectory()...), newFakeLRZA(t)
+		source, query := newFakeLRZA(t, testDirectory()...), newFakeQueryDirectory(t)
 		c := newComponent(t, source, query)
 		syncOK(t, c)
 		lastSuccess := storedSyncedUpTo(t, c, query)
 
-		// The query directory lets the synced-up-to time be read, then rejects the first page's transaction.
-		query.failNext(0, http.StatusInternalServerError)
+		// The query directory rejects the first page's transaction.
+		query.failNextMatching(isDataTransaction, http.StatusInternalServerError)
 		_, err := c.update(t.Context())
 		require.Error(t, err)
 
 		assert.Equal(t, lastSuccess, storedSyncedUpTo(t, c, query))
 		restarted := newComponent(t, source, query)
-		since, err := restarted.loadSyncedUpTo(t.Context())
+		since, _, err := restarted.loadSyncedUpTo(t.Context())
 		require.NoError(t, err)
 		assert.Equal(t, lastSuccess, since.Format(time.RFC3339Nano))
 	})
 	t.Run("failing to save the time fails the sync", func(t *testing.T) {
-		// One Organization, so the query directory sees: read the time, one transaction, save the time.
-		source, query := newFakeLRZA(t, testDirectory()[0]), newFakeLRZA(t)
+		// One Organization: one page, then the transaction that saves the time and releases the lock.
+		source, query := newFakeLRZA(t, testDirectory()[0]), newFakeQueryDirectory(t)
 		c := newComponent(t, source, query)
-		query.failNext(0, 0, http.StatusInternalServerError)
+		stateID, err := c.syncStateID()
+		require.NoError(t, err)
+		query.failNextMatching(isTransactionWith("Basic/"+stateID), http.StatusInternalServerError)
 
 		report, err := c.update(t.Context())
 
 		require.ErrorContains(t, err, "failed to write LRZA synced-up-to time")
 		assert.Equal(t, 1, report.CountCreated, "the applied page is still reported")
-		id, err := c.syncStateID()
-		require.NoError(t, err)
-		assert.Nil(t, query.get("Basic/"+id))
+		assert.Nil(t, query.get("Basic/"+stateID))
 	})
 	t.Run("an invalid saved time fails the sync, instead of a full sync that would miss deletions", func(t *testing.T) {
-		source, query := newFakeLRZA(t, testDirectory()...), newFakeLRZA(t)
+		source, query := newFakeLRZA(t, testDirectory()...), newFakeQueryDirectory(t)
 		c := newComponent(t, source, query)
 		syncOK(t, c)
 		id, err := c.syncStateID()
@@ -144,11 +144,15 @@ func TestSyncState(t *testing.T) {
 		assert.Zero(t, fullReads(source)+historyReads(source))
 	})
 	t.Run("failing to read the saved time fails the sync before reading the LRZA", func(t *testing.T) {
-		source, query := newFakeLRZA(t, testDirectory()...), newFakeLRZA(t)
+		source, query := newFakeLRZA(t, testDirectory()...), newFakeQueryDirectory(t)
 		c := newComponent(t, source, query)
-		query.failNext(http.StatusInternalServerError)
+		stateID, err := c.syncStateID()
+		require.NoError(t, err)
+		query.failNextMatching(func(r recordedRequest) bool {
+			return r.method == http.MethodGet && r.path == "/Basic/"+stateID
+		}, http.StatusInternalServerError)
 
-		_, err := c.update(t.Context())
+		_, err = c.update(t.Context())
 
 		require.Error(t, err)
 		assert.Zero(t, fullReads(source)+historyReads(source))

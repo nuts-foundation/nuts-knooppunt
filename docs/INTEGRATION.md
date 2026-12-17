@@ -129,11 +129,37 @@ Because a placeholder already exists when its target arrives, the synchronizatio
 - The Knooppunt keeps track of this in the Query Directory itself, in a `Basic` resource with code
   `http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`. Applications reading the Query
   Directory can ignore it.
-- **To force a full sync**, delete that resource:
+- **Several Knooppunt instances can sync into one Query Directory**, for example replicas behind a load balancer. One
+  syncs at a time. A call to `/lrza/update` or a sync after a write that comes in while a sync runs, on any instance,
+  waits for it, and runs none of its own when an incremental sync that claimed the lock after the call came in has
+  completed meanwhile, so such calls usually share the next sync. `/lrza/update` then answers with status `covered` and
+  no counts, instead of `completed` with the counts of its own sync. The instances coordinate through a second `Basic`
+  resource, with code `http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-lock`, which applications
+  can ignore too. An instance that stops releases it if it can reach the Query Directory; one that crashes holds it
+  until 10 minutes after its last write (measured by the Query Directory's clock against the waiting instance's, so keep
+  their clocks within a few minutes of each other). All instances must have the same `lrza.lrzabaseurl` and
+  `lrza.querybaseurl`: the lock, the saved time and the ids of the synced resources are derived from the LRZA base URL,
+  so two spellings of the same LRZA don't share a lock.
+- **To force a full sync**, delete the sync-state resource, not the lock:
   `DELETE <query directory>/Basic?code=http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-state`.
-  Do the same when syncs fail because the saved time is invalid. A full sync doesn't remove resources that were
-  deleted from the LRZA before; for that, delete all resources in the Query Directory, including this `Basic`
-  resource (otherwise the next sync only reads the changes since the saved time).
+  Do the same when syncs fail because the saved time is invalid. A sync that runs at that moment can't put it back
+  (its save fails), so the next sync is a full one.
+- **To start the Query Directory over**, which also removes resources that a full sync no longer sees because they were
+  deleted from the LRZA before: stop all Knooppunt instances, delete the lock first
+  (`DELETE <query directory>/Basic?code=http://nuts-foundation.github.io/nuts-knooppunt/CodeSystem/lrza|sync-lock`,
+  repeated until it succeeds), then delete all other resources in the Query Directory, the sync-state resource
+  included, and start the instances again. A sync that ran during such a multi-request wipe could save its time after
+  writing resources the wipe then deleted, and no later sync would bring those back. Deleting the lock first makes the
+  Query Directory reject a write that a stopped instance sent before it stopped and that is still being processed; a
+  write stored before that is deleted with the rest.
+- **Before expunging the Query Directory or replacing its database**, also restart every replica of the Query
+  Directory's FHIR server after stopping the Knooppunt instances, so none of them is still processing a write of a
+  stopped instance.
+- **The job that calls `/lrza/update`** (cron, say) should not start a run while the previous one still runs: prevent
+  overlapping runs at the scheduler (`concurrencyPolicy: Forbid` for a Kubernetes CronJob, otherwise for example
+  `flock` around the call). Don't give the call a timeout shorter than a full sync, which can take hours (see
+  [CAPACITY.md](../component/lrza/CAPACITY.md)): a cancelled call cancels its sync, and a full sync that is cancelled
+  every time never finishes.
 
 ### Registering addressing resources in the LRZA
 
@@ -264,7 +290,8 @@ rejected a request.
 
 - When `lrza.querybaseurl` is set, every write requests an LRZA sync into the Query Directory, so the change shows up
   there shortly, without waiting for the next `/lrza/update`. The sync starts about 5 seconds after the write, so a
-  burst of writes is picked up by one sync.
+  burst of writes is picked up by one sync. A sync that fails is retried after 30 seconds, then with a delay that
+  doubles up to 5 minutes, until it succeeds.
 - When a signing certificate is configured for the tenant (`lrza.registration.signing.<ura>`), the Knooppunt signs the
   stored resource (a detached JWS over its `json#static` canonical form) and registers a Provenance carrying the
   signature. Signing is optional in the IG, so a signing failure doesn't undo the write; the Knooppunt logs it.

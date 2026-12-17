@@ -124,9 +124,12 @@ paths:
       operationId: triggerLrzaSync
       description: >
         Synchronizes mCSD resources from the centralised LRZA directory into
-        the local Query Directory. Runs synchronously and returns once the
-        cycle completes; the Knooppunt does not sync on a schedule of its
-        own, so this is meant to be triggered manually or via cron.
+        the local Query Directory. Runs synchronously and returns once a
+        sync that started after the call has completed: its own, or one that
+        another call ran, also on another instance (status `covered`). Calls
+        that come in while a sync runs usually share the next sync this way.
+        The Knooppunt does not sync on a schedule of its own, so this is
+        meant to be triggered manually or via cron.
       responses:
         "200":
           description: Synchronization report
@@ -1188,7 +1191,17 @@ components:
     DirectoryUpdateReport:
       type: object
       description: Result of one LRZA sync cycle.
+      required: [status]
       properties:
+        status:
+          type: string
+          enum: [completed, covered]
+          description: >
+            `completed`: this call ran the sync, and the other fields report on
+            it. `covered`: this call ran no sync of its own, because a sync that
+            started after it came in, possibly on another instance, completed
+            meanwhile; the other fields are absent.
+          example: completed
         created:
           type: integer
           description: Number of resources created in the Query Directory.
@@ -1214,6 +1227,7 @@ components:
             type: string
           example: []
       example:
+        status: completed
         created: 1
         updated: 5
         deleted: 0
