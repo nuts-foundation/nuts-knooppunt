@@ -23,7 +23,6 @@ Each component is turned on or off with its `enabled` option:
 | NVI (GF Localization)           | `nvi.enabled`       | `false` |
 | Mitz (GF Consent)               | `mitz.enabled`      | `false` |
 | Policy Decision Point (PDP)     | `pdp.enabled`       | `false` |
-| mCSD update client              | `mcsd.enabled`      | `false` |
 | mCSD admin web interface        | `mcsdadmin.enabled` | `false` |
 | Embedded Nuts node              | `nuts.enabled`      | `false` |
 
@@ -56,19 +55,10 @@ enable NUTS node as embedded service within your Knooppunt, those variables are 
 | `KNPT_MCSDADMIN_AUTH_CLIENTID`        | `mcsdadmin.auth.clientid`        | (Optional) OAuth2 client ID for authenticating requests to the local mCSD Administration Directory.                                                                                                                                                           |
 | `KNPT_MCSDADMIN_AUTH_CLIENTSECRET`    | `mcsdadmin.auth.clientsecret`    | (Optional) OAuth2 client secret for authenticating requests to the local mCSD Administration Directory.                                                                                                                                                       |
 | `KNPT_MCSDADMIN_AUTH_SCOPES`          | `mcsdadmin.auth.scopes`          | (Optional) OAuth2 scopes for authenticating requests to the local mCSD Administration Directory. Multiple values can be specified as a comma-separated list.                                                                                                  |
-| `KNPT_MCSD_ENABLED`                   | `mcsd.enabled`                   | Enable the mCSD update client.<br/>Defaults to `false`.                                                                                                                                                                                                       |
-| `KNPT_MCSD_QUERY_FHIRBASEURL`         | `mcsd.query.fhirbaseurl`         | FHIR base URL of the local mCSD Query Directory to synchronize to. Required when `mcsd.enabled` is `true`.                                                                                                                                                    |
-| `KNPT_MCSD_ADMIN_<KEY>_FHIRBASEURL`   | `mcsd.admin.<key>.fhirbaseurl`   | Map of root directories (mCSD Admin Directory FHIR base URLs) to synchronize from.                                                                                                                                                                            |
-| `KNPT_MCSD_AUTH_TOKENENDPOINT`        | `mcsd.auth.tokenendpoint`        | (Optional) OAuth2 token endpoint URL for authenticating requests to the local mCSD Query Directory.                                                                                                                                                           |
-| `KNPT_MCSD_AUTH_CLIENTID`             | `mcsd.auth.clientid`             | (Optional) OAuth2 client ID for authenticating requests to the local mCSD Query Directory.                                                                                                                                                                    |
-| `KNPT_MCSD_AUTH_CLIENTSECRET`         | `mcsd.auth.clientsecret`         | (Optional) OAuth2 client secret for authenticating requests to the local mCSD Query Directory.                                                                                                                                                                |
-| `KNPT_MCSD_AUTH_SCOPES`               | `mcsd.auth.scopes`               | (Optional) OAuth2 scopes for authenticating requests to the local mCSD Query Directory. Multiple values can be specified as a comma-separated list.                                                                                                           |
-| `KNPT_MCSD_ADMINEXCLUDE`              | `mcsd.adminexclude`              | (Optional) List of FHIR base URLs to exclude from being registered as administration directories. Useful to prevent self-referencing loops when the query directory is discovered as an Endpoint. Multiple values can be specified as a comma-separated list. |
-| `KNPT_MCSD_DIRECTORYRESOURCETYPES`    | `mcsd.directoryresourcetypes`    | (Optional) List of resource types to synchronize from discovered mCSD directories. Defaults to: `Organization`, `Endpoint`, `Location`, `HealthcareService`, `PractitionerRole`, `Practitioner`. Multiple values can be specified as a comma-separated list.  |
 | **Addressing / LRZA**                |                                 |  |
 | `KNPT_LRZA_ENABLED`                  | `lrza.enabled`                  | Enable GF Addressing: the LRZA sync client and registration proxy.<br/>Defaults to `true`. |
 | `KNPT_LRZA_LRZABASEURL`              | `lrza.lrzabaseurl`              | Base URL of the trusted national LRZA mCSD directory to synchronize from. Required when `lrza.enabled` is `true`. |
-| `KNPT_LRZA_QUERYBASEURL`             | `lrza.querybaseurl`             | FHIR base URL of the local mCSD Query Directory to synchronize into (shared with the mCSD client). |
+| `KNPT_LRZA_QUERYBASEURL`             | `lrza.querybaseurl`             | FHIR base URL of the local mCSD Query Directory to synchronize into. |
 | `KNPT_LRZA_AUTH_TOKENENDPOINT`       | `lrza.auth.tokenendpoint`       | (Optional) OAuth2 token endpoint URL for authenticating requests to the LRZA. |
 | `KNPT_LRZA_AUTH_CLIENTID`            | `lrza.auth.clientid`            | (Optional) OAuth2 client ID for authenticating requests to the LRZA. |
 | `KNPT_LRZA_AUTH_CLIENTSECRET`        | `lrza.auth.clientsecret`        | (Optional) OAuth2 client secret for authenticating requests to the LRZA. |
@@ -116,5 +106,4 @@ enable NUTS node as embedded service within your Knooppunt, those variables are 
 Both HTTP interfaces apply fixed limits that are not configurable: 10 seconds to read the request headers, 60 seconds
 to read the whole request, 120 seconds before an idle keep-alive connection is closed, and 64 KiB for the request line
 and headers together (larger requests get `431`). The public interface also has a 60-second response write timeout; the
-internal interface has none, because `POST /lrza/update` and `POST /mcsd/update` run a full synchronization before
-they respond.
+internal interface has none, because `POST /lrza/update` runs a full synchronization before it responds.

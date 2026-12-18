@@ -6,25 +6,30 @@ box "Sending XIS (Verwijzende partij)"
     actor User as "Clinician"
     participant ehr_s as "EHR\n[ FHIR ]"
     participant kp_s as "Knooppunt"
+    participant qd_s as "Query Directory\n[mCSD]"
 end box
 
-box "Addressing (mCSD)"
-    participant mcsd_s as "mCSD Admin Directory (sender)"
-    participant mcsd_r as "mCSD Admin Directory (receiver)"
+box "Addressing (GF Care Services Directory)"
+    participant lrza as "LRZA"
 end box
 
 box "Receiving XIS (Ontvangende partij)"
+    participant qd_r as "Query Directory\n[mCSD]"
     participant kp_r as "Knooppunt"
     participant ehr_r as "EHR\n[ FHIR ]"
 end box
 
-== Step 0: mCSD population ==
+== Step 0: Addressing: register in the LRZA, sync it into the local Query Directory ==
 
-ehr_r -> mcsd_r : [FHIR R4] POST /Organization\n[FHIR R4] POST /HealthcareService (i.e. 6VV)\n[FHIR R4] POST /Location\n[FHIR R4] POST /Endpoint\n(Endpoint.payloadType = Twiin-TA-notification)
+ehr_r -> kp_r : [FHIR R4] POST /lrza/fhir/Organization\n[FHIR R4] POST /lrza/fhir/HealthcareService (i.e. 6VV)\n[FHIR R4] POST /lrza/fhir/Location\n[FHIR R4] POST /lrza/fhir/Endpoint\n(Endpoint.payloadType = Twiin-TA-notification)
+kp_r -> lrza : [FHIR R4] ITI-130-NL: register addressable entities
+ehr_s -> kp_s : [FHIR R4] POST /lrza/fhir/Organization\n[FHIR R4] POST /lrza/fhir/Endpoint\n(Endpoint.payloadType = http://nictiz.nl/fhir/CapabilityStatement/eOverdracht-servercapabilities)
+kp_s -> lrza : [FHIR R4] ITI-130-NL: register addressable entities
 
-ehr_s -> mcsd_s : [FHIR R4] POST /Organization\n[FHIR R4] POST /Endpoint\n(Endpoint.payloadType = http://nictiz.nl/fhir/CapabilityStatement/eOverdracht-servercapabilities)
-
-mcsd_s <-> mcsd_r : sync
+kp_s -> lrza : [FHIR R4] ITI-90-NL / ITI-91-NL: sync\n(initial load, then _history?_since)
+kp_s -> qd_s : Store synced resources
+kp_r -> lrza : [FHIR R4] ITI-90-NL / ITI-91-NL: sync\n(initial load, then _history?_since)
+kp_r -> qd_r : Store synced resources
 
 == Step 1: Create eOverdracht Task at sending party ==
 
@@ -46,20 +51,20 @@ deactivate kp_s
 
 == Step 2: Locate notification endpoint of receiving party ==
 'http://fhir.nl/fhir/NamingSystem/ura
-ehr_s -> mcsd_s : [FHIR R4] GET /HealthcareService?type=desired-type (i.e. 6VV)
-ehr_s -> mcsd_s : [FHIR R4] GET required endpoint connected to this HealthcareService, i.e. through HealthcareService.endpoint\nwhere Endpoint.payloadType = Twiin-TA-notification
-activate mcsd_s
-    mcsd_s --> ehr_s : 200 OK\n(HealthcareService + Endpoints)
-deactivate mcsd_s
+ehr_s -> qd_s : [FHIR R4] GET /HealthcareService?type=desired-type (i.e. 6VV)
+ehr_s -> qd_s : [FHIR R4] GET required endpoint connected to this HealthcareService, i.e. through HealthcareService.endpoint\nwhere Endpoint.payloadType = Twiin-TA-notification
+activate qd_s
+    qd_s --> ehr_s : 200 OK\n(HealthcareService + Endpoints)
+deactivate qd_s
 ehr_s -> ehr_s : Select endpoint\nwith type=Twiin-TA-notification
 
 
 == Step 3: Send Notified Pull task to receiving party ==
 
-ehr_s->mcsd_s: Find OAuth endpoint tied to the receiver
-activate mcsd_s
-    mcsd_s --> ehr_s : OAuth Endpoint
-deactivate mcsd_s
+ehr_s->qd_s: Find OAuth endpoint tied to the receiver
+activate qd_s
+    qd_s --> ehr_s : OAuth Endpoint
+deactivate qd_s
 ehr_s -> kp_s : Get access token for sending party\n(scope=ta-np-notification)
 activate kp_s
     kp_s --> ehr_s : 200 OK\n(access_token, scope=ta-np-notification)
@@ -85,18 +90,18 @@ deactivate kp_r
 == Step 4: Locate eOverdracht Server endpoint of sending party ==
 
 ehr_r->ehr_r: Read notification Task;\nextract requester.onBehalfOf.Identifier
-ehr_r -> mcsd_r : [FHIR R4] GET /Organization?identifier=http://fhir.nl/fhir/NamingSystem/ura|extracted-ura
-activate mcsd_r
-    mcsd_r --> ehr_r : 200 OK\n(Organization)
-deactivate mcsd_r
+ehr_r -> qd_r : [FHIR R4] GET /Organization?identifier=http://fhir.nl/fhir/NamingSystem/ura|extracted-ura
+activate qd_r
+    qd_r --> ehr_r : 200 OK\n(Organization)
+deactivate qd_r
 ehr_r->ehr_r: Find Organization.endpoint where\nEndpoint.payloadType=http://nictiz.nl/fhir/CapabilityStatement/eOverdracht-servercapabilities
 
 == Step 5: Receiving party pulls eOverdracht Task ==
 
-ehr_r->mcsd_r: Find OAuth endpoint tied to that Organization (Endpoint.payloadType = Nuts-OAuth)
-activate mcsd_r
-    mcsd_r --> ehr_r : OAuth Endpoint
-deactivate mcsd_r
+ehr_r->qd_r: Find OAuth endpoint tied to that Organization (Endpoint.payloadType = Nuts-OAuth)
+activate qd_r
+    qd_r --> ehr_r : OAuth Endpoint
+deactivate qd_r
 ehr_r -> kp_r : Get access token for sending party\n[OAuth2] client_credentials / JWT grant
 activate kp_r
     kp_r --> ehr_r : 200 OK\n(access_token, scope=eOverdracht-sender)
@@ -136,9 +141,9 @@ note over ehr_r
 end note
 ehr_r --> ehr_r : Read Task(workflow task)\nextension.where(url='http://nuts-foundation.github.io/nl-generic-functions-ig/StructureDefinition/task-stu3-healthcareservice')'.value
 ehr_r --> ehr_r : Read Task(workflow task)\nextension.where(url='http://nuts-foundation.github.io/nl-generic-functions-ig/StructureDefinition/task-stu3-location')'.value
-activate mcsd_r
-    ehr_r->mcsd_r: GET /HeatlhcareService\nGET /Location
-    ehr_r<--mcsd_r: 200 OK\n(HealthcareService, Location)
-deactivate mcsd_r
+activate qd_r
+    ehr_r->qd_r: GET /HeatlhcareService\nGET /Location
+    ehr_r<--qd_r: 200 OK\n(HealthcareService, Location)
+deactivate qd_r
 ehr_r --> ehr_r: display HealthcareService.name\nand Location on UI,\nshowcasing routing capabilities
 @enduml
