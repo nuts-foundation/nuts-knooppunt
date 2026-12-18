@@ -19,7 +19,7 @@ func captureLogs(t *testing.T) *bytes.Buffer {
 	return &logs
 }
 
-func TestLogRemovedSettings(t *testing.T) {
+func TestLoadConfig_WarnsAboutRemovedMCSDSettings(t *testing.T) {
 	const warning = "The mCSD update client (mcsd) was removed"
 
 	t.Run("mcsd in YAML", func(t *testing.T) {
@@ -27,35 +27,33 @@ func TestLogRemovedSettings(t *testing.T) {
 		require.NoError(t, os.MkdirAll(filepath.Join(dir, "config"), 0755))
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "config", "knooppunt.yml"), []byte("mcsd:\n  enabled: true\n"), 0644))
 		t.Chdir(dir)
-		config, err := LoadConfig()
-		require.NoError(t, err)
 		logs := captureLogs(t)
 
-		logRemovedSettings(t.Context(), config)
+		_, err := LoadConfig()
 
+		require.NoError(t, err)
 		assert.Contains(t, logs.String(), "level=WARN")
 		assert.Contains(t, logs.String(), warning)
 	})
 	t.Run("mcsd in environment", func(t *testing.T) {
 		t.Setenv("KNPT_MCSD_ENABLED", "true")
-		config, err := LoadConfig()
-		require.NoError(t, err)
 		logs := captureLogs(t)
 
-		logRemovedSettings(t.Context(), config)
+		_, err := LoadConfig()
 
+		require.NoError(t, err)
 		assert.Contains(t, logs.String(), "level=WARN")
 		assert.Contains(t, logs.String(), warning)
 	})
 	t.Run("only mcsdadmin", func(t *testing.T) {
+		// KNPT_MCSDADMIN_* maps to mcsdadmin, not to the removed mcsd settings
 		t.Setenv("KNPT_MCSDADMIN_ENABLED", "true")
-		config, err := LoadConfig()
-		require.NoError(t, err)
 		logs := captureLogs(t)
 
-		logRemovedSettings(t.Context(), config)
+		_, err := LoadConfig()
 
-		assert.Empty(t, logs.String())
+		require.NoError(t, err)
+		assert.NotContains(t, logs.String(), warning)
 	})
 }
 

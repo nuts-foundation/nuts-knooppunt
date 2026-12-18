@@ -39,8 +39,6 @@ func Start(ctx context.Context, config Config) error {
 		return errors.Wrap(err, "failed to start tracing component")
 	}
 
-	logRemovedSettings(ctx, config)
-
 	var err error
 	var components []component.Lifecycle
 	if config.MCSDAdmin.Enabled {
@@ -173,14 +171,6 @@ func Start(ctx context.Context, config Config) error {
 		fmt.Printf("Error stopping tracing component: %v\n", err)
 	}
 	return nil
-}
-
-// logRemovedSettings warns about settings of removed components that are still configured;
-// they would otherwise be ignored silently.
-func logRemovedSettings(ctx context.Context, config Config) {
-	if config.mcsdConfigured {
-		slog.WarnContext(ctx, "The mCSD update client (mcsd) was removed; addressing is synced from the LRZA (lrza.*). Remove the mcsd settings.")
-	}
 }
 
 // logDisabled logs that a component is disabled. When the component has settings

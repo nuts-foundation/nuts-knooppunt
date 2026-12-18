@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 
@@ -35,10 +36,6 @@ type Config struct {
 	AuthN            authn.Config            `koanf:"authn"`
 	Tracing          tracing.Config          `koanf:"tracing"`
 	Pseudonymisation pseudonymisation.Config `koanf:"pseudo"`
-
-	// mcsdConfigured is true when the configuration still has settings (mcsd.*) for the removed
-	// mCSD update client. Start warns about them.
-	mcsdConfigured bool
 }
 
 func DefaultConfig() Config {
@@ -105,7 +102,9 @@ func LoadConfig() (Config, error) {
 
 	// koanf ignores unknown keys, so the settings of the removed mCSD update client would be
 	// dropped silently.
-	config.mcsdConfigured = k.Exists("mcsd")
+	if k.Exists("mcsd") {
+		slog.Warn("The mCSD update client (mcsd) was removed; addressing is synced from the LRZA (lrza.*). Remove the mcsd settings.")
+	}
 
 	return config, nil
 }

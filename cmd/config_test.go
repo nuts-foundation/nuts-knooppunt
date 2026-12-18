@@ -23,7 +23,6 @@ func TestLoadConfig_Default(t *testing.T) {
 	assert.False(t, config.MITZ.Enabled)
 	assert.False(t, config.PDP.Enabled)
 	assert.False(t, config.MCSDAdmin.Enabled)
-	assert.False(t, config.mcsdConfigured)
 
 	// HTTP body limits: 1 MiB public, 10 MiB internal
 	assert.Equal(t, int64(1<<20), config.HTTP.PublicInterface.MaxBodySize)
@@ -88,8 +87,6 @@ func TestLoadConfig_FromEnvironmentVariables(t *testing.T) {
 	// Environment variables should override defaults
 	assert.False(t, config.Nuts.Enabled)
 	assert.Equal(t, "http://env-test:8080/fhir", config.MCSDAdmin.FHIRBaseURL)
-	// KNPT_MCSDADMIN_* maps to mcsdadmin, not to the removed mcsd settings
-	assert.False(t, config.mcsdConfigured)
 }
 
 func TestLoadConfig_EnvOverridesYAML(t *testing.T) {
