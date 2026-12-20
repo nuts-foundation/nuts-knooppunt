@@ -23,7 +23,7 @@ require (
 	github.com/nuts-foundation/nuts-knooppunt/test/testdata v0.5.0
 	github.com/nuts-foundation/nuts-node/v6 v6.2.23
 	github.com/oapi-codegen/runtime v1.8.0
-	github.com/open-policy-agent/opa v1.23.2
+	github.com/open-policy-agent/opa v1.23.3
 	github.com/pkg/errors v0.9.1
 	github.com/russellhaering/goxmldsig v1.6.1
 	github.com/sirupsen/logrus v1.10.2
