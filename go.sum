@@ -461,8 +461,8 @@ github.com/nuts-foundation/go-leia/v4 v4.2.0 h1:o/bgYVCyTgsfgtaKmlrcUaJ2z4NwetER
 github.com/nuts-foundation/go-leia/v4 v4.2.0/go.mod h1:Gw6bXqJLOAmHSiXJJYbVoj+Mowp/PoBRywO0ZPsVzA0=
 github.com/nuts-foundation/go-stoabs v1.11.2 h1:cOYjtozhdmDQDPNS2STBly5hp0XomNIOv6TqUHKeEEg=
 github.com/nuts-foundation/go-stoabs v1.11.2/go.mod h1:h6+1zqNYt05EI1n9RAZer0P6JVhGoIDv7WCx4WU9/pc=
-github.com/nuts-foundation/nuts-node/v6 v6.2.23 h1:McmXGOJ7ZITu3WlbKltDC/xQ0IlASlAsy6xxgJzYGN0=
-github.com/nuts-foundation/nuts-node/v6 v6.2.23/go.mod h1:I7KNlnOaCD4csjw/APlFFJm/nmWahgk0bDIrKK7xKHA=
+github.com/nuts-foundation/nuts-node/v6 v6.2.24 h1:h8Qkn0APhhuRiPJWTA4KGN+k8uJywU6RAXNvtRhAN4U=
+github.com/nuts-foundation/nuts-node/v6 v6.2.24/go.mod h1:I7KNlnOaCD4csjw/APlFFJm/nmWahgk0bDIrKK7xKHA=
 github.com/nuts-foundation/sqlite v1.0.0 h1:gLKyVIHZqYfYpEy5Ji6vjNUH8rs0luiY3DWNcOSBBzM=
 github.com/nuts-foundation/sqlite v1.0.0/go.mod h1:2GHDXCw5Sul9L3h8T5k0+558scm4ol4iXG+wVyYqueI=
 github.com/nxadm/tail v1.4.8 h1:nPr65rt6Y5JFSKQO7qToXr7pePgD6Gwiw05lkbyAQTE=
