@@ -5,6 +5,7 @@ This document describes how to integrate with the Knooppunt.
 ## Table of Contents
 
 - [Addressing](#addressing)
+    - [Triggering the LRZA sync](#triggering-the-lrza-sync)
     - [LRZA synchronization and restarts](#lrza-synchronization-and-restarts)
     - [Registering addressing resources in the LRZA](#registering-addressing-resources-in-the-lrza)
 - [Localization (NVI)](#nvi)
@@ -21,66 +22,37 @@ This document describes how to integrate with the Knooppunt.
 
 ## Addressing
 
-This chapter describes how to integrate with the addressing generic function of the Knooppunt,
-based on the mCSD (Mobile Care Services Discovery) profile. It provides the following:
+This chapter describes how to integrate with the addressing generic function of the Knooppunt. It follows the
+[GF Care Services Directory IG](https://minvws.github.io/generiekefuncties-docs/en/csd.html), based on IHE mCSD:
 
-- Synchronization from remote mCSD Administration Directories to your local mCSD Query Directory, so it can be used to
-  find organizations, endpoints, etc.
-- Optional: an embedded mCSD Administration Directory web application to manage your local mCSD Administration
-  Directory.
+- **Searching:** the Knooppunt syncs the national LRZA into your local mCSD Query Directory. Your applications search
+  the Query Directory, not the LRZA.
+- **Registering:** your EHR registers and updates the care provider's own addressable entities in the LRZA through the
+  Knooppunt (see [below](#registering-addressing-resources-in-the-lrza)).
 
 ### Pre-requisites
 
-You need to provide an mCSD Administration Directory, which is typically:
+Provide a FHIR server as Query Directory, e.g. HAPI FHIR, and configure:
 
-- A FHIR façade over an existing database or API, or
-- a FHIR server (e.g. HAPI FHIR) in which mCSD resources are managed, either:
-    - manually, e.g. using the embedded mCSD Admin web application (configure `mcsdadmin.fhirbaseurl`),
-    - synchronized from another source in some way.
+- the LRZA to sync from (`lrza.lrzabaseurl`, with its mTLS certificate), and
+- the Query Directory to sync to (`lrza.querybaseurl`).
 
-You also need to provide a FHIR server as mCSD Query Directory, to which mCSD resources are synchronized, e.g. HAPI
-FHIR.
+### Triggering the LRZA sync
 
-Then, configure:
-
-- the Root Administration Directory to synchronize from (`mcsd.admin.<key>.fhirbaseurl`),
-- the local Query Directory to synchronize to (`mcsd.query.fhirbaseurl`), and
-- (optional) directories to exclude from synchronization (`mcsd.adminexclude`), which is useful to prevent
-  self-referencing loops when your own query directory appears as a discovered Endpoint.
-
-### Triggering synchronization
-
-To synchronize remote mCSD Directories to your local query directory, use the following endpoint to trigger a
-synchronization (requires `mcsd.enabled: true`):
+Trigger a sync through the internal interface, e.g. from cron or a similar scheduler:
 
 ```http
-POST http://localhost:8081/mcsd/update
+POST http://localhost:8081/lrza/update
 ```
 
-It will return a JSON report of the update per mCSD Administration Directory that was synchronized from, e.g.:
-
-```json
-{
-  "https://example.com/mcsd": {
-    "created": 1,
-    "updated": 5,
-    "deleted": 0,
-    "warnings": [
-      "Some-warning-message"
-    ],
-    "errors": [
-      "Some-error-message"
-    ]
-  }
-}
-```
+The response is a JSON report of what was created, updated and deleted.
 
 ### Using the mCSD Administration Application
 
-The Knooppunt contains a web-application to manually manage the mCSD Administration Directory entries (e.g. create
-organizations and endpoints).
+The Knooppunt still contains the mCSD Admin application, a web application to manually manage organizations and
+endpoints in an mCSD Directory. It is off by default and isn't part of the GF Care Services Directory IG.
 
-You can find the mCSD Admin application (requires `mcsdadmin.enabled: true`) at:
+You can find it (requires `mcsdadmin.enabled: true`) at:
 
 ```http
 http://localhost:8080/mcsdadmin

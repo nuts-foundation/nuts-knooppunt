@@ -76,7 +76,7 @@ config:
   # Same gap again, for addressing. Matches docker-compose.yml's
   # KNPT_LRZA_LRZABASEURL / KNPT_LRZA_QUERYBASEURL:
   # - The seeded central addressing directory (lrza-root-directory) is
-  #   synced wholesale by component/lrza, not discovered by component/mcsd.
+  #   synced wholesale by component/lrza.
   #   Without this, `POST /lrza/update` has nothing to sync and the query
   #   directory stays empty, so the demo organizations are findable but not
   #   addressable.

@@ -128,7 +128,7 @@ services:
       hapi.fhir.allow_cascading_deletes: true
       # Lets the server generate UUIDs for resources instead of integers
       hapi.fhir.server_id_strategy: UUID
-      # Allow storing of meta.source as provided by the client (used by mCSD to reference the originating resource)
+      # Allow storing of meta.source as provided by the client (the LRZA sync uses it to reference the originating resource)
       hapi.fhir.store_meta_source_information: SOURCE_URI
       # mCSD directories can legitimately receive a resource before a resource
       # it references (e.g. Organization <-> Endpoint are circular, per

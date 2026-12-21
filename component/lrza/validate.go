@@ -13,8 +13,7 @@ import (
 // a client most likely gets wrong, checked by hand and structurally. It exists to give the client a
 // complete list of problems up front, in one response. The LRZA stays the final validator - value
 // sets are only checked on code system here, full memberOf is left to it - and its own 422 is passed
-// through. (mcsd's validator is not reused: it checks the legacy URA system, and rules specific to
-// the mCSD update client.)
+// through.
 
 // validationIssue is one problem found, at a FHIRPath expression.
 type validationIssue struct {
