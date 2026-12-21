@@ -224,8 +224,8 @@ func New(config Config) (*Component, error) {
 
 	result := &Component{
 		config:          config,
-		fhirLRZAClient:  fhirclient.New(sourceBaseURL, sourceHTTPClient, &fhirclient.Config{UsePostSearch: false}),
-		fhirQueryClient: fhirclient.New(queryBaseURL, newQueryHTTPClient(), &fhirclient.Config{UsePostSearch: false}),
+		fhirLRZAClient:  fhirclient.New(sourceBaseURL, sourceHTTPClient, libfhir.AdministrationDirectoryClientConfig()),
+		fhirQueryClient: fhirclient.New(queryBaseURL, newQueryHTTPClient(), libfhir.QueryDirectoryClientConfig()),
 		syncLock:        semaphore.NewWeighted(1),
 		syncRequests:    make(chan struct{}, 1),
 	}

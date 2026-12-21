@@ -1,0 +1,3 @@
+== Suppressed Messages ==
+
+# Messages the IG Publisher may suppress, one per line, each with a comment saying why. None yet.

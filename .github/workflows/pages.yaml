@@ -1,0 +1,81 @@
+name: Publish GitHub Pages
+
+# Publishes https://nuts-foundation.github.io/nuts-knooppunt/: the repository root through Jekyll (README.md,
+# docs/api/, as the legacy branch build did), plus the FHIR server requirements IG at /ig/.
+#
+# Before this can run, a repository admin must switch Settings > Pages > Source from "Deploy from a branch"
+# to "GitHub Actions". Until then it only runs by hand; after the switch, add:
+#
+#   push:
+#     branches: [ main ]
+#
+# The IG's canonical stays http://nuts-foundation.github.io/nuts-knooppunt, which component/lrza already uses
+# for its CodeSystem and extension. Every artifact's canonical URL (e.g. /CodeSystem/lrza) gets a page that
+# redirects to the artifact's page under /ig/.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the site with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+
+      - name: Cache FHIR packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.fhir/packages
+          key: ig-fhir-packages-${{ hashFiles('ig/sushi-config.yaml', 'ig/ig.ini') }}
+          restore-keys: ig-fhir-packages-
+
+      - name: Build the IG
+        run: scripts/build-ig.sh
+
+      - name: Add the IG at /ig/, with redirects from the canonical URLs
+        run: |
+          # Jekyll's output belongs to root (it ran in a container).
+          sudo chown -R "$(id -u):$(id -g)" _site
+          # Jekyll copied the IG's sources; replace them with the built IG.
+          rm -rf _site/ig
+          cp -r ig/output _site/ig
+          for file in ig/fsh-generated/resources/*.json; do
+            name=$(basename "$file" .json)   # e.g. CodeSystem-lrza
+            type=${name%%-*}                 # CodeSystem
+            id=${name#*-}                    # lrza
+            page="$name.html"
+            # The ImplementationGuide resource has no page of its own: its page is the IG's home page.
+            [ -f "_site/ig/$page" ] || page=index.html
+            mkdir -p "_site/$type"
+            printf '<!DOCTYPE html><meta charset="utf-8"><title>%s</title><meta http-equiv="refresh" content="0; url=../ig/%s"><link rel="canonical" href="../ig/%s"><a href="../ig/%s">%s/%s</a>\n' \
+              "$type/$id" "$page" "$page" "$page" "$type" "$id" > "_site/$type/$id.html"
+          done
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

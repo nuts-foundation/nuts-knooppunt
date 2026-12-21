@@ -1,0 +1,49 @@
+name: Build the FHIR server requirements IG
+
+# Builds the Knooppunt FHIR server requirements IG (ig/) with SUSHI and the HL7 IG Publisher, in the same
+# image scripts/build-ig.sh uses locally. Fails on SUSHI errors and on errors in the IG Publisher's QA
+# report. The built IG is uploaded as an artifact; pages.yaml publishes it.
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - ig/**
+      - scripts/build-ig.sh
+      - .github/workflows/ig.yaml
+  push:
+    branches: [ main ]
+    paths:
+      - ig/**
+      - scripts/build-ig.sh
+      - .github/workflows/ig.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The FHIR packages the IG Publisher downloads (the R4 core, the template, terminology).
+      - name: Cache FHIR packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.fhir/packages
+          key: ig-fhir-packages-${{ hashFiles('ig/sushi-config.yaml', 'ig/ig.ini') }}
+          restore-keys: ig-fhir-packages-
+
+      - name: Build the IG
+        run: scripts/build-ig.sh
+
+      - name: Upload the IG
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ig
+          path: |
+            ig/output
+            ig/fsh-generated/resources
+          if-no-files-found: ignore

@@ -15,6 +15,7 @@ import (
 	"github.com/nuts-foundation/nuts-knooppunt/component/mitz"
 	"github.com/nuts-foundation/nuts-knooppunt/component/pdp/policies"
 	"github.com/nuts-foundation/nuts-knooppunt/component/tracing"
+	"github.com/nuts-foundation/nuts-knooppunt/lib/fhirutil"
 	"github.com/nuts-foundation/nuts-knooppunt/lib/logging"
 	"github.com/nuts-foundation/nuts-knooppunt/lib/to"
 	"golang.org/x/exp/maps"
@@ -45,9 +46,7 @@ func New(config Config, consentChecker mitz.ConsentChecker) (*Component, error) 
 			return &Component{}, err
 		}
 		// Request paths hold the patient's id (Patient/<id>), so spans leave the path out.
-		pipClient := fhirclient.New(url, tracing.NewHTTPClient(tracing.WithoutURLPath()), &fhirclient.Config{
-			UsePostSearch: false,
-		})
+		pipClient := fhirclient.New(url, tracing.NewHTTPClient(tracing.WithoutURLPath()), fhirutil.PIPClientConfig())
 		comp.pipClient = pipClient
 	} else {
 		slog.Warn("PIP address not configured, authorization limited to self contained policies")
