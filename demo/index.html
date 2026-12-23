@@ -42,10 +42,15 @@
     --dezi-purple: #382369;
     --dezi-teal: #2fa5a0;
 
-    /* MijnMitz (mijnmitz.nl look) */
-    --mitz-navy: #003865;
-    --mitz-teal: #009ca6;
-    --mitz-soft: #eef7f8;
+    /* MijnMitz (authentic profiel.mijnmitz.nl palette) */
+    --mitz-navy: #142230;
+    --mitz-blue: #00529b;
+    --mitz-blue-hover: #003f78;
+    --mitz-teal: #00529b;
+    --mitz-soft: #e8f3fc;
+    --mitz-green: #1e8228;
+    --mitz-olive: #9a7d0a;
+    --mitz-red: #b91c1c;
     --digid-orange: #ca5d19;
     --digid-orange-dark: #ae4e12;
     --digid-navy: #154273;
@@ -318,8 +323,8 @@
   .ons-btn.secondary { background: #fff; color: var(--ons-indigo); border-color: #cfd5e3; }
   .ons-btn.secondary:hover:not(:disabled) { background: var(--ons-indigo-soft); border-color: var(--ons-indigo); }
   .ons-btn.success { background: #047857; color: #fff; }
-  .ons-btn.mitz { background: var(--mitz-teal); color: #fff; }
-  .ons-btn.mitz:hover { background: #08706a; }
+  .ons-btn.mitz { background: var(--mitz-blue); color: #fff; border-radius: 999px; }
+  .ons-btn.mitz:hover:not(:disabled) { background: var(--mitz-blue-hover); }
   .ons-btn.sm { padding: 5px 11px; font-size: 12px; }
 
   .ons-report { padding: 10px 0; border-top: 1px solid #f0f2f5; }
@@ -631,63 +636,166 @@
   .digid-foot-note b { display: block; font-size: 14px; color: #1a1a1a; margin-bottom: 4px; }
   .digid-foot-note span.lnk { color: #01689b; text-decoration: underline; }
 
-  /* MijnMitz Phone Modal (mijnmitz.nl look) */
+  /* Authentic MijnMitz UI (profiel.mijnmitz.nl) */
   .mitz-phone {
-    width: 405px; max-width: 100%; background: #111827; border-radius: 36px;
+    width: 440px; max-width: 100%; background: #111827; border-radius: 36px;
     padding: 11px; box-shadow: var(--shadow-lg); border: 2px solid #374151;
   }
+  .mitz-modal-shell {
+    width: 650px; max-width: 100%; background: #fff; border-radius: 14px;
+    box-shadow: var(--shadow-lg); overflow: hidden; border: 1px solid #d7dfe8;
+    max-height: 94vh; display: flex; flex-direction: column; outline: none;
+  }
+  .mitz-modal-shell .mitz-header { height: 44px; }
+  .mitz-modal-shell .mitz-tabs { height: 44px; }
+  .mitz-modal-shell .mitz-body { padding: 12px 18px 14px; }
+  .mitz-modal-shell .mitz-h2 { font-size: 16px; margin-bottom: 2px; }
+  .mitz-modal-shell .mitz-sub-c { margin-bottom: 9px; }
+  .mitz-modal-shell .mitz-opt-card { padding: 8px 12px; margin-bottom: 6px; font-size: 13px; }
+  .mitz-modal-shell .mitz-cat-row { padding: 7px 11px; margin-bottom: 5px; }
+  .mitz-modal-shell .mitz-cat-row .cat-title { font-size: 12px; }
+  .mitz-modal-shell .mitz-cat-row .cat-status { font-size: 11px; margin-top: 1px; }
+  .mitz-modal-shell .mitz-yn { width: 27px; height: 27px; }
+  .mitz-modal-shell .mitz-foot-actions { padding: 9px 18px; }
+  .mitz-close-btn {
+    width: 28px; height: 28px; border-radius: 6px; background: none; border: none;
+    color: #4b5563; font-size: 15px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.12s, color 0.12s;
+  }
+  .mitz-close-btn:hover { background: #f1f5f9; color: #111827; }
+  .mitz-close-btn:focus { outline: none; }
+  .mitz-close-btn:focus-visible { outline: 2px solid var(--mitz-blue); outline-offset: 2px; }
   .mitz-screen {
-    background: #f4f8fb; border-radius: 26px; overflow: hidden; min-height: 580px; max-height: 84vh;
-    display: flex; flex-direction: column;
+    background: #fff; border-radius: 26px; overflow: hidden; min-height: 620px; max-height: 86vh;
+    display: flex; flex-direction: column; position: relative;
   }
   .mitz-notch {
-    height: 26px; background: #0f172a; display: flex; align-items: center; justify-content: center; gap: 8px;
+    height: 26px; background: #0f172a; display: flex; align-items: center; justify-content: center; gap: 6px;
     color: #cbd5e1; font-size: 10.5px; font-family: var(--font-mono); flex-shrink: 0;
   }
-  .mitz-header {
-    background: #fff; color: var(--mitz-navy); padding: 12px 18px;
-    display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 3px solid var(--mitz-teal); flex-shrink: 0;
-  }
-  .mitz-header .brand {
-    display: inline-flex; align-items: center; gap: 7px;
-    font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: var(--mitz-navy);
-  }
-  .mitz-mark {
-    width: 24px; height: 24px; border-radius: 7px; background: var(--mitz-teal); color: #fff;
-    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
-  }
-  .mitz-header .brand span { color: var(--mitz-teal); }
-  .mitz-user-strip {
-    background: #e9f4f6; color: var(--mitz-navy); font-size: 11.5px;
-    padding: 7px 18px; border-bottom: 1px solid #d1e6ea;
+  .mitz-urlbar {
+    background: #f1f3f5; padding: 7px 14px; font-size: 11px; color: #475569;
+    font-family: var(--font-mono); border-bottom: 1px solid #e2e8f0;
     display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
   }
-  .mitz-body { padding: 15px 16px 18px; flex: 1; overflow-y: auto; }
+  .mitz-header {
+    background: #fff; color: var(--mitz-navy); padding: 0 16px; height: 48px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 1px solid #e5e7eb; flex-shrink: 0;
+  }
+  .mitz-logo {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 18px; font-weight: 800; letter-spacing: -0.03em; color: #111827;
+  }
+  .mitz-pill-icon {
+    width: 24px; height: 13px; border-radius: 999px; background: #0b4d8c;
+    display: inline-flex; align-items: center; justify-content: flex-end; padding: 2px;
+  }
+  .mitz-pill-icon::after {
+    content: ''; width: 9px; height: 9px; border-radius: 50%; background: #fff;
+  }
+  .mitz-tabs {
+    display: inline-flex; align-items: stretch; gap: 14px; height: 48px;
+    font-size: 12px; font-weight: 600; color: #4b5563;
+  }
+  .mitz-tabs span {
+    display: inline-flex; align-items: center; border-bottom: 2.5px solid transparent; padding: 0 2px;
+  }
+  .mitz-tabs span.on { color: #111827; border-bottom-color: var(--mitz-blue); }
+  .mitz-body { padding: 18px 20px 20px; flex: 1; overflow-y: auto; background: #fff; }
+  .mitz-h2 { font-size: 17px; font-weight: 700; color: #111827; text-align: center; line-height: 1.3; margin-bottom: 4px; }
+  .mitz-sub-c { font-size: 12px; color: #4b5563; text-align: center; margin-bottom: 14px; }
+
+  /* Mitz Level 1 option cards (06-types-of-permission.png) */
+  .mitz-opt-card {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+    background: #fff; border: 1px solid #d1d5db; border-radius: 8px;
+    padding: 12px 14px; margin-bottom: 9px; font-size: 13.5px; font-weight: 600; color: #1f2937;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .mitz-opt-card:hover { border-color: var(--mitz-blue); background: #f8fbff; }
+  .mitz-opt-card.selected { border: 2px solid var(--mitz-blue); background: #f4f9ff; }
+  .mitz-opt-card .chev { margin-left: auto; color: #6b7280; font-size: 16px; }
+
+  /* Mitz status dot (green check / olive partial / red x) */
+  .mitz-dot {
+    width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; color: #fff;
+  }
+  .mitz-dot.ok { background: var(--mitz-green); }
+  .mitz-dot.part { background: var(--mitz-olive); }
+  .mitz-dot.no { background: var(--mitz-red); }
+
+  /* Mitz Level 2 category list rows (07-organization-types.png) */
+  .mitz-cat-row {
+    display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
+    background: #f1f3f5; border: 1px solid transparent; border-radius: 8px;
+    padding: 11px 13px; margin-bottom: 8px; transition: border-color 0.14s, background 0.14s;
+  }
+  .mitz-cat-row.clickable { cursor: pointer; }
+  .mitz-cat-row.clickable:hover { border-color: var(--mitz-blue); background: #edf4fb; }
+  .mitz-cat-row.highlight { border: 1.5px solid var(--mitz-blue); background: #f0f6fc; }
+  .mitz-cat-row .cat-title { font-size: 12.5px; font-weight: 600; color: #1f2937; line-height: 1.3; }
+  .mitz-cat-row .cat-status { font-size: 11.5px; margin-top: 2px; line-height: 1.3; }
+  .mitz-cat-row .cat-status.ok { color: var(--mitz-green); }
+  .mitz-cat-row .cat-status.no { color: var(--mitz-red); }
+  .mitz-cat-row .cat-chev { margin-left: auto; color: #6b7280; font-size: 16px; flex-shrink: 0; }
+
+  /* Mitz Level 3 circular ✓ / ✕ choice buttons (08-choices-per-organization-type.png) */
+  .mitz-yn-group { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; flex-shrink: 0; }
+  .mitz-yn {
+    width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: #e2e6ea; color: #64748b;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.12s, color 0.12s, transform 0.1s;
+  }
+  .mitz-yn:hover:not(:disabled) { transform: scale(1.06); }
+  .mitz-yn.yes-on { background: #1e9c38; color: #fff; }
+  .mitz-yn.no-on { background: var(--mitz-red); color: #fff; }
+
+  /* Mitz Level 3 sheet overlay inside phone (08-choices-per-organization-type.png) */
+  .mitz-sheet-backdrop {
+    position: absolute; inset: 26px 0 0 0; background: rgba(15, 23, 42, 0.45);
+    display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 10;
+  }
+  .mitz-sheet {
+    width: 100%; background: #fff; border-radius: 12px; padding: 16px 16px 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); max-height: 100%; overflow-y: auto;
+  }
+  .mitz-rec-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #fff; border: 1px solid #d1d5db; border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px; font-size: 12.5px; color: #1f2937;
+  }
+  .mitz-privacy-box {
+    background: #e8f3fc; border-radius: 10px; padding: 11px 13px;
+    font-size: 11.5px; color: #1e3a5f; line-height: 1.45; margin: 12px 0 6px;
+  }
+  .mitz-foot-actions {
+    display: flex; align-items: center; justify-content: flex-end; gap: 14px;
+    padding: 12px 20px; border-top: 1px solid #e5e7eb; background: #fff; flex-shrink: 0;
+  }
+  .mitz-link-btn {
+    background: none; border: none; color: var(--mitz-blue); font-size: 13px; font-weight: 600; padding: 6px 8px;
+  }
+  .mitz-link-btn:hover { text-decoration: underline; }
+  .mitz-save-btn {
+    background: var(--mitz-blue); color: #fff; border: none; border-radius: 7px;
+    padding: 9px 18px; font-size: 13px; font-weight: 700; transition: background 0.14s;
+  }
+  .mitz-save-btn:hover:not(:disabled) { background: var(--mitz-blue-hover); }
+  .mitz-demo-tag {
+    display: inline-block; font-size: 10px; font-weight: 600; color: #92400e;
+    background: #fef3c7; border: 1px solid #fde68a; border-radius: 4px; padding: 1px 5px; margin-left: 4px;
+  }
+  /* Generic toggle switch (used in 2.1 NVI opt-in card in Ons) */
   .mitz-toggle-row {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     background: #fff; border: 1px solid #d7e3ec; border-radius: 10px;
     padding: 10px 12px; margin-bottom: 8px;
   }
-  .mitz-toggle-row.focus { border: 2px solid var(--mitz-teal); background: #f2fbfb; }
-  .mitz-seg {
-    display: inline-flex; border: 1px solid #cbd5e1; border-radius: 7px; overflow: hidden; flex-shrink: 0;
-    background: #f8fafc;
-  }
-  .mitz-seg button {
-    border: none; background: transparent; padding: 5px 10px; font-size: 11.5px; font-weight: 700;
-    color: #475569; min-width: 40px; transition: background 0.12s, color 0.12s;
-  }
-  .mitz-seg button + button { border-left: 1px solid #cbd5e1; }
-  .mitz-seg button.yes-on { background: var(--mitz-teal); color: #fff; }
-  .mitz-seg button.no-on { background: #475569; color: #fff; }
-  .mitz-cat-note {
-    font-size: 10.5px; color: #64748b; margin-top: 2px; line-height: 1.35;
-  }
-  .mitz-demo-tag {
-    display: inline-block; font-size: 10px; font-weight: 600; color: #92400e;
-    background: #fef3c7; border: 1px solid #fde68a; border-radius: 4px; padding: 1px 5px; margin-left: 4px;
-  }
+  .mitz-toggle-row.focus { border: 2px solid var(--ons-indigo); background: #f6f7fe; }
   .switch {
     position: relative; width: 44px; height: 24px; border-radius: 999px;
     background: #cbd5e1; border: none; flex-shrink: 0; transition: background 0.18s;
@@ -1167,7 +1275,8 @@
     info: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.3V11"/><circle cx="8" cy="4.9" r="0.7" fill="currentColor" stroke="none"/></svg>',
     warn: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.4L14 13H2z"/><path d="M8 6.4v3"/><circle cx="8" cy="11.2" r="0.6" fill="currentColor" stroke="none"/></svg>',
     block: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M4.2 4.2l7.6 7.6"/></svg>',
-    check: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg>'
+    check: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg>',
+    star: '<svg class="ic-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/></svg>'
   };
 
   /* ===== SCENARIO & STEP METADATA ===== */
@@ -1356,6 +1465,8 @@
       s33StandaloneLoggedIn: false,
       s33MismatchProfile: null,
       s34MitzWijk: false,
+      s34SheetOpen: false,
+      s34DraftWijk: false,
       s34Saved: false,
       s35Refetching: false,
       s35Refetched: false
@@ -1447,10 +1558,18 @@
     return list.map((item) => `<option value="${esc(item[valKey])}" ${item[valKey] === selectedValue ? 'selected' : ''}>${esc(item[labelKey])}</option>`).join('');
   }
 
-  function mitzSeg(isYes, action = '') {
-    const attrYes = action ? `data-action="${esc(action)}" data-val="yes"` : 'disabled';
-    const attrNo = action ? `data-action="${esc(action)}" data-val="no"` : 'disabled';
-    return `<span class="mitz-seg"><button type="button" class="${isYes ? 'yes-on' : ''}" ${attrYes}>Ja</button><button type="button" class="${!isYes ? 'no-on' : ''}" ${attrNo}>Nee</button></span>`;
+  function mitzDot(kind) {
+    if (kind === 'ok') return `<span class="mitz-dot ok" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg></span>`;
+    if (kind === 'part') return `<span class="mitz-dot part" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M3.5 9.5C5 6.5 6.5 6.5 8 8s3 1.5 4.5-1.5"/></svg></span>`;
+    return `<span class="mitz-dot no" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg></span>`;
+  }
+
+  function mitzYnCircles(isYes, action = '') {
+    const attrY = action ? `data-action="${esc(action)}" data-val="yes"` : 'disabled';
+    const attrN = action ? `data-action="${esc(action)}" data-val="no"` : 'disabled';
+    const svgCheck = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg>';
+    const svgCross = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>';
+    return `<span class="mitz-yn-group"><button type="button" class="mitz-yn ${isYes ? 'yes-on' : ''}" ${attrY} aria-label="Toestemming geven">${svgCheck}</button><button type="button" class="mitz-yn ${!isYes ? 'no-on' : ''}" ${attrN} aria-label="Geen toestemming">${svgCross}</button></span>`;
   }
 
   function getS13Target() {
@@ -1604,12 +1723,12 @@
               </div>` : ''}
 
             <button class="dezi-cta-btn" type="button" data-action="${esc(deziAction)}">
-              <span class="dezi-logo-mark" style="padding:2px 7px"><span>✳</span> Dezi</span>
+              <span class="dezi-logo-mark" style="padding:2px 7px"><span>${IC.star}</span> Dezi</span>
               ${mismatchProfile ? 'Opnieuw inloggen met Dezi' : 'Inloggen met Dezi'}
             </button>
 
             <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--ons-line); display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--ons-muted)">
-              <span>✳ nedap Ons</span>
+              <span>${IC.star} nedap Ons</span>
               <span>Alternatieve inlog (lokaal)</span>
             </div>
           </div>
@@ -1640,7 +1759,7 @@
             </div>` : ''}
 
           <button class="dezi-cta-btn" type="button" data-action="${esc(deziAction)}">
-            <span class="dezi-logo-mark" style="padding:2px 7px"><span>✳</span> Dezi</span>
+            <span class="dezi-logo-mark" style="padding:2px 7px"><span>${IC.star}</span> Dezi</span>
             ${mismatchProfile ? 'Opnieuw inloggen met Dezi' : 'Inloggen met Dezi'}
           </button>
 
@@ -1802,7 +1921,7 @@
     return `
       <div class="dezi-page">
         <div class="dezi-url-bar">
-          <span class="dezi-logo-mark"><span>✳</span> Dezi</span>
+          <span class="dezi-logo-mark"><span>${IC.star}</span> Dezi</span>
           <span class="dezi-url-pill">${IC.lock} https://auth.dezi.nl/authorize</span>
           <button class="vit-btn" style="padding:4px 10px; font-size:11.5px" type="button" data-action="dezi-cancel">Annuleren</button>
         </div>
@@ -1848,7 +1967,7 @@
           Documenten
         </button>
         <div class="ons-side-foot">
-          <span class="ons-brand-word">✳ nedap <span style="font-size:11px;font-weight:500">Ons</span></span>
+          <span class="ons-brand-word">${IC.star} nedap <span style="font-size:11px;font-weight:500">Ons</span></span>
         </div>
       </aside>`;
   }
@@ -2975,62 +3094,105 @@
   }
 
   function renderS34() {
+    const wijkOn = state.s34MitzWijk;
+    const catRow = (title, isOn, opts = {}) => {
+      const statusText = isOn ? 'mogen jouw gegevens beschikbaar stellen.' : 'mogen jouw gegevens niet beschikbaar stellen.';
+      if (opts.action) {
+        return `
+          <button type="button" class="mitz-cat-row clickable ${opts.highlight ? 'highlight' : ''}" data-action="${esc(opts.action)}">
+            ${mitzDot(isOn ? 'ok' : 'no')}
+            <div style="min-width:0; flex:1">
+              <div class="cat-title">${esc(title)}</div>
+              <div class="cat-status ${isOn ? 'ok' : 'no'}">${esc(statusText)}</div>
+            </div>
+            <span class="cat-chev">›</span>
+          </button>`;
+      }
+      return `
+        <div class="mitz-cat-row">
+          ${mitzDot(isOn ? 'ok' : 'no')}
+          <div style="min-width:0; flex:1">
+            <div class="cat-title">${esc(title)}</div>
+            <div class="cat-status ${isOn ? 'ok' : 'no'}">${esc(statusText)}</div>
+          </div>
+          <span class="cat-chev">›</span>
+        </div>`;
+    };
+
     return `
-      <div style="position:relative; min-height:100vh; background:#eef4f8; display:flex; align-items:center; justify-content:center; padding:24px 20px 108px; gap:28px; flex-wrap:wrap">
+      <div style="position:relative; min-height:100vh; background:#eef2f6; display:flex; align-items:center; justify-content:center; padding:20px 18px 108px">
         <div class="mitz-phone">
           <div class="mitz-screen">
-            <div class="mitz-notch"><span>${IC.lock} mijnmitz.nl</span></div>
+            <div class="mitz-notch"><span>${IC.lock} profiel.mijnmitz.nl/nl/overzicht</span></div>
             <div class="mitz-header">
-              <span class="brand"><span class="mitz-mark">✓</span>Mijn<span>Mitz</span></span>
-              <span style="font-size:11px; color:var(--mitz-navy); font-weight:600">Toestemming regelen</span>
+              <span class="mitz-logo"><span class="mitz-pill-icon" aria-hidden="true"></span>mitz</span>
+              <div class="mitz-tabs">
+                <span>Home</span>
+                <span class="on">Jouw keuzes</span>
+                <span>Meldingen</span>
+              </div>
             </div>
-            <div class="mitz-user-strip">
-              <span>Ingelogd met DigiD · <b>Mevr. A. Jansen</b></span>
-              <span style="font-size:10.5px; opacity:0.8">Namens patiënt</span>
-            </div>
+
             <div class="mitz-body">
-              <div style="font-size:11px; color:#64748b; font-weight:700; text-transform:uppercase; letter-spacing:0.06em">Mijn toestemmingskeuze</div>
-              <h3 style="font-size:16px; color:var(--mitz-navy); margin:3px 0 4px">Zelf kiezen (bepaalde zorgaanbieders)</h3>
-              <p style="font-size:11.5px; color:#475569; margin-bottom:11px">Kies per categorie zorgaanbieder of zij uw gegevens elektronisch beschikbaar mogen stellen.</p>
+              <div class="mitz-h2">Jouw keuze per zorgaanbieder</div>
+              <div class="mitz-sub-c">Je kunt klikken op een keuze om deze aan te passen.</div>
 
-              <div class="mitz-toggle-row">
-                <div><b style="font-size:12.5px">Huisartsen en huisartsenposten</b><div class="mitz-cat-note">O.a. Huisartsenpraktijk Heerlen-Centrum</div></div>
-                ${mitzSeg(true)}
-              </div>
-              <div class="mitz-toggle-row">
-                <div><b style="font-size:12.5px">Apotheken</b><div class="mitz-cat-note">Openbare en poliklinische apotheken</div></div>
-                ${mitzSeg(true)}
-              </div>
-              <div class="mitz-toggle-row">
-                <div><b style="font-size:12.5px">Ziekenhuizen, medische centra en klinieken</b><div class="mitz-cat-note">O.a. Catharina Eindhoven, Zuyderland MC</div></div>
-                ${mitzSeg(true)}
-              </div>
-              <div class="mitz-toggle-row focus">
-                <div>
-                  <b style="font-size:12.5px; color:var(--mitz-navy)">Verpleging en verzorging (VVT)</b>
-                  <div class="mitz-cat-note">Thuiszorg / wijkverpleging · Thuiszorg Zuid-Limburg</div>
-                </div>
-                ${mitzSeg(state.s34MitzWijk, 's34-set-wijk')}
-              </div>
-              <div class="mitz-toggle-row">
-                <div><b style="font-size:12.5px">Geestelijke gezondheidszorg (GGZ)</b><div class="mitz-cat-note">GGZ-instellingen en praktijken</div></div>
-                ${mitzSeg(false)}
-              </div>
-              <div class="mitz-toggle-row">
-                <div><b style="font-size:12.5px">Gehandicaptenzorg</b><div class="mitz-cat-note">GHZ-instellingen</div></div>
-                ${mitzSeg(false)}
-              </div>
-
-              <button class="ons-btn mitz" style="width:100%; justify-content:center; margin-top:10px; padding:11px" type="button" data-action="s34-save" ${!state.s34MitzWijk ? 'disabled' : ''}>
-                ${state.s34Saved ? '✓ Keuze opgeslagen in MijnMitz' : 'Keuze opslaan'}
-              </button>
+              ${catRow('Huisartsen en huisartsenposten', true)}
+              ${catRow('Apotheken', true)}
+              ${catRow('Ziekenhuizen, gespecialiseerde klinieken en ambulancezorg', true)}
+              ${catRow('Verpleging en verzorging', wijkOn, { action: 's34-open-sheet', highlight: !state.s34Saved })}
+              ${catRow('Laboratoria en diagnostische centra', true)}
+              ${catRow('Geestelijke gezondheidszorg (GGZ)', false)}
+              ${catRow('Overige zorg (tandartsen, paramedici, jeugdgezondheidszorg)', false)}
 
               ${state.s34Saved ? `
                 <div class="ons-alert ok" style="margin-top:10px; margin-bottom:0">
-                  <span>✓</span>
-                  <div><b>Opgeslagen in MijnMitz.</b> Gegevens van <b>Verpleging en verzorging (VVT)</b> mogen nu worden opgevraagd.</div>
+                  ${IC.check}
+                  <div><b>Keuze opgeslagen in Mitz.</b> Zorgaanbieders in <b>Verpleging en verzorging</b> mogen nu jouw gegevens beschikbaar stellen.</div>
                 </div>` : ''}
             </div>
+
+            ${state.s34SheetOpen ? `
+              <div class="mitz-sheet-backdrop">
+                <div class="mitz-sheet" role="dialog" aria-label="Keuze doorgeven voor Verpleging en verzorging">
+                  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px">
+                    <span style="width:24px"></span>
+                    <b style="font-size:13.5px; color:#1f2937">Keuze doorgeven</b>
+                    <button type="button" class="mitz-close-btn" data-action="s34-close-sheet" aria-label="Sluiten">✕</button>
+                  </div>
+                  <div style="text-align:center; font-size:14.5px; font-weight:700; color:#111827; line-height:1.35; margin-bottom:8px">
+                    Aan wie mogen <span style="color:var(--mitz-blue)">verpleging en verzorging</span> jouw medische gegevens beschikbaar stellen?
+                  </div>
+                  <p style="font-size:11.5px; color:#4b5563; line-height:1.45; margin-bottom:12px">
+                    Als jij toestemming geeft, kunnen andere zorgaanbieders jouw gegevens elektronisch opvragen via een elektronisch uitwisselingssysteem.
+                  </p>
+
+                  <div class="mitz-rec-card" style="border-color:${state.s34DraftWijk ? '#1e9c38' : '#d1d5db'}">
+                    <b>Aan alle onderstaande zorgaanbieders</b>
+                    ${mitzYnCircles(state.s34DraftWijk, 's34-set-wijk')}
+                  </div>
+
+                  <div style="height:1px; background:#e5e7eb; margin:10px 16px"></div>
+
+                  <div class="mitz-rec-card">
+                    <span>Aan huisartsen en huisartsenposten</span>
+                    ${mitzYnCircles(state.s34DraftWijk)}
+                  </div>
+                  <div class="mitz-rec-card">
+                    <span>Aan apotheken</span>
+                    ${mitzYnCircles(state.s34DraftWijk)}
+                  </div>
+                  <div class="mitz-rec-card">
+                    <span>Aan ziekenhuizen, gespecialiseerde klinieken en ambulancezorg</span>
+                    ${mitzYnCircles(state.s34DraftWijk)}
+                  </div>
+
+                  <div style="display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-top:12px; padding-top:10px; border-top:1px solid #e5e7eb">
+                    <button class="mitz-link-btn" type="button" data-action="s34-close-sheet">Annuleren</button>
+                    <button class="mitz-save-btn" type="button" data-action="s34-save">Opslaan</button>
+                  </div>
+                </div>
+              </div>` : ''}
           </div>
         </div>
       </div>`;
@@ -3040,8 +3202,9 @@
   function focusModalFirst() {
     const root = document.getElementById('modal-root');
     if (!root) return;
-    const first = root.querySelector('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])');
-    if (first && typeof first.focus === 'function') first.focus();
+    const dialog = root.querySelector('.mitz-modal-shell[tabindex="-1"]')
+      || root.querySelector('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    if (dialog && typeof dialog.focus === 'function') dialog.focus({ preventScroll: true });
   }
 
   function renderModal() {
@@ -3056,7 +3219,7 @@
           <div class="info-modal">
             <div class="info-modal-head">
               <div style="display:flex; align-items:center; gap:10px">
-                <span class="dezi-logo-mark"><span>✳</span> Dezi</span>
+                <span class="dezi-logo-mark"><span>${IC.star}</span> Dezi</span>
                 <b>Dezi-verklaring (v0.9 + Test Suite v1.1, dec 2026)</b>
               </div>
               <button class="ons-btn secondary sm" type="button" data-action="close-modal">Sluiten ✕</button>
@@ -3102,70 +3265,69 @@
     if (state.modal.type === 'mitz-s21') {
       const m = state.modal;
       const ch = m.draftChoice;
-      const choiceRow = (id, title, sub) => `
-        <button class="mitz-toggle-row ${ch === id ? 'focus' : ''}" type="button" data-action="s21-mitz-choice" data-val="${id}" style="width:100%; text-align:left">
-          <div>
-            <b style="font-size:13px; color:var(--mitz-navy)">${esc(title)}</b>
-            <div class="mitz-cat-note">${esc(sub)}</div>
-          </div>
-          <span style="width:18px;height:18px;border-radius:50%;border:2px solid ${ch === id ? 'var(--mitz-teal)' : '#94a3b8'};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">
-            ${ch === id ? '<span style="width:9px;height:9px;border-radius:50%;background:var(--mitz-teal)"></span>' : ''}
-          </span>
+      const choiceCard = (id, dotKind, title) => `
+        <button class="mitz-opt-card ${ch === id ? 'selected' : ''}" type="button" data-action="s21-mitz-choice" data-val="${id}">
+          ${mitzDot(dotKind)}
+          <span>${esc(title)}</span>
+          <span class="chev">›</span>
         </button>`;
+      const catRow21 = (title, isOn, action = '', extraBadge = '') => `
+        <div class="mitz-cat-row ${action ? 'highlight' : ''}" style="border-style:${extraBadge ? 'dashed' : 'solid'}">
+          ${mitzDot(isOn ? 'ok' : 'no')}
+          <div style="min-width:0; flex:1">
+            <div class="cat-title">${esc(title)}${extraBadge}</div>
+            <div class="cat-status ${isOn ? 'ok' : 'no'}">${isOn ? 'mogen jouw gegevens beschikbaar stellen.' : 'mogen jouw gegevens niet beschikbaar stellen.'}</div>
+          </div>
+          ${mitzYnCircles(isOn, action)}
+        </div>`;
+
       root.innerHTML = `
         <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="MijnMitz toestemmingskeuze">
-          <div class="mitz-phone">
-            <div class="mitz-screen">
-              <div class="mitz-notch"><span>${IC.lock} mijnmitz.nl</span></div>
-              <div class="mitz-header">
-                <span class="brand"><span class="mitz-mark">✓</span>Mijn<span>Mitz</span></span>
-                <button style="background:none;border:none;color:var(--mitz-navy);font-size:16px;font-weight:700" type="button" data-action="close-modal" aria-label="Sluiten">✕</button>
+          <div class="mitz-modal-shell" tabindex="-1">
+            <div class="mitz-urlbar">
+              <span>${IC.lock} profiel.mijnmitz.nl/nl/${ch === 'bepaald' ? 'overzicht' : 'home'}</span>
+              <span>Ingelogd met DigiD · Jan Goedmut</span>
+            </div>
+            <div class="mitz-header">
+              <span class="mitz-logo"><span class="mitz-pill-icon" aria-hidden="true"></span>mitz</span>
+              <div class="mitz-tabs">
+                <span class="${ch !== 'bepaald' ? 'on' : ''}">Home</span>
+                <span class="${ch === 'bepaald' ? 'on' : ''}">Jouw keuzes</span>
+                <span>Meldingen</span>
               </div>
-              <div class="mitz-user-strip">
-                <span>Ingelogd met DigiD · <b>Jan Goedmut</b></span>
-                <span style="font-size:10.5px; opacity:0.8">Mijn keuzes</span>
-              </div>
-              <div class="mitz-body">
-                <h3 style="font-size:15.5px; color:var(--mitz-navy); margin:0 0 8px">Mijn toestemmingskeuze</h3>
-                ${choiceRow('alle', 'Ja, al mijn zorgaanbieders', 'Elke behandelend zorgaanbieder mag mijn gegevens beschikbaar stellen en opvragen.')}
-                ${choiceRow('bepaald', 'Zelf kiezen (bepaalde zorgaanbieders)', 'Bepaal per categorie zorgaanbieder of zij gegevens mogen delen.')}
-                ${choiceRow('geen', 'Nee, geen enkele zorgaanbieder', 'Geen enkele zorgaanbieder mag mijn gegevens via Mitz delen.')}
+              <button class="mitz-close-btn" type="button" data-action="close-modal" aria-label="Sluiten">✕</button>
+            </div>
 
-                ${ch === 'bepaald' ? `
-                  <div style="margin-top:10px; padding-top:10px; border-top:1px solid #d7e3ec">
-                    <div style="font-size:10.5px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:7px">Categorieën zorgaanbieders (Mitz)</div>
-                    <div class="mitz-toggle-row focus">
-                      <div><b style="font-size:12.5px; color:var(--mitz-navy)">Huisartsen en huisartsenposten</b><div class="mitz-cat-note">Huisartsenpraktijk Van Dijk</div></div>
-                      ${mitzSeg(m.draftHuisarts, 's21-mitz-set-huisarts')}
-                    </div>
-                    <div class="mitz-toggle-row focus">
-                      <div><b style="font-size:12.5px; color:var(--mitz-navy)">Geestelijke gezondheidszorg (GGZ)</b><div class="mitz-cat-note">GGZ Midden · categorie GGZ</div></div>
-                      ${mitzSeg(m.draftGgz, 's21-mitz-set-ggz')}
-                    </div>
-                    <div class="mitz-toggle-row">
-                      <div><b style="font-size:12.5px">Apotheken</b><div class="mitz-cat-note">Openbare en poliklinische apotheken</div></div>
-                      ${mitzSeg(true)}
-                    </div>
-                    <div class="mitz-toggle-row">
-                      <div><b style="font-size:12.5px">Ziekenhuizen, medische centra en klinieken</b><div class="mitz-cat-note">Algemene ziekenhuizen en UMC’s</div></div>
-                      ${mitzSeg(true)}
-                    </div>
-                    <div class="mitz-toggle-row">
-                      <div><b style="font-size:12.5px">Verpleging en verzorging (VVT)</b><div class="mitz-cat-note">Thuiszorg en wijkverpleging</div></div>
-                      ${mitzSeg(false)}
-                    </div>
-                    <div class="mitz-toggle-row">
-                      <div><b style="font-size:12.5px">Gehandicaptenzorg</b><div class="mitz-cat-note">GHZ-instellingen</div></div>
-                      ${mitzSeg(false)}
-                    </div>
-                    <div class="mitz-toggle-row focus" style="border-style:dashed">
-                      <div><b style="font-size:12.5px">Wmo / Ambulante begeleiding <span class="mitz-demo-tag">Demo-aanname</span></b><div class="mitz-cat-note">Welzijn & Begeleiding Midden (valt nu buiten medische Mitz-categorieën)</div></div>
-                      ${mitzSeg(m.draftWmo, 's21-mitz-set-wmo')}
-                    </div>
-                  </div>` : ''}
+            <div class="mitz-body">
+              <div style="text-align:center; font-size:11.5px; font-weight:600; color:#4b5563; margin-bottom:2px">Maak jouw keuze</div>
+              <div class="mitz-h2">Wie mogen jouw medische gegevens beschikbaar stellen?</div>
+              <div class="mitz-sub-c">Je kunt dit op ieder moment weer aanpassen.</div>
 
-                <button class="ons-btn mitz" style="width:100%; justify-content:center; margin-top:10px; padding:11px" type="button" data-action="s21-mitz-save">Keuze opslaan in MijnMitz</button>
-              </div>
+              ${choiceCard('alle', 'ok', 'Al jouw zorgaanbieders')}
+              ${choiceCard('bepaald', 'part', 'Bepaalde zorgaanbieders')}
+              ${choiceCard('geen', 'no', 'Geen enkele zorgaanbieder')}
+
+              ${ch === 'bepaald' ? `
+                <div style="margin-top:10px; padding-top:10px; border-top:1px solid #e5e7eb">
+                  <div style="font-size:13px; font-weight:700; color:#111827; margin-bottom:1px">Jouw keuze per zorgaanbieder</div>
+                  <div style="font-size:11px; color:#4b5563; margin-bottom:7px">Klik op het groene vinkje of kruisje om jouw keuze aan te passen.</div>
+                  ${catRow21('Huisartsen en huisartsenposten', m.draftHuisarts, 's21-mitz-set-huisarts')}
+                  ${catRow21('Apotheken', true)}
+                  ${catRow21('Ziekenhuizen, gespecialiseerde klinieken en ambulancezorg', true)}
+                  ${catRow21('Verpleging en verzorging', false)}
+                  ${catRow21('Laboratoria en diagnostische centra', true)}
+                  ${catRow21('Geestelijke gezondheidszorg (GGZ)', m.draftGgz, 's21-mitz-set-ggz')}
+                  ${catRow21('Overige zorg (tandartsen, paramedici, jeugdgezondheidszorg)', false)}
+                  ${catRow21('Wmo / Ambulante begeleiding', m.draftWmo, 's21-mitz-set-wmo', '<span class="mitz-demo-tag">Demo-aanname</span>')}
+                </div>` : `
+                <div class="mitz-privacy-box">
+                  Jouw gegevens in Mitz worden niet met zorgverzekeraars gedeeld. Zorgverzekeraars kunnen Mitz ook niet gebruiken.
+                </div>`}
+            </div>
+
+            <div class="mitz-foot-actions">
+              <button class="mitz-link-btn" type="button" data-action="close-modal">Annuleren</button>
+              <button class="mitz-save-btn" type="button" data-action="s21-mitz-save">Opslaan</button>
             </div>
           </div>
         </div>`;
@@ -3942,7 +4104,11 @@
       case '3.3':
         return 'SEH ziet huisarts + <b>Catharina Eindhoven</b> (landelijk!), maar <b>geen wijkverpleging</b>. Wissel rol / Variant B / Variant D in de balk.';
       case '3.4':
-        return 'Dochter opent <b>MijnMitz</b> op haar telefoon, zet <b>Verpleging en verzorging (VVT)</b> op <b>Ja</b> en slaat op.';
+        return state.s34Saved
+          ? 'Toestemming voor <b>Verpleging en verzorging</b> is opgeslagen. Ga naar stap <b>3.5</b> (SEH herbevraagt).'
+          : (state.s34SheetOpen
+            ? 'Klik op het <b>groene vinkje</b> bij <i>Aan alle onderstaande zorgaanbieders</i> en klik op <b>Opslaan</b>.'
+            : 'Dochter opent <b>MijnMitz</b> op haar telefoon — klik op <b>Verpleging en verzorging</b> om toestemming te geven.');
       case '3.5':
         return (state.s35Refetched && state.s34Saved)
           ? '<b>AI-video afsluiting:</b> operatie gericht op comfort (geen IC/reanimatie), bijgesteld PZP en ontslag naar huis.'
@@ -4061,7 +4227,9 @@
         const inControlChrome = e.target.closest('#hood-dock, #presenter-zone, #presenter-hover-strip, #demo-helper-bar');
         const inNativeField = e.target.closest('input, select, textarea, label, a');
         if (!inControlChrome && !inNativeField) {
-          const modalCard = state.modal ? document.querySelector('#modal-root .mitz-phone, #modal-root .info-modal') : null;
+          const modalCard = state.modal
+            ? document.querySelector('#modal-root .mitz-modal-shell, #modal-root .mitz-phone, #modal-root .info-modal')
+            : (state.stepId === '3.4' && state.s34SheetOpen ? document.querySelector('#stage .mitz-sheet') : null);
           flashClickableHotspots(modalCard || document.getElementById('stage'));
         }
       }
@@ -4312,12 +4480,26 @@
         state.deziFlow = { context: 's33', phase: 'method', method: 'digid', expectedOrgName: 'Zuyderland Medisch Centrum', expectedUra: '00000801' };
         render(true);
         break;
+      case 's34-open-sheet':
+        state.s34DraftWijk = state.s34MitzWijk;
+        state.s34SheetOpen = true;
+        render(false);
+        break;
+      case 's34-close-sheet':
+        state.s34SheetOpen = false;
+        render(false);
+        break;
       case 's34-set-wijk':
-        state.s34MitzWijk = btn.dataset.val === 'yes';
-        if (!state.s34MitzWijk) { state.s34Saved = false; state.s35Refetched = false; }
+        state.s34DraftWijk = btn.dataset.val === 'yes';
+        render(false);
+        break;
+      case 's34-save':
+        state.s34MitzWijk = state.s34DraftWijk;
+        state.s34Saved = state.s34MitzWijk;
+        state.s34SheetOpen = false;
+        state.s35Refetched = false;
         render(true);
         break;
-      case 's34-save': state.s34Saved = true; state.s35Refetched = false; render(true); break;
       case 's35-refetch': {
         cancelPendingAsync();
         const epoch = asyncEpoch;
@@ -4536,6 +4718,12 @@
           else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
         }
       }
+      return;
+    }
+
+    if (e.key === 'Escape' && state.stepId === '3.4' && state.s34SheetOpen) {
+      state.s34SheetOpen = false;
+      render(false);
       return;
     }
 
