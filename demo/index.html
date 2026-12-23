@@ -359,6 +359,7 @@
     width: 100%; padding: 9px 12px; border: 1px solid #d0d5dd; border-radius: 8px;
     font-family: inherit; font-size: 13px; color: var(--ons-text); background: #fff;
   }
+  .ons-textarea { line-height: 1.5; resize: vertical; }
   .ons-input:focus, .ons-select:focus, .ons-textarea:focus { outline: none; border-color: var(--ons-indigo); box-shadow: 0 0 0 3px rgba(67,65,156,0.12); }
 
   /* Ketenverkeer dossier tabs */
@@ -2076,7 +2077,7 @@
 
               <div class="ons-field" style="margin-top:14px">
                 <label>Toelichting voor de woonlocatie</label>
-                <textarea class="ons-textarea" rows="2" data-input="s12-note">${esc(state.s12Note)}</textarea>
+                <textarea class="ons-textarea" rows="4" spellcheck="false" style="min-height:104px" data-input="s12-note">${esc(state.s12Note)}</textarea>
               </div>
 
               <div style="display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap; margin-top:14px">
@@ -2706,7 +2707,7 @@
             <span class="v">Sociaal: woont zelfstandig in Heerlen om dicht bij dochter Marieke te zijn. Fysiek/psychisch: wil rust en comfort, geen belastende curatieve behandelingen meer.</span>
           </div>
           <div class="vit-row"><span class="k">Gewenste plek van overlijden</span><span class="v">Thuis</span></div>
-          <div class="vit-row"><span class="k">Toelichting</span><span class="v">${isEditing ? `<textarea class="ons-textarea" rows="2" data-input="${esc(inputKey)}">${esc(draftToelichting)}</textarea>` : esc(state.s31ToelichtingSaved)}</span></div>
+          <div class="vit-row"><span class="k">Toelichting</span><span class="v">${isEditing ? `<textarea class="ons-textarea" rows="3" spellcheck="false" data-input="${esc(inputKey)}">${esc(draftToelichting)}</textarea>` : esc(state.s31ToelichtingSaved)}</span></div>
           <div class="vit-row"><span class="k">Wat verder nog belangrijk is</span><span class="v">Hecht veel belang aan aanwezigheid van dochter Marieke (1e contactpersoon, 06-12345678).</span></div>
         </div>
         <div class="vit-version-foot">Versie-informatie · Huisartsenpraktijk Heerlen-Centrum · Laatst bijgewerkt 21 dec. 2026</div>`}`;
@@ -2766,7 +2767,7 @@
           <h3>Behandelwensen${badgeGp}</h3>
           <div class="vit-row"><span class="k">Zijn er wensen o.b.v. de vier dimensies besproken en vastgelegd?</span><span class="v">Ja</span></div>
           <div class="vit-row"><span class="k">Gewenste plek van overlijden</span><span class="v">Thuis</span></div>
-          <div class="vit-row"><span class="k">Toelichting</span><span class="v">${isEditing ? `<textarea class="ons-textarea" rows="2" data-input="${esc(inputKey)}">${esc(draftToelichting)}</textarea>` : esc(state.s31ToelichtingSaved)}</span></div>
+          <div class="vit-row"><span class="k">Toelichting</span><span class="v">${isEditing ? `<textarea class="ons-textarea" rows="3" spellcheck="false" data-input="${esc(inputKey)}">${esc(draftToelichting)}</textarea>` : esc(state.s31ToelichtingSaved)}</span></div>
         </div>` : ''}
 
       ${showCardio ? `
@@ -2848,7 +2849,7 @@
                 <h3>Eigen afspraken wijkverpleging vastleggen (Ons)</h3>
                 <div class="ons-field">
                   <label>Comfort- en zorgafspraken</label>
-                  <textarea class="ons-textarea" rows="3" data-input="s32-comfort">${esc(state.s32ComfortDraft)}</textarea>
+                  <textarea class="ons-textarea" rows="4" spellcheck="false" style="min-height:96px" data-input="s32-comfort">${esc(state.s32ComfortDraft)}</textarea>
                 </div>
                 <div class="ons-field">
                   <label>Mantelzorg & 1e contactpersoon</label>
