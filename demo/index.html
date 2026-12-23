@@ -86,6 +86,7 @@
     overflow-x: hidden;
   }
   button { font-family: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
   button:disabled { opacity: 0.48; cursor: not-allowed; }
   .mono { font-family: var(--font-mono); }
   .hidden { display: none !important; }
@@ -244,8 +245,8 @@
     display: flex; align-items: center; gap: 8px; padding: 8px 10px;
     font-size: 12.5px; color: var(--ons-muted); border-radius: 7px;
     background: none; border: none; text-align: left; margin-bottom: 6px;
+    cursor: default; user-select: none;
   }
-  .ons-back:hover { background: #f3f5f8; color: var(--ons-text); }
   .ons-nav-sec {
     font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
     text-transform: uppercase; color: #8c96a6; padding: 12px 10px 5px;
@@ -254,9 +255,10 @@
     display: flex; align-items: center; gap: 10px; padding: 8px 10px;
     border-radius: 8px; font-size: 13px; font-weight: 500;
     color: #394251; background: none; border: none; text-align: left; width: 100%;
-    transition: background 0.12s, color 0.12s;
+    cursor: default; transition: background 0.12s, color 0.12s;
   }
-  .ons-nav-item:hover { background: #f4f5f8; }
+  button.ons-nav-item { cursor: pointer; }
+  button.ons-nav-item:hover { background: #f4f5f8; }
   .ons-nav-item.active { background: var(--ons-indigo-soft); color: var(--ons-indigo); font-weight: 600; }
   .ons-nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.78; }
   .ons-nav-item .nav-pill {
@@ -319,9 +321,10 @@
     border: 1px solid transparent; transition: background 0.14s, border-color 0.14s, transform 0.1s;
   }
   .ons-btn.primary { background: var(--ons-indigo); color: #fff; }
-  .ons-btn.primary:hover:not(:disabled) { background: var(--ons-indigo-hover); }
+  button.ons-btn.primary:hover:not(:disabled) { background: var(--ons-indigo-hover); }
   .ons-btn.secondary { background: #fff; color: var(--ons-indigo); border-color: #cfd5e3; }
-  .ons-btn.secondary:hover:not(:disabled) { background: var(--ons-indigo-soft); border-color: var(--ons-indigo); }
+  button.ons-btn.secondary:hover:not(:disabled) { background: var(--ons-indigo-soft); border-color: var(--ons-indigo); }
+  .ons-btn.static-ui { cursor: default; user-select: none; }
   .ons-btn.success { background: #047857; color: #fff; }
   .ons-btn.mitz { background: var(--mitz-blue); color: #fff; border-radius: 999px; }
   .ons-btn.mitz:hover:not(:disabled) { background: var(--mitz-blue-hover); }
@@ -394,11 +397,12 @@
   }
   .vit-side-title { font-size: 19px; font-weight: 700; line-height: 1.25; color: #16202a; }
   .vit-side-meta { font-size: 11.5px; color: var(--vit-muted); margin-top: 5px; }
-  .vit-side-link { color: var(--vit-blue); font-size: 12px; font-weight: 600; margin-top: 6px; display: inline-block; background: none; border: none; padding: 0; }
+  .vit-side-link { color: var(--vit-blue); font-size: 12px; font-weight: 600; margin-top: 6px; display: inline-block; background: none; border: none; padding: 0; cursor: default; user-select: none; }
   .vit-acties {
     margin-top: 10px; display: inline-flex; align-items: center; gap: 5px;
     padding: 5px 12px; border-radius: 7px; border: 1px solid #d5dbe3;
     background: #fff; font-size: 12px; font-weight: 600; color: var(--vit-text);
+    cursor: default; user-select: none;
   }
   .vit-nav-item {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -523,6 +527,90 @@
     position: fixed; inset: 0; background: rgba(15,23,42,0.58);
     backdrop-filter: blur(4px); z-index: 300;
     display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.cutscene {
+    background: rgba(5, 8, 15, 0.91);
+    backdrop-filter: blur(8px);
+    padding: 14px 20px;
+  }
+  .modal-backdrop.cutscene.animate-in {
+    animation: cutsceneFade 0.24s ease-out both;
+  }
+  @keyframes cutsceneFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .mitz-cutscene-stage {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    max-height: 96vh; pointer-events: none;
+  }
+  .modal-backdrop.cutscene.animate-in .mitz-cutscene-stage {
+    animation: cutsceneRise 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes cutsceneRise {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  .mitz-cutscene-banner {
+    pointer-events: auto;
+    display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+    background: rgba(24, 21, 17, 0.96); color: #f5efe4;
+    border: 1px solid rgba(251, 191, 36, 0.5); border-radius: 999px;
+    padding: 6px 14px 6px 8px; font-size: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .mitz-cutscene-pill {
+    background: #fbbf24; color: #1a1714; font-size: 10px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 999px;
+  }
+  .mitz-cutscene-phone {
+    pointer-events: auto;
+    width: 510px; max-width: 96vw;
+    background: #0d1320; border-radius: 36px; padding: 11px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    border: 2px solid #334155; outline: none;
+  }
+  .mitz-cutscene-phone .mitz-screen {
+    min-height: 0; max-height: calc(96vh - 82px); border-radius: 26px;
+  }
+  .mitz-cutscene-phone .mitz-header { height: 42px; }
+  .mitz-cutscene-phone .mitz-tabs { height: 42px; }
+  .mitz-cutscene-phone .mitz-body { padding: 10px 14px 12px; }
+  .mitz-cutscene-phone .mitz-h2 { font-size: 15px; margin-bottom: 2px; }
+  .mitz-cutscene-phone .mitz-sub-c { font-size: 11px; margin-bottom: 8px; }
+  .mitz-cutscene-phone .mitz-opt-card { padding: 7px 11px; margin-bottom: 5px; font-size: 12.5px; }
+  .mitz-cutscene-phone .mitz-cat-row { padding: 6px 10px; margin-bottom: 5px; }
+  .mitz-cutscene-phone .mitz-cat-row .cat-title { font-size: 11.5px; }
+  .mitz-cutscene-phone .mitz-cat-row .cat-status { font-size: 10.5px; margin-top: 1px; }
+  .mitz-cutscene-phone .mitz-yn { width: 26px; height: 26px; }
+  .mitz-cutscene-phone .mitz-foot-actions { padding: 8px 14px; }
+  .demo-cutscene-box {
+    margin-top: 16px;
+    background: #1d1a16; color: #f3ede2;
+    border: 1.5px dashed rgba(251, 191, 36, 0.62);
+    border-radius: 12px; padding: 13px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  }
+  .demo-cutscene-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; min-width: 240px; }
+  .demo-cutscene-tag {
+    background: #fbbf24; color: #1a1714; font-size: 10px; font-weight: 800;
+    letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .demo-cutscene-text { font-size: 12.5px; color: #e5dccf; line-height: 1.45; }
+  .demo-cutscene-text b { color: #fff; }
+  .demo-cutscene-btn {
+    background: #fbbf24; color: #1a1714; border: none; border-radius: 8px;
+    padding: 9px 15px; font-size: 12.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
+    transition: background 0.14s, transform 0.1s;
+  }
+  .demo-cutscene-btn:hover:not(:disabled) { background: #f59e0b; transform: translateY(-1px); }
+  .demo-cutscene-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .mitz-samen-strip {
+    background: #eff6ff; border-bottom: 1px solid #bfdbfe;
+    padding: 7px 16px; font-size: 11.5px; color: #1e3a8a;
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0; line-height: 1.35;
   }
   .cibg-card {
     background: #fff; width: 580px; max-width: 100%; border-radius: 8px;
@@ -848,11 +936,12 @@
 
   .hood-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; min-height: 0; }
   .hood-map-wrap { padding: 10px 14px 4px; border-bottom: 1px solid rgba(240,235,225,0.1); flex-shrink: 0; }
-  .hood-map-wrap svg { width: 100%; height: auto; max-height: min(295px, 36vh); display: block; margin: 0 auto; }
+  .hood-map-wrap > svg#gf-svg { width: 100%; height: auto; max-height: min(295px, 36vh); display: block; margin: 0 auto; }
   .hood-map-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 6px; font-size: 11.5px; color: var(--hood-muted); flex-wrap: wrap; }
   .hood-map-bar > span { flex: 1 1 180px; min-width: 0; }
   .hood-map-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .hood-replay-btn {
+    display: inline-flex; align-items: center; gap: 5px;
     background: rgba(240,235,225,0.08); border: 1px solid rgba(240,235,225,0.2);
     color: var(--hood-ink); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600;
     white-space: nowrap; transition: background 0.14s, border-color 0.14s, color 0.14s;
@@ -1422,6 +1511,7 @@
 
   function freshS2() {
     return {
+      s21MitzMode: 'phone', // phone (cutscene eigen telefoon + DigiD) | samen (Samen naar MijnMitz XIS-knop via SSO)
       s21MitzChoice: 'bepaald', // alle | bepaald | geen
       s21MitzHuisarts: true,
       s21MitzGgz: true,
@@ -1949,23 +2039,27 @@
     ];
     return `
       <aside class="ons-sidebar">
-        <button class="ons-back" type="button">← Cliënt zoeken</button>
+        <div class="ons-back">← Cliënt zoeken</div>
         <div class="ons-nav-sec">Dossier</div>
-        ${dossierItems.map(([k, lbl, pill]) => `
-          <button class="ons-nav-item ${activeKey === k ? 'active' : ''}" type="button" data-ons-nav="${esc(k)}">
+        ${dossierItems.map(([k, lbl, pill]) => {
+          const inner = `
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 6h5M5.5 9h5"/></svg>
             <span>${esc(lbl)}</span>
-            ${pill ? `<span class="nav-pill">${esc(pill)}</span>` : ''}
-          </button>`).join('')}
+            ${pill ? `<span class="nav-pill">${esc(pill)}</span>` : ''}`;
+          if (k === 'ophalen') {
+            return `<button class="ons-nav-item ${activeKey === k ? 'active' : ''}" type="button" data-ons-nav="ophalen">${inner}</button>`;
+          }
+          return `<div class="ons-nav-item ${activeKey === k ? 'active' : ''}">${inner}</div>`;
+        }).join('')}
         <div class="ons-nav-sec">Administratie</div>
-        <button class="ons-nav-item ${activeKey === 'netwerk' ? 'active' : ''}" type="button" data-ons-nav="netwerk">
+        <div class="ons-nav-item ${activeKey === 'netwerk' ? 'active' : ''}">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5.5" cy="5.5" r="2.2"/><circle cx="11" cy="6.5" r="1.8"/><path d="M2 13c.5-2.2 2-3.3 3.5-3.3s3 1.1 3.5 3.3M9.5 12.8c.3-1.4 1.2-2.2 2.2-2.2 1 0 1.9.8 2.3 2.2"/></svg>
           Cliëntnetwerk
-        </button>
-        <button class="ons-nav-item ${activeKey === 'documenten' ? 'active' : ''}" type="button" data-ons-nav="documenten">
+        </div>
+        <div class="ons-nav-item ${activeKey === 'documenten' ? 'active' : ''}">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 2.5h6l3 3v8h-9z"/><path d="M9.5 2.5v3h3"/></svg>
           Documenten
-        </button>
+        </div>
         <div class="ons-side-foot">
           <span class="ons-brand-word">${IC.star} nedap <span style="font-size:11px;font-weight:500">Ons</span></span>
         </div>
@@ -1986,7 +2080,7 @@
             <span>${esc(dob)}</span> ·
             <span class="mono">BSN: ${esc(bsnShow)}</span>
             <button class="ons-bsn-toggle" type="button" data-action="toggle-bsn">${state.bsnRevealed ? 'verberg' : 'toon'}</button> ·
-            <span style="color:var(--ons-indigo);text-decoration:underline">${esc(address)}</span>
+            <span>${esc(address)}</span>
           </div>
         </div>
         <div class="ons-client-actions">${actionsHtml}</div>
@@ -2264,7 +2358,7 @@
               </div>
               <div style="display:flex; gap:10px; margin-bottom:10px">
                 <input class="ons-input" value="overdracht" readonly style="max-width:560px">
-                <button class="ons-btn secondary" type="button">Filters</button>
+                <span class="ons-btn secondary static-ui">Filters</span>
               </div>
               <div style="margin-bottom:16px"><span class="ons-pill-tag blue">"overdracht" ×</span></div>
               ${target.isFrontDoor ? `
@@ -2395,10 +2489,13 @@
     const p = currentProfile();
     const s21 = getS21Status();
     const denied = s21.no;
+    const isSamen = state.s21MitzMode === 'samen';
 
     let mitzBannerCls = 'info';
     let mitzBannerIcon = IC.info;
-    let mitzBannerText = 'Toestemmingskeuze is nog niet vastgelegd — open MijnMitz samen met de cliënt.';
+    let mitzBannerText = isSamen
+      ? 'Toestemmingskeuze is nog niet vastgelegd — open Samen naar MijnMitz vanuit Nedap Ons.'
+      : 'Toestemmingskeuze is nog niet geregistreerd in Mitz. De cliënt regelt dit zelf op zijn eigen telefoon via MijnMitz.nl (met DigiD).';
     if (denied) {
       mitzBannerCls = 'warn';
       mitzBannerIcon = IC.warn;
@@ -2442,13 +2539,17 @@
 
             <div class="ons-grid-eq">
               <div class="ons-card" style="border-top:4px solid var(--mitz-teal)">
-                <h3>1. Toestemming vastleggen (MijnMitz)</h3>
-                <div class="ons-sub">Bespreek bij start van de begeleiding met Jan of gegevens gedeeld mogen worden met huisarts en GGZ.</div>
+                <h3>${isSamen ? '1. Toestemming vastleggen (Samen naar MijnMitz) <span class="mitz-demo-tag">Demo-aanname Wmo</span>' : '1. Toestemming gegevensdeling (MijnMitz)'}</h3>
+                <div class="ons-sub">${isSamen
+                  ? 'Help cliënt direct vanuit Nedap Ons via VZVZ Samen naar MijnMitz (zorgverlener-SSO, BSN automatisch mee — geen DigiD nodig).'
+                  : 'Bespreek bij start van de begeleiding met Jan of gegevens gedeeld mogen worden met huisarts en GGZ. De cliënt legt dit zelf vast in MijnMitz.'}</div>
                 <div class="ons-alert ${mitzBannerCls}">
                   ${mitzBannerIcon}
                   <div>${mitzBannerText}</div>
                 </div>
-                <button class="ons-btn mitz" type="button" data-action="open-mitz-s21" ${denied ? 'disabled' : ''}>${IC.phone} Open MijnMitz met cliënt</button>
+                ${isSamen
+                  ? `<button class="ons-btn mitz" type="button" data-action="open-mitz-s21" ${denied ? 'disabled' : ''}>${IC.lock} Samen naar MijnMitz openen</button>`
+                  : `<div style="font-size:11.5px; color:var(--ons-muted)">In deze standaardroute zit er geen toestemmingsknop in het ECD — de cliënt opent zelf <b>MijnMitz.nl</b>.</div>`}
               </div>
 
               <div class="ons-card" style="border-top:4px solid var(--ons-indigo)">
@@ -2466,6 +2567,15 @@
                   : `<div class="ons-alert warn">${IC.info}<div>Vindbaarheid staat uit. Huisarts of GGZ vinden deze organisatie niet automatisch.</div></div>`}
               </div>
             </div>
+
+            ${!isSamen ? `
+              <div class="demo-cutscene-box">
+                <div class="demo-cutscene-meta">
+                  <span class="demo-cutscene-tag">Demo-scène · buiten Nedap Ons</span>
+                  <span class="demo-cutscene-text"><b>Perspectief cliënt:</b> Jan zit naast de begeleider, pakt zijn eigen telefoon en vult zelf <b>MijnMitz</b> in met DigiD.</span>
+                </div>
+                <button class="demo-cutscene-btn" type="button" data-action="open-mitz-s21" ${denied ? 'disabled' : ''}>${IC.phone} ${state.s21MitzSaved ? 'Telefoon van cliënt opnieuw tonen' : 'Toon telefoon van cliënt (MijnMitz)'}</button>
+              </div>` : ''}
           </main>
         </div>
       </div>`;
@@ -2724,8 +2834,8 @@
             <span class="vit-back-pill">‹ Patiënt</span>
             <div class="vit-side-title">Proactieve Zorgplanning</div>
             <div class="vit-side-meta">Laatste update: 21 dec. 2026 · dr. P. Smeets</div>
-            <button class="vit-side-link" type="button">Details</button>
-            <div><button class="vit-acties" type="button">Acties ▾</button></div>
+            <span class="vit-side-link">Details</span>
+            <div><span class="vit-acties">Acties ▾</span></div>
           </div>
           <button class="vit-nav-item ${activeTab === 'samenvatting' ? 'active' : ''}" type="button" data-action="vit-tab" data-val="samenvatting">
             <span>Samenvatting</span><span>›</span>
@@ -3202,7 +3312,7 @@
   function focusModalFirst() {
     const root = document.getElementById('modal-root');
     if (!root) return;
-    const dialog = root.querySelector('.mitz-modal-shell[tabindex="-1"]')
+    const dialog = root.querySelector('.mitz-modal-shell[tabindex="-1"], .mitz-cutscene-phone[tabindex="-1"]')
       || root.querySelector('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])');
     if (dialog && typeof dialog.focus === 'function') dialog.focus({ preventScroll: true });
   }
@@ -3265,6 +3375,7 @@
     if (state.modal.type === 'mitz-s21') {
       const m = state.modal;
       const ch = m.draftChoice;
+      const isSamen = state.s21MitzMode === 'samen';
       const choiceCard = (id, dotKind, title) => `
         <button class="mitz-opt-card ${ch === id ? 'selected' : ''}" type="button" data-action="s21-mitz-choice" data-val="${id}">
           ${mitzDot(dotKind)}
@@ -3281,56 +3392,84 @@
           ${mitzYnCircles(isOn, action)}
         </div>`;
 
-      root.innerHTML = `
-        <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="MijnMitz toestemmingskeuze">
-          <div class="mitz-modal-shell" tabindex="-1">
-            <div class="mitz-urlbar">
-              <span>${IC.lock} profiel.mijnmitz.nl/nl/${ch === 'bepaald' ? 'overzicht' : 'home'}</span>
-              <span>Ingelogd met DigiD · Jan Goedmut</span>
-            </div>
-            <div class="mitz-header">
-              <span class="mitz-logo"><span class="mitz-pill-icon" aria-hidden="true"></span>mitz</span>
-              <div class="mitz-tabs">
-                <span class="${ch !== 'bepaald' ? 'on' : ''}">Home</span>
-                <span class="${ch === 'bepaald' ? 'on' : ''}">Jouw keuzes</span>
-                <span>Meldingen</span>
-              </div>
-              <button class="mitz-close-btn" type="button" data-action="close-modal" aria-label="Sluiten">✕</button>
-            </div>
-
-            <div class="mitz-body">
-              <div style="text-align:center; font-size:11.5px; font-weight:600; color:#4b5563; margin-bottom:2px">Maak jouw keuze</div>
-              <div class="mitz-h2">Wie mogen jouw medische gegevens beschikbaar stellen?</div>
-              <div class="mitz-sub-c">Je kunt dit op ieder moment weer aanpassen.</div>
-
-              ${choiceCard('alle', 'ok', 'Al jouw zorgaanbieders')}
-              ${choiceCard('bepaald', 'part', 'Bepaalde zorgaanbieders')}
-              ${choiceCard('geen', 'no', 'Geen enkele zorgaanbieder')}
-
-              ${ch === 'bepaald' ? `
-                <div style="margin-top:10px; padding-top:10px; border-top:1px solid #e5e7eb">
-                  <div style="font-size:13px; font-weight:700; color:#111827; margin-bottom:1px">Jouw keuze per zorgaanbieder</div>
-                  <div style="font-size:11px; color:#4b5563; margin-bottom:7px">Klik op het groene vinkje of kruisje om jouw keuze aan te passen.</div>
-                  ${catRow21('Huisartsen en huisartsenposten', m.draftHuisarts, 's21-mitz-set-huisarts')}
-                  ${catRow21('Apotheken', true)}
-                  ${catRow21('Ziekenhuizen, gespecialiseerde klinieken en ambulancezorg', true)}
-                  ${catRow21('Verpleging en verzorging', false)}
-                  ${catRow21('Laboratoria en diagnostische centra', true)}
-                  ${catRow21('Geestelijke gezondheidszorg (GGZ)', m.draftGgz, 's21-mitz-set-ggz')}
-                  ${catRow21('Overige zorg (tandartsen, paramedici, jeugdgezondheidszorg)', false)}
-                  ${catRow21('Wmo / Ambulante begeleiding', m.draftWmo, 's21-mitz-set-wmo', '<span class="mitz-demo-tag">Demo-aanname</span>')}
-                </div>` : `
-                <div class="mitz-privacy-box">
-                  Jouw gegevens in Mitz worden niet met zorgverzekeraars gedeeld. Zorgverzekeraars kunnen Mitz ook niet gebruiken.
-                </div>`}
-            </div>
-
-            <div class="mitz-foot-actions">
-              <button class="mitz-link-btn" type="button" data-action="close-modal">Annuleren</button>
-              <button class="mitz-save-btn" type="button" data-action="s21-mitz-save">Opslaan</button>
-            </div>
+      const mitzInnerHtml = `
+        <div class="mitz-header">
+          <span class="mitz-logo"><span class="mitz-pill-icon" aria-hidden="true"></span>mitz</span>
+          <div class="mitz-tabs">
+            <span class="${ch !== 'bepaald' ? 'on' : ''}">Home</span>
+            <span class="${ch === 'bepaald' ? 'on' : ''}">Jouw keuzes</span>
+            <span>Meldingen</span>
           </div>
+          <button class="mitz-close-btn" type="button" data-action="close-modal" aria-label="Sluiten">✕</button>
+        </div>
+        ${isSamen ? `
+          <div class="mitz-samen-strip">
+            ${IC.info}
+            <div><b>Samen naar MijnMitz (zorgverlener-SSO):</b> Geopend vanuit Nedap Ons met BSN van J. Goedmut — geen DigiD nodig, uitsluitend in aanwezigheid van de cliënt.</div>
+          </div>` : ''}
+        <div class="mitz-body">
+          <div style="text-align:center; font-size:11.5px; font-weight:600; color:#4b5563; margin-bottom:2px">Maak jouw keuze</div>
+          <div class="mitz-h2">Wie mogen jouw medische gegevens beschikbaar stellen?</div>
+          <div class="mitz-sub-c">Je kunt dit op ieder moment weer aanpassen.</div>
+
+          ${choiceCard('alle', 'ok', 'Al jouw zorgaanbieders')}
+          ${choiceCard('bepaald', 'part', 'Bepaalde zorgaanbieders')}
+          ${choiceCard('geen', 'no', 'Geen enkele zorgaanbieder')}
+
+          ${ch === 'bepaald' ? `
+            <div style="margin-top:10px; padding-top:10px; border-top:1px solid #e5e7eb">
+              <div style="font-size:13px; font-weight:700; color:#111827; margin-bottom:1px">Jouw keuze per zorgaanbieder</div>
+              <div style="font-size:11px; color:#4b5563; margin-bottom:7px">Klik op het groene vinkje of kruisje om jouw keuze aan te passen.</div>
+              ${catRow21('Huisartsen en huisartsenposten', m.draftHuisarts, 's21-mitz-set-huisarts')}
+              ${catRow21('Apotheken', true)}
+              ${catRow21('Ziekenhuizen, gespecialiseerde klinieken en ambulancezorg', true)}
+              ${catRow21('Verpleging en verzorging', false)}
+              ${catRow21('Laboratoria en diagnostische centra', true)}
+              ${catRow21('Geestelijke gezondheidszorg (GGZ)', m.draftGgz, 's21-mitz-set-ggz')}
+              ${catRow21('Overige zorg (tandartsen, paramedici, jeugdgezondheidszorg)', false)}
+              ${catRow21('Wmo / Ambulante begeleiding', m.draftWmo, 's21-mitz-set-wmo', '<span class="mitz-demo-tag">Demo-aanname</span>')}
+            </div>` : `
+            <div class="mitz-privacy-box">
+              Jouw gegevens in Mitz worden niet met zorgverzekeraars gedeeld. Zorgverzekeraars kunnen Mitz ook niet gebruiken.
+            </div>`}
+        </div>
+        <div class="mitz-foot-actions">
+          <button class="mitz-link-btn" type="button" data-action="close-modal">Annuleren</button>
+          <button class="mitz-save-btn" type="button" data-action="s21-mitz-save">Opslaan</button>
         </div>`;
+
+      if (isSamen) {
+        root.innerHTML = `
+          <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Samen naar MijnMitz toestemmingskeuze">
+            <div class="mitz-modal-shell" tabindex="-1">
+              <div class="mitz-urlbar">
+                <span>${IC.lock} samen.mijnmitz.nl/nl/${ch === 'bepaald' ? 'overzicht' : 'home'}</span>
+                <span>Samen naar MijnMitz · Zorgverlener-SSO (geen DigiD)</span>
+              </div>
+              ${mitzInnerHtml}
+            </div>
+          </div>`;
+      } else {
+        const animCls = root.querySelector('.modal-backdrop.cutscene') ? '' : ' animate-in';
+        root.innerHTML = `
+          <div class="modal-backdrop cutscene${animCls}" role="dialog" aria-modal="true" aria-label="Telefoon van cliënt — MijnMitz">
+            <div class="mitz-cutscene-stage">
+              <div class="mitz-cutscene-banner">
+                <span class="mitz-cutscene-pill">Perspectief cliënt · eigen telefoon</span>
+                <span><b>Jan Goedmut</b> vult zelf zijn keuze in via MijnMitz (ingelogd met DigiD)</span>
+              </div>
+              <div class="mitz-cutscene-phone" tabindex="-1">
+                <div class="mitz-screen">
+                  <div class="mitz-notch">
+                    <span>${IC.lock} profiel.mijnmitz.nl/nl/${ch === 'bepaald' ? 'overzicht' : 'home'}</span>
+                    <span style="opacity:0.7">· DigiD</span>
+                  </div>
+                  ${mitzInnerHtml}
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }
       focusModalFirst();
       return;
     }
@@ -3502,19 +3641,23 @@
         ...(mitzActive ? [{ path:'#p-mitz-left', lbl: mitzDenied ? 'MITZ NEE' : 'MITZ OPSLAAN', delay:'0s' }] : []),
         ...(s21.nviActive ? [{ path:'#p-nvi', lbl:'NVI PTR', delay: mitzActive ? '0.8s' : '0s' }] : [])
       ];
+      const isSamen = state.s21MitzMode === 'samen';
+      const mitzRouteNote = isSamen
+        ? 'Route: Samen naar MijnMitz (via XIS-SSO met BSN, zonder DigiD van cliënt).'
+        : 'Route: Cliënt op eigen telefoon (MijnMitz.nl met DigiD, buiten het ECD).';
       const mitzDesc = s21.no
         ? 'Cliënt zegt nee: toestemming blijft blanco in Mitz.'
         : (mitzDenied
-          ? 'Cliënt heeft in MijnMitz gekozen voor geen enkele zorgaanbieder (geen toestemming).'
+          ? `Cliënt heeft in MijnMitz gekozen voor geen enkele zorgaanbieder (geen toestemming). ${mitzRouteNote}`
           : (state.s21MitzSaved
-            ? `Opgeslagen in MijnMitz: toestemming actief voor ${s21.allowedLabels.join(', ')}.`
-            : `Conceptkeuze in MijnMitz (${s21.allowedLabels.join(', ')}) — nog op te slaan in stap 2.1.`));
+            ? `Opgeslagen in MijnMitz: toestemming actief voor ${s21.allowedLabels.join(', ')}. ${mitzRouteNote}`
+            : `Conceptkeuze in MijnMitz (${s21.allowedLabels.join(', ')}) — nog op te slaan in stap 2.1. ${mitzRouteNote}`));
       return {
         eyebrow: 'Scenario 2 · Stap 2.1',
         title: s21.no ? 'Variant: cliënt weigert toestemming & vindbaarheid' : 'Toestemming (Mitz) & vindbaarheid (NVI) bij start',
         summary: s21.nviActive ? 'Toestemming + Lokalisatie' : 'Toestemming (NVI uit)',
         svg: {
-          leftName: 'Welzijn Midden (Wmo)', leftSys: 'Nedap Ons + MijnMitz', leftActor: 'S. Vermeer + cliënt', leftUra: 'URA 00000501',
+          leftName: 'Welzijn Midden (Wmo)', leftSys: isSamen ? 'Nedap Ons → Samen naar MijnMitz' : 'Nedap Ons + telefoon cliënt', leftActor: 'S. Vermeer + cliënt', leftUra: 'URA 00000501',
           rightName: 'Huisarts / GGZ', rightSys: 'Toekomstige vragers',
           nodes: activeNodes,
           paths: activePaths,
@@ -3528,10 +3671,10 @@
           packets
         },
         nodes: [
-          { cls:'mitz', ic:'T', name:'Toestemming vastleggen (MijnMitz)', desc: mitzDesc, tech: mitzDenied ? `Mitz consent: NONE (Deny)` : `PUT /mijnmitz/consent (allowed=[${s21.allowedLabels.join(', ')}] → Permit)`, stateCls: mitzDenied ? 'deny' : '' },
+          { cls:'mitz', ic:'T', name: isSamen ? 'Toestemming vastleggen (Samen naar MijnMitz)' : 'Toestemming vastleggen (MijnMitz — eigen telefoon)', desc: mitzDesc, tech: mitzDenied ? `Mitz consent: NONE (Deny)` : `${isSamen ? 'SSO XIS → samen.mijnmitz.nl (BSN)' : 'DigiD → profiel.mijnmitz.nl'} · PUT consent (allowed=[${s21.allowedLabels.join(', ')}] → Permit)`, stateCls: mitzDenied ? 'deny' : '' },
           { cls:'nvi', ic:'L', name:'Lokalisatie aanmelden (NVI)', desc: s21.nviActive ? 'Er wordt alleen een verwijzing (pointer) op pseudoniem aangemeld, géén dossierinhoud.' : 'Geen lokalisatierecord aangemeld: niemand kan zien dat deze GGZ/Wmo-relatie bestaat.', tech: s21.nviActive ? `POST /nvi/List (subject=pseu-[geredigeerd], custodian=00000501) → 201 Created` : `NVI List: niet gepubliceerd`, stateCls: s21.nviActive ? '' : 'warn' }
         ],
-        assumption: '<b>Aannames & bespreekpunten GGZ / Mitz:</b> (1) MijnMitz gebruikt officiële medische zorgaanbiedercategorieën (o.a. Huisartsen, GGZ, VVT); gemeentelijke <b>Wmo / ambulante begeleiding</b> valt nu buiten Mitz en is hier een demo-aanname om te bespreken met Joris. (2) Is automatisch aanmelden in de NVI werkbaar in de GGZ of te gevoelig?'
+        assumption: '<b>Aannames & bespreekpunten GGZ / Mitz:</b> (1) Via de schakelaar <b>Mitz-route</b> in de presentatiebalk wissel je tussen <b>Eigen telefoon (cutscene met DigiD)</b> en <b>Samen naar MijnMitz (XIS-knop via SSO, geen DigiD)</b> — beide bestaan echt bij VZVZ, maar Samen naar MijnMitz is vandaag nog niet live in Nedap Ons/Wmo. (2) Gemeentelijke <b>Wmo / ambulante begeleiding</b> valt nu buiten de 7 officiële Mitz-categorieën (demo-aanname). (3) Is automatisch aanmelden in de NVI werkbaar in de GGZ of te gevoelig?'
       };
     }
 
@@ -4025,6 +4168,7 @@
       vars.push(`<button class="pb-btn" type="button" data-action="replay-dezi-s11">Dezi-login herhalen</button>`);
     }
     if (state.stepId === '2.1') {
+      vars.push(`<button class="pb-btn ${state.s21MitzMode === 'samen' ? 'toggle-on' : ''}" type="button" data-action="toggle-s21-mitzmode">Mitz-route: ${state.s21MitzMode === 'samen' ? 'Samen naar MijnMitz (XIS)' : 'Eigen telefoon (cutscene)'}</button>`);
       vars.push(`<button class="pb-btn ${state.s21ClientSaysNo ? 'toggle-on' : ''}" type="button" data-action="toggle-s21-no">Variant: Cliënt zegt Nee</button>`);
     }
     if (state.stepId === '2.3' && (state.s23LoggedIn || state.s23MismatchProfile)) {
@@ -4084,7 +4228,9 @@
           ? (state.s13Adopted ? 'Wondbehandelplan staat in het dossier. Scenario 1 afgerond.' : 'Bekijk de tabbladen (incl. Documenten) en klik op <b>‘Gegevens overnemen’</b>.')
           : 'Klik op de binnengekomen taak om de eOverdracht in <b>Ketenverkeer</b> te openen.';
       case '2.1':
-        return 'Open <b>MijnMitz</b> met de cliënt om toestemming per categorie in te stellen, en bespreek de NVI-vindbaarheid.';
+        return state.s21MitzMode === 'samen'
+          ? 'Klik in Ons op <b>‘Samen naar MijnMitz openen’</b> (XIS-SSO, geen DigiD) of wissel in de balk terug naar de telefoon-cutscene.'
+          : 'Klik onderaan op <b>‘Toon telefoon van cliënt’</b> voor de MijnMitz-cutscene (DigiD), of wissel in de balk naar <i>Samen naar MijnMitz</i>.';
       case '2.2':
         return 'Psychiater leest verwijzing, legt <b>nieuwe medicatie</b> vast (NVI) en stuurt het consultverslag terug naar de huisarts.';
       case '2.3':
@@ -4228,7 +4374,7 @@
         const inNativeField = e.target.closest('input, select, textarea, label, a');
         if (!inControlChrome && !inNativeField) {
           const modalCard = state.modal
-            ? document.querySelector('#modal-root .mitz-modal-shell, #modal-root .mitz-phone, #modal-root .info-modal')
+            ? document.querySelector('#modal-root .mitz-modal-shell, #modal-root .mitz-cutscene-phone, #modal-root .mitz-phone, #modal-root .info-modal')
             : (state.stepId === '3.4' && state.s34SheetOpen ? document.querySelector('#stage .mitz-sheet') : null);
           flashClickableHotspots(modalCard || document.getElementById('stage'));
         }
@@ -4349,6 +4495,10 @@
         render(true);
         break;
       case 's21-toggle-nvi': state.s21NviOptIn = !state.s21NviOptIn; render(true); break;
+      case 'toggle-s21-mitzmode':
+        state.s21MitzMode = state.s21MitzMode === 'samen' ? 'phone' : 'samen';
+        render(true);
+        break;
       case 'toggle-s21-no':
         state.s21ClientSaysNo = !state.s21ClientSaysNo;
         state.s22ReportSent = false;
@@ -4782,14 +4932,18 @@
       } else if (state.stepId === '1.3' && view === 'doc') {
         state.s13Opened = true;
         state.s13Tab = 'documenten';
-      } else if (state.stepId === '2.1' && view === 'mitz') {
-        state.modal = {
-          type: 'mitz-s21',
-          draftChoice: state.s21MitzChoice,
-          draftHuisarts: state.s21MitzHuisarts,
-          draftGgz: state.s21MitzGgz,
-          draftWmo: state.s21MitzWmo
-        };
+      } else if (state.stepId === '2.1') {
+        const mitzModeParam = params.get('mitzmode');
+        if (mitzModeParam === 'samen' || mitzModeParam === 'phone') state.s21MitzMode = mitzModeParam;
+        if (view === 'mitz') {
+          state.modal = {
+            type: 'mitz-s21',
+            draftChoice: state.s21MitzChoice,
+            draftHuisarts: state.s21MitzHuisarts,
+            draftGgz: state.s21MitzGgz,
+            draftWmo: state.s21MitzWmo
+          };
+        }
       } else if (state.stepId === '2.4' && view === 'fetched') {
         state.s24Fetched = true;
       } else if (state.stepId === '3.5' && view === 'refetched') {

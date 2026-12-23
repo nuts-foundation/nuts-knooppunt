@@ -69,8 +69,11 @@ Beknopt technisch naslagwerk per generieke functie voor de voorbereiding en de r
 
 ## 4. Toestemming — Mitz (MijnMitz)
 
-### 4.1 Granulariteit: categorie / zorgaanbieder, niet per individuele zorgverlener
-- In MijnMitz legt de burger één van drie keuzes vast: **Alle zorgaanbieders**, **Bepaalde zorgaanbieders** (per categorie zoals *Huisartsen*, *Ziekenhuizen*, *GGZ-instellingen*, *Wijkverpleging/VVT*) of **Geen enkele zorgaanbieder**.
+### 4.1 Granulariteit & twee registratieroutes (Eigen telefoon vs. Samen naar MijnMitz)
+- In MijnMitz legt de burger één van drie keuzes vast: **Al jouw zorgaanbieders**, **Bepaalde zorgaanbieders** (per officiële categorie zoals *Huisartsen en huisartsenposten*, *Apotheken*, *Ziekenhuizen*, *Verpleging en verzorging*, *Laboratoria*, *GGZ*, *Overige zorg*) of **Geen enkele zorgaanbieder**.
+- **Twee echte VZVZ-routes (omschakelbaar in stap 2.1):**
+  1. **Standaard (eigen telefoon + DigiD):** Cliënt logt zelf in op `profiel.mijnmitz.nl` — er zit geen knop in het ECD (getoond als donkere cutscene met telefoon).
+  2. **Samen naar MijnMitz (XIS-knop via SSO):** Voor minder digitaal vaardige cliënten opent de zorgverlener vanuit het XIS via UZI/SSO direct dezelfde MijnMitz-schermen met vooraf ingevuld BSN (geen DigiD van cliënt nodig, altijd in diens aanwezigheid). Vandaag vooral beschikbaar bij apotheken en huisartsen; inzet in Nedap Ons / Wmo is in de demo als aanname gemarkeerd.
 - Toestemming werkt direct door bij de eerstvolgende opvraag (stappen 3.4 → 3.5).
 
 ### 4.2 Veronderstelde toestemming bij eOverdracht
