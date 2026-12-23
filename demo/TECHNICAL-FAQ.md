@@ -1,6 +1,6 @@
 # Technische FAQ per Generieke Functie (GF Gebruikersbeproeving)
 
-Beknopt technisch naslagwerk per generieke functie voor de voorbereiding en de review met Joris Scharp (gebaseerd op CIBG Dezi v0.9 van 7 dec 2026, Dezi Test Suite v1.1 van 4 nov 2026, Pilot Suite 1.0 van 2 dec 2026, NVI IG 26.1.1, Formelio PoC 12 en `nuts-knooppunt` v0.12.0).
+Beknopt technisch naslagwerk per generieke functie voor de gebruikersbeproeving en de afstemming met Joris Scharp, Open Line en Nedap (gebaseerd op CIBG Dezi v0.9 van 7 dec 2026, Dezi Test Suite v1.1 van 4 nov 2026, Pilot Suite 1.0 van 2 dec 2026, **MinVWS GF FHIR IG v26.2.0** van 3 dec 2026, Formelio PoC 12 en `nuts-knooppunt` v0.12.0).
 
 ---
 
@@ -41,12 +41,17 @@ Beknopt technisch naslagwerk per generieke functie voor de voorbereiding en de r
 
 ## 2. Lokalisatie — NVI (+ PRS Pseudonimisering)
 
-### 2.1 Wat staat er in de NVI?
-- Alleen een **verwijzing (pointer)** op basis van een gepseudonimiseerd BSN (via PRS) + bronaanduiding (`custodian` URA) + datacategorie. Er wordt **geen inhoudelijke dossierdata** in de NVI opgeslagen.
+### 2.1 Wat staat er in de NVI (GF FHIR IG v26.2.0)?
+- Sinds **GF FHIR IG v26.0.0** (actueel: **v26.2.0**, gepubliceerd 3 dec 2026) slaat de NVI per organisatie nog slechts één minimale **`Patient`-verwijzing** op: gepseudonimiseerd BSN (via PRS) + `managingOrganization` (URA) + client-id.
+- Er staan **geen FHIR-datacategorieën**, **geen organisatienamen** en **geen inhoudelijke dossierdata** meer in de NVI (`DocumentReference` met datacategorieën is vervallen).
+- **Aanmelden (`GF-LOC-1`):** Bij het registreren van een verwijzing in de NVI gebeurt **geen** Mitz-toestemmingscheck.
 
-### 2.2 Wat ziet een vrager bij ontbrekende toestemming of afwezige bron?
-- **Standaard (NVI IG 26.1.1):** Geweigerde of afwezige bronnen mogen niet worden getoond, zodat het niet tonen van gegevens geen gevoelige behandelrelatie verraadt (bijv. stap 3.3: wijkverpleging ontbreekt volledig vóór Mitz-toestemming).
-- **Discussievariant in demo:** In stap 3.3 kan via *Variant B* de alternatieve weergave *"Geen reactie"* worden besproken met eindgebruikers (afweging patiëntveiligheid vs. privacy).
+### 2.2 Zoeken (`GF-LOC-4` + `GF-LOC-5`) en verplichte vervolgstap via LRZa
+- Bij het zoeken (`POST /nvi/Patient/_search`) filtert de NVI kandidaten eerst op zijn lokale LRZa-replica en stuurt daarna voor elke kandidaat-bron een **`HEAD` Authorization Decision (`GF-LOC-5`, timeout 1 seconde)**. De bron voert daar zijn beleid uit (inclusief Mitz-toestemmingscheck).
+- De NVI retourneert uitsluitend `SUBSETTED` `Patient`-projecties met **alleen het URA-nummer** (géén naam, géén endpoint, géén reden waarom ontbrekende bronnen zijn weggelaten — *no reason leakage* / *fail-closed*).
+- Omdat de NVI alleen URA's teruggeeft, moet de vrager direct daarna het **LRZa (mCSD)** bevragen om organisatienamen, locaties en FHIR-endpoints op te halen (zichtbaar als opeenvolgende stappen `1. NVI → 2. LRZa` in de GF Viewer).
+- **Demo-keuze in stap 1.1:** In de demo tonen we Mitz visueel bij de stap *Gegevens ophalen* om het verhaal voor zorgverleners helder te houden, terwijl het tabblad *Technisch* in de GF Viewer de achtergrondcheck `GF-LOC-5` documenteert.
+- **Discussievariant in stap 3.3:** Via *Variant B* kan de alternatieve weergave *"Geen reactie"* worden besproken met eindgebruikers (afweging patiëntveiligheid vs. privacy).
 
 ### 2.3 Gevoelige behandelrelaties (GGZ / Wmo)
 - Het bestaan van een NVI-verwijzing bij een GGZ- of verslavingsinstelling kan al gevoelige informatie zijn. In stap 2.1 is daarom een expliciete vindbaarheidsschakelaar opgenomen als gespreksstarter voor de GGZ-sessie.
@@ -58,9 +63,13 @@ Beknopt technisch naslagwerk per generieke functie voor de voorbereiding en de r
 
 ## 3. Adressering — LRZa (mCSD)
 
-### 3.1 Organisaties en zorgdiensten (`HealthcareService`), geen individuele personen
-- Het Landelijk Adresboek (LRZa / IHE mCSD) ontsluit **zorgorganisaties (URA)**, **zorgdiensten/afdelingen (`HealthcareService`)** en bijbehorende technische **endpoints** — geen losse medewerkers.
-- In stap 1.2–1.3 toont de demo het verschil tussen adresseren op een specifieke afdeling (*Woonlocatie De Berk — Team Wonen*) versus de centrale voordeur (*Centrale administratie*), waar overdrachten blijven hangen.
+### 3.1 Organisaties, locaties en zorgdiensten (`HealthcareService` + `Location`)
+- Het Landelijk Adresboek (LRZa / IHE mCSD) ontsluit **zorgorganisaties (URA)**, **zorgdiensten (`HealthcareService`)**, **locaties (`Location`)** en bijbehorende technische **endpoints** — geen individuele medewerkers.
+- **eOverdracht Notified Pull (`docs/eoverdracht-sd.puml` stap 1–7):**
+  1. De zender (SEH, stap 1.2) selecteert organisatie + zorgdienst/locatie uit het LRZa en zet de `task-stu3-healthcareservice`- en `task-stu3-location`-extensies op de Workflow `Task` (stap 1).
+  2. De zender stuurt een pull-notificatie naar het `Twiin-TA-notification`-endpoint van de ontvangende organisatie (stap 2–3).
+  3. Het ontvangende ECD (Nedap Ons, stap 1.3) haalt de `Task` en bijbehorende `Composition`/PDF automatisch op (stap 4–6), leest de meegegeven `HealthcareService`/`Location`-extensies uit via LRZa en routeert de taak naar de juiste team- of locatie-inbox (stap 7).
+- In stap 1.2–1.3 toont de demo het verschil tussen adresseren op een specifieke locatie (*Woonlocatie De Berk — Team Wonen*) versus de centrale voordeur (*Centrale administratie*), waar overdrachten handmatig moeten worden uitgezet.
 
 ### 3.2 Regio vs. landelijk zoeken
 - Zorgverleners kunnen binnen de eigen regio zoeken én landelijk opschalen (bijv. *Stichting Philadelphia Zorg* in stap 1.2) via één adresboek.
@@ -76,19 +85,24 @@ Beknopt technisch naslagwerk per generieke functie voor de voorbereiding en de r
   2. **Samen naar MijnMitz (XIS-knop via SSO):** Voor minder digitaal vaardige cliënten opent de zorgverlener vanuit het XIS via UZI/SSO direct dezelfde MijnMitz-schermen met vooraf ingevuld BSN (geen DigiD van cliënt nodig, altijd in diens aanwezigheid). Vandaag vooral beschikbaar bij apotheken en huisartsen; inzet in Nedap Ons / Wmo is in de demo als aanname gemarkeerd.
 - Toestemming werkt direct door bij de eerstvolgende opvraag (stappen 3.4 → 3.5).
 
-### 4.2 Veronderstelde toestemming bij eOverdracht
-- Binnen het VWS-kader voor afgesproken **eOverdracht** (stappen 1.2–1.3) geldt veronderstelde toestemming; er is dan geen losse Mitz-toestemmingscheck op het overdrachtsbericht vereist.
+### 4.2 Abonneren (`POST /mitz/Subscription`) en Mitz-notificaties (`Consent-Mitz-Notify|3.8.0`)
+- Wanneer een zorgorganisatie eigen dossiergegevens vastlegt (bijv. stap 3.2, wijkverpleging slaat PZP-afspraken op in Ons), voert het ECD **geen** toestemmingscheck uit bij Mitz, maar **abonneert** het zich bij Mitz (`POST /mitz/Subscription`, reden `OTV`) op toekomstige toestemmingswijzigingen van die cliënt.
+- Zodra een burger in MijnMitz toestemming opslaat of wijzigt (bijv. stap 2.1 of 3.4), stuurt Mitz alleen naar geabonneerde bronnen een `Consent-Mitz-Notify|3.8.0`-notificatiebundel met per categorie `permit` of `inactive` en bijbehorende Nederlandse tekst (zie `component/mitz/example/example_notification_bundle.xml`).
 
-### 4.3 Rolvereiste bij Mitz-bevraging
-- In de huidige Knooppunt-/Mitz-inrichting vereist een Mitz-bevraging een erkende rolcode. Wat dit betekent voor niet-BIG begeleiders (`rol_code: null`) wordt getoond via *Toggle A* in stap 2.4.
+### 4.3 Veronderstelde toestemming bij eOverdracht en terugkoppeling op verwijzing
+- Binnen het VWS-kader voor afgesproken **eOverdracht** (stappen 1.2–1.3) én voor **terugkoppeling van een consultverslag op een gerichte verwijzing** (stap 2.2, psychiater → huisarts) geldt veronderstelde toestemming binnen de behandel-/verwijsrelatie; er is geen losse Mitz-toestemmingscheck of handmatig toestemmingsvinkje op het verzendscherm vereist.
+
+### 4.4 Rolvereiste bij Mitz-bevraging (*gesloten vraag*)
+- In `nuts-knooppunt` (`component/pdp/mitz.go`) vereist een Mitz *gesloten vraag* verplicht een niet-lege `Subject.User.Role` (erkende rolcode). Wat dit betekent voor niet-BIG begeleiders (`rol_code: null`) wordt getoond via *Toggle A* in stap 2.4.
 
 ---
 
 ## 5. Autorisatie
 
-### 5.1 Bronautorisatie vs. lokale EPD-autorisatie
-- **Bronautorisatie (GF-keten):** De bronorganisatie beoordeelt bij elke opvraag of identiteit, URA, BIG-rolcode en Mitz-toestemming toegang geven en filtert niet-toegestane documenten aan de bron weg (stap 2.4: psychiaterverslag weggelaten voor begeleider; standaardregel *"geen recht is niets zien"*).
-- **Lokale EPD-autorisatie (geen nieuw GF-effect):** Het verschil tussen wat een **SEH-verpleegkundige** en een **SEH-arts** in Open Line Vitaly ziet en mag bewerken (stap 3.3–3.5) is bestaande lokale autorisatie binnen Zuid-Limburg. De demo markeert dit expliciet in de GF Viewer om misverstanden bij eindgebruikers te voorkomen.
+### 5.1 Bronautorisatie (Knooppunt PDP) vs. lokale EPD-rolfiltering
+- **Bronautorisatie (GF-keten / Knooppunt PDP):** De bronorganisatie beoordeelt via de PDP of identiteit, URA, BIG-rolcode en Mitz-toestemming toegang geven tot de brondienst (`pzp_gf/policy.rego`, `bgz/policy.rego`, `eoverdracht_sender/policy.rego`). **Belangrijke nuance uit de code:** De huidige Knooppunt-PDP filtert géén losse individuele documenten op rol aan de bron.
+- **Lokale EPD-rolfiltering in stap 2.4:** Het niet tonen van het *Psychiatrisch consultverslag* voor de Wmo-begeleider in stap 2.4 is daarom gemodelleerd als **lokale rolfiltering in het ontvangende ECD (Nedap Ons)** (of toekomstige fijnmazige brondocument-filtering zodra landelijk gespecificeerd).
+- **Lokale EPD-autorisatie in stap 3.3–3.5 (geen nieuw GF-effect):** Het verschil tussen wat een **SEH-verpleegkundige** en een **SEH-arts** in Open Line Vitaly ziet en mag bewerken is bestaande lokale autorisatie binnen Zuid-Limburg. De demo markeert dit expliciet in de GF Viewer om misverstanden bij eindgebruikers te voorkomen.
 
 ### 5.2 Melden vs. verzwijgen van afgeschermde documenten
-- Standaard verzwijgt het systeem afgeschermde documenten (*"geen recht is niets zien"*). Via *Toggle B* in stap 2.4 kan de gespreksleider optioneel bespreken of een melding (*"1 document afgeschermd voor uw rol"*) wenselijk of juist onwenselijk is.
+- Standaard verzwijgt het systeem documenten buiten het rolprofiel (*"geen recht is niets zien"*). Via *Toggle B* in stap 2.4 kan de gespreksleider neutraal met deelnemers bespreken of een melding (*"1 rapportage buiten uw rolprofiel"*) wenselijk of juist onwenselijk is.

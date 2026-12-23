@@ -295,8 +295,18 @@
   .ons-pill-tag.amber { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
   .ons-pill-tag.blue { background: #e0f2fe; color: #075985; }
   .ons-client-meta { font-size: 12px; color: var(--ons-muted); margin-top: 3px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .ons-bsn-toggle { background: none; border: none; color: var(--ons-indigo); font-size: 11.5px; text-decoration: underline; padding: 0 2px; }
+  .ons-bsn-eye { display: inline-flex; align-items: center; color: #64748b; cursor: default; user-select: none; }
   .ons-client-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .gf-sync-banner {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px; border-radius: 10px; margin: 12px 0;
+    background: #1f1b16; color: #f5efe6; border: 1px solid rgba(127, 199, 188, 0.45);
+    font-size: 12.5px; line-height: 1.4;
+  }
+  .gf-sync-banner .sync-tag {
+    background: rgba(127, 199, 188, 0.2); color: #7fc7bc; border: 1px solid rgba(127, 199, 188, 0.45);
+    border-radius: 999px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+  }
 
   /* Nedap cards & buttons */
   .ons-grid-2 { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 0.85fr); gap: 18px; align-items: start; }
@@ -896,7 +906,7 @@
   }
   .switch.on::after { transform: translateX(20px); }
 
-  /* Generic popover/modal box */
+  /* Generic popover/modal box + Realistic A4 PDF Viewer */
   .info-modal {
     background: #fff; width: 540px; max-width: 100%; border-radius: 14px;
     box-shadow: var(--shadow-lg); overflow: hidden; border: 1px solid var(--ons-line);
@@ -906,6 +916,55 @@
     display: flex; align-items: center; justify-content: space-between;
   }
   .info-modal-body { padding: 18px 20px; max-height: 75vh; overflow-y: auto; }
+  .pdf-modal {
+    width: 780px; max-width: 96vw; max-height: 92vh; border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column; background: #525659;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.55); border: 1px solid rgba(255,255,255,0.14);
+    outline: none;
+  }
+  .pdf-toolbar {
+    background: #2b2f36; color: #e5e7eb; padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.1); flex-shrink: 0; font-size: 12.5px;
+  }
+  .pdf-toolbar-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .pdf-badge {
+    background: #dc2626; color: #fff; font-size: 9.5px; font-weight: 800;
+    padding: 2px 6px; border-radius: 4px; letter-spacing: 0.05em; flex-shrink: 0;
+  }
+  .pdf-toolbar-mid {
+    display: inline-flex; align-items: center; gap: 8px; color: #cbd5e1;
+    font-family: var(--font-mono); font-size: 11px;
+  }
+  .pdf-pill { background: #1e2228; border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 3px 8px; }
+  .pdf-canvas { flex: 1; overflow-y: auto; padding: 24px 20px 28px; display: flex; justify-content: center; }
+  .pdf-paper {
+    width: 100%; max-width: 660px; background: #fff; color: #111827;
+    padding: 34px 38px 28px; border-radius: 2px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+    font-size: 12.5px; line-height: 1.58;
+  }
+  .pdf-letterhead {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    border-bottom: 2.5px solid #0b5d8a; padding-bottom: 12px; margin-bottom: 16px;
+  }
+  .pdf-meta-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;
+    padding: 10px 14px; margin-bottom: 16px; font-size: 11.5px;
+  }
+  .pdf-sec-title {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+    color: #0b5d8a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 14px 0 8px;
+  }
+  .pdf-table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 12px; }
+  .pdf-table th, .pdf-table td { border: 1px solid #d1d5db; padding: 6px 9px; text-align: left; vertical-align: top; }
+  .pdf-table th { background: #f1f5f9; font-weight: 700; color: #334155; }
+  .pdf-sign-foot {
+    margin-top: 22px; padding-top: 12px; border-top: 1px solid #cbd5e1;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 14px;
+    font-size: 11px; color: #475569;
+  }
 
   /* ===== COLLAPSIBLE RIGHT-HAND GF VIEWER DOCK (nuts-knooppunt style) ===== */
   .hood-dock {
@@ -948,6 +1007,37 @@
   }
   .hood-replay-btn:hover { background: rgba(127,199,188,0.18); border-color: var(--hood-teal); }
   .hood-replay-btn.on { background: rgba(230,168,60,0.22); border-color: #e6a83c; color: #fde68a; }
+  .hood-replay-btn:disabled { opacity: 0.35; }
+  .hood-tl-bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 6px 4px 4px; border-top: 1px solid rgba(240,235,225,0.08); margin-top: 4px;
+  }
+  .hood-tl-bar.hidden { display: none; }
+  .hood-tl-nav { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .hood-tl-btn {
+    background: rgba(240,235,225,0.08); border: 1px solid rgba(240,235,225,0.18);
+    color: var(--hood-ink); border-radius: 6px; padding: 3px 7px; font-size: 11px; font-weight: 700;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .hood-tl-btn:hover:not(:disabled) { background: rgba(127,199,188,0.2); border-color: var(--hood-teal); }
+  .hood-tl-btn.playing { background: rgba(230,168,60,0.22); border-color: #e6a83c; color: #fde68a; }
+  .hood-tl-btn:disabled { opacity: 0.32; }
+  .hood-tl-pills { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; flex: 1; }
+  .hood-tl-pill {
+    background: rgba(240,235,225,0.05); border: 1px solid rgba(240,235,225,0.14);
+    color: var(--hood-muted); border-radius: 999px; padding: 3px 9px; font-size: 10.5px; font-weight: 600;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .hood-tl-pill:hover { background: rgba(240,235,225,0.12); color: #fff; }
+  .hood-tl-pill.done { border-color: rgba(127,199,188,0.4); color: #cfe8e3; }
+  .hood-tl-pill.active { background: rgba(230,168,60,0.25); border-color: #e6a83c; color: #fde68a; font-weight: 700; }
+  .hood-speed-wrap {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(240,235,225,0.05); border: 1px solid rgba(240,235,225,0.14);
+    border-radius: 999px; padding: 2px 8px; font-size: 10.5px; color: var(--hood-muted);
+  }
+  .hood-speed-slider { width: 58px; accent-color: #e6a83c; cursor: pointer; vertical-align: middle; }
+  .hood-speed-val { font-family: var(--font-mono); color: #fde68a; font-weight: 700; min-width: 18px; text-align: right; }
 
   .hood-head {
     padding: 12px 20px 10px; border-bottom: 1px solid rgba(240,235,225,0.1);
@@ -1082,6 +1172,16 @@
     cursor: pointer;
   }
   .presenter-lip .dot { width: 6px; height: 6px; border-radius: 50%; background: #2dd4bf; }
+  .lip-prog { width: 46px; height: 4px; background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; display: inline-block; }
+  .lip-prog-fill { height: 100%; background: linear-gradient(90deg, #14b8a6, #818cf8); border-radius: 999px; transition: width 0.25s ease; }
+  .pb-progress-track {
+    height: 3px; width: 100%; background: rgba(255,255,255,0.08);
+    border-radius: 13px 13px 0 0; overflow: hidden;
+  }
+  .pb-progress-fill {
+    height: 100%; background: linear-gradient(90deg, #14b8a6 0%, #818cf8 100%);
+    transition: width 0.26s cubic-bezier(0.22,1,0.36,1);
+  }
   .presenter-zone.revealed .presenter-lip,
   .presenter-zone.pinned .presenter-lip {
     opacity: 0; pointer-events: none; visibility: hidden; transform: translate(-50%, 10px);
@@ -1336,10 +1436,22 @@
       <g id="pkt-3" class="jm-pkt"><rect x="-36" y="-9" width="72" height="18" rx="5" fill="#241e17" stroke="#e59ab8"/><text x="0" y="3" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="8" fill="#f0ebe1" id="pkt-3-lbl">MITZ ✓</text></g>
       <g id="pkt-4" class="jm-pkt"><rect x="-38" y="-9" width="76" height="18" rx="5" fill="#241e17" stroke="#b5d18f"/><text x="0" y="3" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="8" fill="#f0ebe1" id="pkt-4-lbl">GEGEVENS</text></g>
     </svg>
+    <div class="hood-tl-bar hidden" id="hood-tl-bar" aria-label="GF tijdlijn">
+      <div class="hood-tl-nav">
+        <button class="hood-tl-btn" id="tl-prev" type="button" title="Vorige substap" aria-label="Vorige substap">‹</button>
+        <button class="hood-tl-btn" id="tl-play" type="button" title="Speel tijdlijn stap-voor-stap af of pauzeer" aria-label="Speel tijdlijn af"><svg class="ic-svg" width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.8L13 8l-8.5 5.2z"/></svg></button>
+        <button class="hood-tl-btn" id="tl-next" type="button" title="Volgende substap" aria-label="Volgende substap">›</button>
+      </div>
+      <div class="hood-tl-pills" id="hood-tl-pills"></div>
+    </div>
     <div class="hood-map-bar">
-      <span id="hood-map-caption">Klik op een actie op het scherm of speel opnieuw af.</span>
+      <span id="hood-map-caption">Klik op een actie op het scherm of kies een stap in de tijdlijn.</span>
       <div class="hood-map-actions">
-        <button class="hood-replay-btn" id="hood-slow-btn" type="button" title="Speel elk verzoek stap-voor-stap op 5 seconden af (S)"><svg class="ic-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></svg> Langzaam (5s)</button>
+        <button class="hood-replay-btn" id="hood-slow-btn" type="button" title="Synchroon langzaam afspelen aan/uit (S)"><svg class="ic-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></svg> Langzaam</button>
+        <label class="hood-speed-wrap" title="Snelheid per GF-stap (1–8 sec)">
+          <input class="hood-speed-slider" id="hood-speed-slider" type="range" min="1" max="8" step="1" value="4" aria-label="Seconden per GF-stap">
+          <span class="hood-speed-val" id="hood-speed-val">4s</span>
+        </label>
         <button class="hood-replay-btn" id="hood-replay-btn" type="button">↻ Opnieuw</button>
       </div>
     </div>
@@ -1355,9 +1467,11 @@
   <button class="presenter-lip" id="presenter-lip" type="button" title="Beweeg over de onderrand of klik om de presentatiebalk te openen">
     <span class="dot"></span>
     <span id="lip-label">Presentatiebalk · Scenario 1 · Stap 1.1</span>
+    <span class="lip-prog" aria-hidden="true"><span class="lip-prog-fill" id="lip-prog-fill" style="width:33%"></span></span>
     <span style="opacity:0.65">▲</span>
   </button>
   <nav class="presenter-bar" id="presenter-bar" aria-label="Presentatiebalk" inert>
+    <div class="pb-progress-track" aria-hidden="true"><div class="pb-progress-fill" id="pb-progress-fill" style="width:33%"></div></div>
     <div class="pb-var-row hidden" id="pb-var-row">
       <div class="pb-group" id="pb-variants"></div>
     </div>
@@ -1398,7 +1512,10 @@
     warn: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.4L14 13H2z"/><path d="M8 6.4v3"/><circle cx="8" cy="11.2" r="0.6" fill="currentColor" stroke="none"/></svg>',
     block: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M4.2 4.2l7.6 7.6"/></svg>',
     check: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg>',
-    star: '<svg class="ic-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/></svg>'
+    star: '<svg class="ic-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/></svg>',
+    eye: '<svg class="ic-svg" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z"/><circle cx="8" cy="8" r="1.8"/></svg>',
+    play: '<svg class="ic-svg" width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.8L13 8l-8.5 5.2z"/></svg>',
+    pause: '<svg class="ic-svg" width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="2.8" width="3.2" height="10.4" rx="0.8"/><rect x="9.3" y="2.8" width="3.2" height="10.4" rx="0.8"/></svg>'
   };
 
   /* ===== SCENARIO & STEP METADATA ===== */
@@ -1530,7 +1647,6 @@
       s11Fetched: false,
       s11GpFetched: false,
       s12Scope: 'regio',
-      s12Search: '',
       s12Org: '00000412',
       s12Service: 'de-berk',
       s12Note: DEFAULT_S12_NOTE,
@@ -1553,8 +1669,6 @@
       s21NviOptIn: true,
       s21ClientSaysNo: false,
       s22MedSaved: false,
-      s22ConsentChecked: true,
-      s22ConsentError: false,
       s22ReportSent: false,
       s23LoggedIn: false,
       s23MismatchProfile: null,
@@ -1603,9 +1717,11 @@
       hoodOpen: false,
       hoodTech: false,
       hoodSlow: false,
+      hoodSpeedSec: 4,
+      timelineIdx: null, // null = complete view; 0..N-1 = active GF timeline sub-step (drives synced stage!)
+      timelinePlaying: false,
       barPinned: false,
       showHelper: false,
-      bsnRevealed: false,
       modal: null,
       deziFlow: null, // null | { context:'s11'|'s23'|'s31'|'s33', phase:'method'|'confirm'|'profile', method:'digid'|'uzi'|'zorgid', expectedOrgName, expectedUra }
       ...freshS1(),
@@ -1622,6 +1738,7 @@
   function clearSlowTimers() {
     slowTimers.forEach((t) => clearTimeout(t));
     slowTimers = [];
+    state.timelinePlaying = false;
     document.querySelectorAll('#gf-svg .jm-path.slow-active').forEach((el) => el.classList.remove('slow-active'));
   }
 
@@ -1629,6 +1746,7 @@
     asyncEpoch += 1;
     if (activeAsyncTimer) { clearTimeout(activeAsyncTimer); activeAsyncTimer = null; }
     clearSlowTimers();
+    state.timelineIdx = null;
     state.s11PullLoading = false;
     state.s24Loading = false;
     state.s35Refetching = false;
@@ -1641,6 +1759,7 @@
     Object.assign(state, patch, {
       scenarioId: sc.id,
       stepId: sc.steps[0].id,
+      timelineIdx: null,
       modal: null,
       deziFlow: null
     });
@@ -1649,32 +1768,15 @@
   }
 
   /* ===== DERIVED DOMAIN HELPERS (single source of truth for Stage + GF Viewer) ===== */
-  function getS12Orgs(scope = state.s12Scope, query = state.s12Search) {
-    const base = scope === 'landelijk' ? S12_ORGS : S12_ORGS.filter((o) => o.scope === 'regio');
-    const q = String(query || '').trim().toLowerCase();
-    if (!q) return base;
-    const filtered = base.filter((o) =>
-      o.name.toLowerCase().includes(q) ||
-      o.city.toLowerCase().includes(q) ||
-      o.label.toLowerCase().includes(q) ||
-      o.services.some((s) => s.name.toLowerCase().includes(q))
-    );
-    return filtered;
+  function getS12Orgs(scope = state.s12Scope) {
+    return scope === 'landelijk' ? S12_ORGS : S12_ORGS.filter((o) => o.scope === 'regio');
   }
 
   function getS12Selection() {
-    const allInScope = getS12Orgs(state.s12Scope, '');
-    const orgs = getS12Orgs(state.s12Scope, state.s12Search);
-    const pool = orgs.length ? orgs : allInScope;
-    const org = pool.find((o) => o.ura === state.s12Org) || pool[0];
+    const orgs = getS12Orgs(state.s12Scope);
+    const org = orgs.find((o) => o.ura === state.s12Org) || orgs[0];
     const svc = org.services.find((s) => s.id === state.s12Service) || org.services[0];
-    return { orgs, allInScope, org, svc };
-  }
-
-  function s12MatchText(orgs) {
-    return orgs.length
-      ? `${orgs.length} zorgorganisatie${orgs.length === 1 ? '' : 's'} gevonden (${state.s12Scope === 'landelijk' ? 'landelijk' : 'regio Gelderland'})`
-      : 'Geen directe match op zoekterm — probeer ‘Landelijk zoeken’ of wis de zoekterm.';
+    return { orgs, org, svc };
   }
 
   function s12OptionsHtml(list, selectedValue, valKey, labelKey) {
@@ -2099,8 +2201,16 @@
       </aside>`;
   }
 
+  function syncBannerHtml(sync) {
+    if (!sync || sync.isFinal) return '';
+    return `
+      <div class="gf-sync-banner" role="status">
+        <span class="sync-tag">GF-tijdlijn · Stap ${sync.idx + 1}/${sync.total}</span>
+        <span>${esc(sync.cur.desc || sync.cur.lbl)}</span>
+      </div>`;
+  }
+
   function onsClientHeader({ initials, name, badges, dob, bsn, address, actionsHtml = '' }) {
-    const bsnShow = state.bsnRevealed ? bsn : '•••••••••';
     return `
       <div class="ons-client-card">
         <span class="ons-av">${esc(initials)}</span>
@@ -2111,8 +2221,8 @@
           </div>
           <div class="ons-client-meta">
             <span>${esc(dob)}</span> ·
-            <span class="mono">BSN: ${esc(bsnShow)}</span>
-            <button class="ons-bsn-toggle" type="button" data-action="toggle-bsn">${state.bsnRevealed ? 'verberg' : 'toon'}</button> ·
+            <span class="mono">BSN: ${esc(bsn)}</span>
+            <span class="ons-bsn-eye" aria-hidden="true">${IC.eye}</span> ·
             <span>${esc(address)}</span>
           </div>
         </div>
@@ -2133,39 +2243,63 @@
       });
     }
 
+    const sync = getSyncState();
+    const waitNviOnly = !!(sync && sync.phase === 'nvi');
+    const holdClinicalData = !!(sync && !sync.isFinal);
+    const showBerkData = state.s11Fetched && !holdClinicalData;
+    const showGpData = state.s11GpFetched && !holdClinicalData;
+
     const pullSection = state.s11PullOpen ? `
       <div class="ons-card" style="border:1.5px solid var(--ons-indigo); background:#fcfcff">
         <h3>Zorginformatie ophalen</h3>
-        <div class="ons-sub">Gevonden zorgorganisaties met beschikbare en toegestane gegevens voor <b>Bas de Vries</b>. Kies bij welke organisatie u gegevens wilt ophalen.</div>
+        <div class="ons-sub">${waitNviOnly
+          ? 'Stap 1 — NVI retourneert alleen gevonden URA-nummers (zonder organisatienaam of datacategorieën). LRZa vertaalt deze zo direct.'
+          : 'Gevonden zorgorganisaties met beschikbare gegevens voor <b>Bas de Vries</b>. Kies bij welke organisatie u gegevens wilt ophalen.'}</div>
+        ${syncBannerHtml(sync)}
         ${state.s11PullLoading ? `
           <div class="ons-alert info"><span class="spin"></span> Beschikbare zorgorganisaties ophalen…</div>
+        ` : (waitNviOnly ? `
+          <div class="ons-source-row">
+            <div>
+              <b class="mono">URA 00000412</b>
+              <span class="ura">Gevonden in NVI — organisatienaam en endpoint worden opgehaald via LRZa…</span>
+            </div>
+            <span class="ons-pill-tag blue">NVI match</span>
+          </div>
+          <div class="ons-source-row">
+            <div>
+              <b class="mono">URA 00000488</b>
+              <span class="ura">Gevonden in NVI — organisatienaam en endpoint worden opgehaald via LRZa…</span>
+            </div>
+            <span class="ons-pill-tag blue">NVI match</span>
+          </div>
         ` : `
-          <div class="ons-source-row ${state.s11Fetched ? 'active' : ''}">
+          <div class="ons-source-row ${showBerkData ? 'active' : ''}">
             <div>
               <b>Zorggroep Oost — Woonlocatie De Berk</b>
-              <span class="ura">Afspraken, Benaderplan, Contactpersonen</span>
+              <span class="ura">Gehandicaptenzorg · Groenlo</span>
             </div>
-            <button class="ons-btn ${state.s11Fetched ? 'success' : 'primary'} sm" type="button" data-action="s11-fetch">
-              ${state.s11Fetched ? '✓ Gegevens opgehaald' : 'Gegevens ophalen'}
+            <button class="ons-btn ${showBerkData ? 'success' : 'primary'} sm" type="button" data-action="s11-fetch">
+              ${showBerkData ? '✓ Gegevens opgehaald' : 'Gegevens ophalen'}
             </button>
           </div>
-          <div class="ons-source-row ${state.s11GpFetched ? 'active' : ''}">
+          <div class="ons-source-row ${showGpData ? 'active' : ''}">
             <div>
               <b>Huisartsenpraktijk Gelderland-Oost</b>
-              <span class="ura">Medicatieoverzicht, Allergieën</span>
+              <span class="ura">Huisartsenzorg · Winterswijk</span>
             </div>
-            <button class="ons-btn ${state.s11GpFetched ? 'success' : 'secondary'} sm" type="button" data-action="s11-fetch-gp">
-              ${state.s11GpFetched ? '✓ Gegevens opgehaald' : 'Gegevens ophalen'}
+            <button class="ons-btn ${showGpData ? 'success' : 'primary'} sm" type="button" data-action="s11-fetch-gp">
+              ${showGpData ? '✓ Gegevens opgehaald' : 'Gegevens ophalen'}
             </button>
           </div>
-        `}
+        `)}
       </div>` : '';
 
     return `
       <div class="ons-shell">
         ${onsTopbar('netwerk', p)}
         <div class="ons-body">
-          ${onsSidebar(state.s11PullOpen ? 'ophalen' : 'overzicht', [['ophalen', 'Zorginformatie ophalen', (state.s11Fetched || state.s11GpFetched) ? '✓' : '']])}
+          ${onsSidebar(state.s11PullOpen ? 'ophalen' : 'overzicht', [['ophalen', 'Zorginformatie ophalen', (showBerkData || showGpData) ? '✓' : '']])}
           <main class="ons-main">
             ${onsClientHeader({
               initials: 'BV', name: 'B. (Bas) de Vries',
@@ -2178,7 +2312,7 @@
 
             <div class="ons-grid-2">
               <div>
-                ${state.s11Fetched ? `
+                ${showBerkData ? `
                   <div class="ons-card" style="border-left:4px solid var(--ons-teal)">
                     <h3>Opgehaalde gegevens · Woonlocatie De Berk <span class="ons-pill-tag blue">Extern</span></h3>
                     <div class="ons-report">
@@ -2198,7 +2332,7 @@
                     </div>
                   </div>` : ''}
 
-                ${state.s11GpFetched ? `
+                ${showGpData ? `
                   <div class="ons-card" style="border-left:4px solid var(--ons-indigo)">
                     <h3>Opgehaalde gegevens · Huisartsenpraktijk Gelderland-Oost <span class="ons-pill-tag blue">Extern</span></h3>
                     <div class="ons-report">
@@ -2248,10 +2382,11 @@
 
   function renderS12() {
     const p = currentProfile();
-    const { orgs, allInScope, org: selectedOrg, svc: selectedSvc } = getS12Selection();
-    const sent = state.s12SentTarget;
+    const { orgs, org: selectedOrg, svc: selectedSvc } = getS12Selection();
+    const sync = getSyncState();
+    const holdSent = !!(sync && !sync.isFinal);
+    const sent = holdSent ? null : state.s12SentTarget;
     const selectionChangedAfterSend = !!(sent && (sent.orgUra !== selectedOrg.ura || sent.svcId !== selectedSvc.id));
-    const displayOrgs = orgs.length ? orgs : allInScope;
 
     return `
       <div class="vit-shell">
@@ -2271,8 +2406,8 @@
             <div><b>Wondbehandelplan</b><div class="vit-step-sub">PDF bijgevoegd</div></div>
           </div>
           <div class="vit-step-item" aria-label="Stap 3: Verzenden">
-            <span class="vit-step-dot ${state.s12Sent && !selectionChangedAfterSend ? 'done' : 'curr'}" id="s12-step-send-dot">${state.s12Sent && !selectionChangedAfterSend ? '✓' : '3'}</span>
-            <div><b>Verzenden</b><div class="vit-step-sub" id="s12-step-send-sub">${state.s12Sent ? (selectionChangedAfterSend ? 'Nieuwe ontvanger gekozen' : 'Verzonden') : 'Gereed om te verzenden'}</div></div>
+            <span class="vit-step-dot ${sent && !selectionChangedAfterSend ? 'done' : 'curr'}" id="s12-step-send-dot">${sent && !selectionChangedAfterSend ? '✓' : '3'}</span>
+            <div><b>Verzenden</b><div class="vit-step-sub" id="s12-step-send-sub">${sent ? (selectionChangedAfterSend ? 'Nieuwe ontvanger gekozen' : 'Verzonden') : 'Gereed om te verzenden'}</div></div>
           </div>
           <div class="vit-side-foot">
             <span class="vit-brand">
@@ -2301,17 +2436,19 @@
             <div class="vit-page-head">
               <div>
                 <h2>Verpleegkundige eOverdracht naar woonlocatie</h2>
-                <p style="font-size:12.5px; color:var(--vit-muted); margin-top:4px">Zoek en kies via het <b>Landelijk Adresboek</b> de zorgorganisatie en de juiste afdeling / zorgdienst.</p>
+                <p style="font-size:12.5px; color:var(--vit-muted); margin-top:4px">Kies via het <b>Landelijk Adresboek</b> de ontvangende zorgorganisatie en de gewenste locatie / zorgdienst, zodat de overdracht direct bij het juiste team terechtkomt.</p>
               </div>
             </div>
+
+            ${syncBannerHtml(sync)}
 
             ${sent ? `
               <div class="ons-alert ${sent.isFrontDoor ? 'warn' : 'ok'}">
                 ${sent.isFrontDoor ? IC.warn : IC.check}
                 <div>
                   <b>eOverdracht + Wondbehandelplan verzonden!</b><br>
-                  Verzonden naar <b>${esc(sent.orgName)}</b> → <b>${esc(sent.svcName)}</b>.
-                  ${sent.isFrontDoor ? '<div style="margin-top:4px"><i>Let op: verzonden naar de centrale voordeur — het bericht komt niet direct bij Team Wonen binnen.</i></div>' : ''}
+                  Notificatie afgeleverd bij <b>${esc(sent.orgName)}</b> met routeringskenmerk <b>${esc(sent.svcName)}</b>.
+                  ${sent.isFrontDoor ? '<div style="margin-top:4px"><i>Let op: geadresseerd op de centrale voordeur — het ontvangende systeem kan dit niet direct naar Team Wonen routeren.</i></div>' : ''}
                   ${selectionChangedAfterSend ? '<div style="margin-top:4px"><i>U heeft hieronder een andere ontvanger gekozen; klik op verzenden om ook daarnaar te sturen.</i></div>' : ''}
                 </div>
               </div>` : ''}
@@ -2326,22 +2463,14 @@
               </div>
 
               <div class="ons-field">
-                <label>Zoeken in adresboek (organisatie, locatie of plaats)</label>
-                <input class="ons-input" id="s12-search-input" type="search" placeholder="Bijv. De Berk, Groenlo, Siza, Philadelphia…" value="${esc(state.s12Search)}" data-input="s12-search">
-                <div id="s12-match-count" style="font-size:11.5px; color:var(--vit-muted); margin-top:4px">
-                  ${esc(s12MatchText(orgs))}
-                </div>
-              </div>
-
-              <div class="ons-field">
                 <label>Zorgorganisatie</label>
                 <select class="ons-select" id="s12-org-select" data-change="s12-org">
-                  ${s12OptionsHtml(displayOrgs, selectedOrg.ura, 'ura', 'label')}
+                  ${s12OptionsHtml(orgs, selectedOrg.ura, 'ura', 'label')}
                 </select>
               </div>
 
               <div class="ons-field">
-                <label>Afdeling / zorgdienst</label>
+                <label>Locatie / zorgdienst (routering bij ontvanger)</label>
                 <select class="ons-select" id="s12-svc-select" data-change="s12-service">
                   ${s12OptionsHtml(selectedOrg.services, selectedSvc.id, 'id', 'name')}
                 </select>
@@ -2375,6 +2504,7 @@
   function renderS13() {
     const p = currentProfile();
     const target = getS13Target();
+    const sync = getSyncState();
 
     if (!state.s13Opened) {
       return `
@@ -2389,6 +2519,7 @@
                 <h2 style="font-size:24px; font-weight:700">Locatietaken</h2>
                 <button class="ons-btn primary" type="button" disabled>+ Taak toevoegen</button>
               </div>
+              ${syncBannerHtml(sync)}
               <div style="display:flex; gap:10px; margin-bottom:10px">
                 <input class="ons-input" value="overdracht" readonly style="max-width:560px">
                 <span class="ons-btn secondary static-ui">Filters</span>
@@ -2469,6 +2600,8 @@
               </div>
             </div>
 
+            ${syncBannerHtml(sync)}
+
             ${state.s13Adopted ? `<div class="ons-alert ok"><span>✓</span><div><b>Wondbehandelplan staat direct in het cliëntdossier van Bas de Vries (${esc(target.shortName)}).</b></div></div>` : ''}
 
             <div class="ons-grid-2">
@@ -2521,6 +2654,7 @@
   function renderS21() {
     const p = currentProfile();
     const s21 = getS21Status();
+    const sync = getSyncState();
     const denied = s21.no;
     const isSamen = state.s21MitzMode === 'samen';
 
@@ -2537,7 +2671,9 @@
       if (s21.deniedAll) {
         mitzBannerCls = 'warn';
         mitzBannerIcon = IC.block;
-        mitzBannerText = '<b>Vastgelegd in MijnMitz:</b> Geen enkele zorgaanbieder heeft toestemming om gegevens op te vragen.';
+        mitzBannerText = isSamen
+          ? '<b>Vastgelegd via Samen naar MijnMitz:</b> Geen enkele zorgaanbieder heeft toestemming om gegevens op te vragen.'
+          : '<b>Mitz-notificatie ontvangen (via abonnement):</b> “De patiënt verleent geen toestemming om Behandelgegevens beschikbaar te stellen aan enige zorgaanbieder.”';
       } else {
         mitzBannerCls = 'ok';
         mitzBannerIcon = IC.check;
@@ -2547,7 +2683,9 @@
           if (!s21.hasGgz) inactive.push('GGZ-instellingen');
           if (!s21.hasWmo) inactive.push('Wmo');
         }
-        mitzBannerText = `<b>Vastgelegd in MijnMitz:</b> Toestemming actief voor <b>${esc(s21.allowedLabels.join(', '))}</b>.${inactive.length ? ` (Uit: ${esc(inactive.join(', '))}.)` : ''}`;
+        mitzBannerText = isSamen
+          ? `<b>Vastgelegd via Samen naar MijnMitz:</b> Toestemming actief voor <b>${esc(s21.allowedLabels.join(', '))}</b>.${inactive.length ? ` (Uit: ${esc(inactive.join(', '))}.)` : ''}`
+          : `<b>Mitz-notificatie ontvangen (via abonnement):</b> “De patiënt verleent toestemming om Behandelgegevens beschikbaar te stellen aan <b>${esc(s21.allowedLabels.join(', '))}</b>.”${inactive.length ? ` (Geen toestemming: ${esc(inactive.join(', '))}.)` : ''}`;
       }
     }
 
@@ -2563,6 +2701,8 @@
               dob: '01-01-1995 (31 jaar)', bsn: '999923456', address: 'Granaatstraat 1-B, 1074 HK Amsterdam',
               actionsHtml: ''
             })}
+
+            ${syncBannerHtml(sync)}
 
             ${denied ? `
               <div class="ons-alert warn">
@@ -2596,7 +2736,7 @@
                   <button class="switch ${s21.nviActive ? 'on' : ''}" type="button" data-action="s21-toggle-nvi" ${denied ? 'disabled' : ''}></button>
                 </div>
                 ${s21.nviActive
-                  ? `<div class="ons-alert ok"><span>✓</span><div>Vindbaarheid staat aan voor <b>Welzijn & Begeleiding Midden</b> (Hulpvraag, Afspraken, Crisisplan).</div></div>`
+                  ? `<div class="ons-alert ok"><span>✓</span><div>Vindbaarheid staat aan voor <b>Welzijn & Begeleiding Midden</b> (andere zorgverleners kunnen zien dat deze organisatie betrokken is; dossierinhoud blijft lokaal).</div></div>`
                   : `<div class="ons-alert warn">${IC.info}<div>Vindbaarheid staat uit. Huisarts of GGZ vinden deze organisatie niet automatisch.</div></div>`}
               </div>
             </div>
@@ -2616,13 +2756,13 @@
 
   function renderS22() {
     const p = currentProfile();
-    const s21 = getS21Status();
-    const mitzBlocksGp = !s21.allowGpShare;
+    const sync = getSyncState();
+    const showSent = state.s22ReportSent && !(sync && !sync.isFinal);
     return `
       <div class="ons-shell">
         ${onsTopbar('netwerk', p)}
         <div class="ons-body">
-          ${onsSidebar('overzicht', [['overdracht', 'Verslag versturen', state.s22ReportSent ? '✓' : '']])}
+          ${onsSidebar('overzicht', [['overdracht', 'Verslag versturen', showSent ? '✓' : '']])}
           <main class="ons-main">
             ${onsClientHeader({
               initials: 'JG', name: 'J. (Jan) Goedmut',
@@ -2631,11 +2771,7 @@
               actionsHtml: ''
             })}
 
-            ${mitzBlocksGp ? `
-              <div class="ons-alert warn">
-                ${IC.block}
-                <div><b>Geen toestemming vastgelegd:</b> De cliënt heeft geen toestemming gegeven om gegevens met de huisarts te delen. Verzending van het consultverslag wordt geblokkeerd totdat toestemming is geregeld.</div>
-              </div>` : ''}
+            ${syncBannerHtml(sync)}
 
             <div class="ons-grid-eq">
               <div>
@@ -2673,14 +2809,13 @@
                   <label>Bijlage (PDF)</label>
                   <input class="ons-input" value="Psychiatrisch_consultverslag_Jan_Goedmut.pdf" readonly>
                 </div>
-                <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; margin:10px 0 14px; cursor:pointer">
-                  <input type="checkbox" data-change="s22-consent" ${state.s22ConsentChecked && !mitzBlocksGp ? 'checked' : ''} ${mitzBlocksGp ? 'disabled' : ''}> Ik heb toestemming om de gegevens van de cliënt te delen.
-                </label>
-                <button class="ons-btn ${state.s22ReportSent ? 'success' : 'primary'}" type="button" data-action="s22-send-report">
-                  ${state.s22ReportSent ? '✓ Verslag verzonden naar huisarts' : 'Opslaan en verzenden'}
+                <div style="font-size:11.5px; color:var(--ons-muted); margin:6px 0 14px">
+                  Terugkoppeling op verwijzing gebeurt op basis van veronderstelde toestemming binnen de verwijsrelatie.
+                </div>
+                <button class="ons-btn ${showSent ? 'success' : 'primary'}" type="button" data-action="s22-send-report">
+                  ${showSent ? '✓ Verslag verzonden naar huisarts' : 'Opslaan en verzenden'}
                 </button>
-                ${state.s22ConsentError ? `<div class="ons-alert err">${IC.block}<div><b>Verzending geblokkeerd:</b> ${mitzBlocksGp ? 'Er is geen toestemming vastgelegd voor delen met de huisarts.' : 'Zonder bevestigde toestemming wordt het psychiatrisch consultverslag niet naar de huisarts verstuurd.'}</div></div>` : ''}
-                ${state.s22ReportSent ? `<div class="ons-alert ok"><span>✓</span><div>Consultverslag verzonden naar <b>Huisartsenpraktijk Van Dijk</b>.</div></div>` : ''}
+                ${showSent ? `<div class="ons-alert ok"><span>✓</span><div>Consultverslag verzonden naar <b>Huisartsenpraktijk Van Dijk</b>.</div></div>` : ''}
               </div>
             </div>
           </main>
@@ -2701,8 +2836,10 @@
     }
 
     const s21 = getS21Status();
-    const showGp = s21.allowGgzFromGp;
-    const showWmo = s21.allowGgzFromWmo;
+    const sync = getSyncState();
+    const holdExt = !!(sync && !sync.isFinal);
+    const showGp = s21.allowGgzFromGp && !holdExt;
+    const showWmo = s21.allowGgzFromWmo && !holdExt;
     return `
       <div class="ons-shell">
         ${onsTopbar('netwerk', p)}
@@ -2716,6 +2853,8 @@
               actionsHtml: ''
             })}
 
+            ${syncBannerHtml(sync)}
+
             <div class="ons-grid-2">
               <div class="ons-card">
                 <h3>Actuele zorginformatie</h3>
@@ -2723,21 +2862,27 @@
                   <div class="ons-report-date">Nieuwe medicatie · GGZ Midden <span class="ons-pill-tag green">Eigen instelling</span></div>
                   <p style="font-size:13px"><b>Aripiprazol 10 mg 1dd</b> (opgehoogd door psychiater dr. Koster). Eerste 2 weken extra letten op bijwerkingen, slaap en angstniveau.</p>
                 </div>
-                ${showGp ? `
-                  <div class="ons-report">
-                    <div class="ons-report-date">Huisartsenoverzicht · Huisartsenpraktijk Van Dijk <span class="ons-pill-tag blue">Extern · Huisarts</span></div>
-                    <p style="font-size:13px">Recente toename angstklachten; consultverzoek ingediend bij psychiater. Herhaalmedicatie loopt via de huisarts.</p>
-                  </div>` : ''}
-                ${showWmo ? `
-                  <div class="ons-report">
-                    <div class="ons-report-date">Signalerings- & crisisplan · Welzijn & Begeleiding Midden <span class="ons-pill-tag blue">Extern · Wmo</span></div>
-                    <p style="font-size:13px">Vroege signalen: slechter slapen, boodschappen mijden. Actie: dagelijks kort belmoment en direct overleg met ambulant begeleider S. Vermeer.</p>
-                  </div>` : ''}
-                ${!showGp && !showWmo ? `
-                  <div class="ons-alert warn" style="margin-bottom:0">
-                    ${IC.info}
-                    <div>Geen externe gegevens van huisarts of Wmo beschikbaar.</div>
-                  </div>` : ''}
+                ${holdExt ? `
+                  <div class="ons-alert info" style="margin-bottom:0">
+                    <span class="spin"></span>
+                    <div>${esc(sync.cur.desc || 'Externe gegevens ophalen…')}</div>
+                  </div>` : `
+                  ${showGp ? `
+                    <div class="ons-report">
+                      <div class="ons-report-date">Huisartsenoverzicht · Huisartsenpraktijk Van Dijk <span class="ons-pill-tag blue">Extern · Huisarts</span></div>
+                      <p style="font-size:13px">Recente toename angstklachten; consultverzoek ingediend bij psychiater. Herhaalmedicatie loopt via de huisarts.</p>
+                    </div>` : ''}
+                  ${showWmo ? `
+                    <div class="ons-report">
+                      <div class="ons-report-date">Signalerings- & crisisplan · Welzijn & Begeleiding Midden <span class="ons-pill-tag blue">Extern · Wmo</span></div>
+                      <p style="font-size:13px">Vroege signalen: slechter slapen, boodschappen mijden. Actie: dagelijks kort belmoment en direct overleg met ambulant begeleider S. Vermeer.</p>
+                    </div>` : ''}
+                  ${!showGp && !showWmo ? `
+                    <div class="ons-alert warn" style="margin-bottom:0">
+                      ${IC.info}
+                      <div>Geen externe gegevens van huisarts of Wmo beschikbaar.</div>
+                    </div>` : ''}
+                `}
               </div>
               <div class="ons-card">
                 <h4>Behandelteam</h4>
@@ -2752,8 +2897,10 @@
   function renderS24() {
     const p = currentProfile();
     const s21 = getS21Status();
+    const sync = getSyncState();
+    const holdData = !!(sync && !sync.isFinal);
     const consentBlocked = !s21.allowWmoAnyExternal;
-    const canShowExternal = state.s24Fetched && !state.s24NoBig && !consentBlocked;
+    const canShowExternal = state.s24Fetched && !holdData && !state.s24NoBig && !consentBlocked;
     const showGpReport = canShowExternal && s21.allowWmoFromGp;
     const showGgzReport = canShowExternal && s21.allowWmoFromGgz;
     return `
@@ -2772,28 +2919,30 @@
                 </button>`
             })}
 
+            ${syncBannerHtml(sync)}
+
             ${state.s24Loading ? `
               <div class="ons-alert info"><span class="spin"></span> Externe zorginformatie ophalen…</div>` : ''}
 
-            ${!state.s24Loading && state.s24NoBig && state.s24Fetched ? `
+            ${!state.s24Loading && !holdData && state.s24NoBig && state.s24Fetched ? `
               <div class="ons-alert err">
                 ${IC.block}
                 <div>
                   <b>Externe zorginformatie kan niet worden opgehaald</b><br>
-                  Uw gebruikersprofiel bevat geen BIG-rolcode die door de opgevraagde bron wordt vereist voor externe inzage. Uw eigen lokale dossier in Ons blijft gewoon toegankelijk.
+                  Uw gebruikersprofiel bevat geen BIG-rolcode die door Mitz / de bron wordt vereist voor externe inzage. Uw eigen lokale dossier in Ons blijft gewoon toegankelijk.
                 </div>
               </div>` : ''}
 
-            ${!state.s24Loading && !state.s24NoBig && state.s24Fetched && consentBlocked ? `
+            ${!state.s24Loading && !holdData && !state.s24NoBig && state.s24Fetched && consentBlocked ? `
               <div class="ons-alert warn">
                 ${IC.info}
                 <div><b>Geen externe zorginformatie ontvangen:</b> Er zijn geen bronnen vrijgegeven voor deze opvraag.</div>
               </div>` : ''}
 
-            ${!state.s24Loading && showGgzReport && state.s24ShowShielded ? `
+            ${!state.s24Loading && !holdData && showGgzReport && state.s24ShowShielded ? `
               <div class="ons-alert warn">
                 ${IC.lock}
-                <div><b>1 document bij GGZ Midden</b> (<i>Psychiatrisch consultverslag</i>) is afgeschermd voor uw rol.</div>
+                <div><b>1 rapportage buiten uw rolprofiel:</b> Er is aanvullende GGZ-documentatie aanwezig die niet binnen uw lokale rolweergave valt.</div>
               </div>` : ''}
 
             <div class="ons-grid-2">
@@ -3117,6 +3266,10 @@
 
   function renderS32() {
     const p = currentProfile();
+    const sync = getSyncState();
+    const holdSaved = !!(sync && !sync.isFinal);
+    const holdGpPzp = !!(!state.s32Saved && sync && !sync.isFinal);
+    const showSaved = state.s32Saved && !holdSaved;
     return `
       <div class="ons-shell">
         ${onsTopbar('netwerk', p)}
@@ -3130,18 +3283,27 @@
               actionsHtml: ''
             })}
 
+            ${syncBannerHtml(sync)}
+
             <div class="ons-grid-eq">
               <div class="ons-card" style="border-left:4px solid var(--vit-blue)">
                 <h3>PZP van huisarts <span class="ons-pill-tag blue">Extern</span></h3>
-                <div class="ons-sub">Bron: <b>Huisartsenpraktijk Heerlen-Centrum</b> (dr. P. Smeets)</div>
-                <div class="ons-report">
-                  <div class="ons-report-date">Behandelgrenzen</div>
-                  <p style="font-size:13px"><b>Reanimatie:</b> <span style="color:#b91c1c; font-weight:700">Niet reanimeren</span><br><b>IC-opname:</b> Nee<br><b>Doel beleid:</b> Palliatief / comfort</p>
-                </div>
-                <div class="ons-report">
-                  <div class="ons-report-date">Behandelwensen</div>
-                  <p style="font-size:13px">Thuis sterven; ${esc(state.s31ToelichtingSaved)}</p>
-                </div>
+                ${holdGpPzp ? `
+                  <div class="ons-alert info" style="margin-bottom:0">
+                    <span class="spin"></span>
+                    <div>${esc(sync.cur.desc || 'PZP van huisarts ophalen…')}</div>
+                  </div>
+                ` : `
+                  <div class="ons-sub">Bron: <b>Huisartsenpraktijk Heerlen-Centrum</b> (dr. P. Smeets)</div>
+                  <div class="ons-report">
+                    <div class="ons-report-date">Behandelgrenzen</div>
+                    <p style="font-size:13px"><b>Reanimatie:</b> <span style="color:#b91c1c; font-weight:700">Niet reanimeren</span><br><b>IC-opname:</b> Nee<br><b>Doel beleid:</b> Palliatief / comfort</p>
+                  </div>
+                  <div class="ons-report">
+                    <div class="ons-report-date">Behandelwensen</div>
+                    <p style="font-size:13px">Thuis sterven; ${esc(state.s31ToelichtingSaved)}</p>
+                  </div>
+                `}
               </div>
 
               <div class="ons-card">
@@ -3154,10 +3316,10 @@
                   <label>Mantelzorg & 1e contactpersoon</label>
                   <input class="ons-input" data-input="s32-contact" value="${esc(state.s32ContactDraft)}">
                 </div>
-                <button class="ons-btn ${state.s32Saved ? 'success' : 'primary'}" type="button" data-action="s32-save">
-                  ${state.s32Saved ? '✓ Afspraken opgeslagen' : 'Afspraken opslaan in Ons'}
+                <button class="ons-btn ${showSaved ? 'success' : 'primary'}" type="button" data-action="s32-save">
+                  ${showSaved ? '✓ Afspraken opgeslagen' : 'Afspraken opslaan in Ons'}
                 </button>
-                ${state.s32Saved ? `<div class="ons-alert ok"><span>✓</span><div>Afspraken opgeslagen in het cliëntdossier bij <b>Thuiszorg Zuid-Limburg</b>.</div></div>` : ''}
+                ${showSaved ? `<div class="ons-alert ok"><span>✓</span><div>Afspraken opgeslagen in het cliëntdossier bij <b>Thuiszorg Zuid-Limburg</b>.</div></div>` : ''}
               </div>
             </div>
           </main>
@@ -3177,21 +3339,27 @@
       });
     }
 
+    const sync = getSyncState();
     const isArts = state.s33Role === 'arts';
-    const showWijk = isAfter && state.s35Refetched && state.s34Saved;
+    const holdNewWijk = !!(isAfter && sync && !sync.isFinal);
+    const waitNvi = !!(sync && sync.phase === 'nvi');
+    const showWijk = isAfter && state.s35Refetched && state.s34Saved && !holdNewWijk;
     const refetchedWithoutConsent = isAfter && state.s35Refetched && !state.s34Saved;
 
     const fedBox = `
+      ${syncBannerHtml(sync)}
       <div class="vit-fed-box">
         <div class="vit-fed-head">
           <div>
             <b style="font-size:13.5px">Gevonden bronnen</b>
             <div style="font-size:11.5px; color:var(--vit-muted)">
-              ${showWijk
-                ? 'Bijgewerkt: <b>3 bronnen</b> beschikbaar.'
-                : (refetchedWithoutConsent
-                  ? 'Opnieuw bevraagd: nog steeds <b>2 bronnen</b> beschikbaar.'
-                  : 'Overzicht van geraadpleegde zorgaanbieders voor Mevr. Anna Jansen.')}
+              ${waitNvi
+                ? 'Stap 1 — NVI retourneert alleen URA-nummers; LRZa vertaalt deze naar organisatienamen en endpoints…'
+                : (showWijk
+                  ? 'Bijgewerkt: <b>3 bronnen</b> beschikbaar.'
+                  : (refetchedWithoutConsent
+                    ? 'Opnieuw bevraagd: nog steeds <b>2 bronnen</b> beschikbaar.'
+                    : 'Overzicht van geraadpleegde zorgaanbieders voor Mevr. Anna Jansen.'))}
             </div>
           </div>
           ${isAfter ? `
@@ -3203,10 +3371,17 @@
         </div>
 
         <div class="vit-fed-pills">
-          <span class="origin-badge rso">✓ Huisartsenpraktijk Heerlen</span>
-          <span class="origin-badge zuy">✓ Catharina Ziekenhuis Eindhoven</span>
-          ${showWijk ? `<span class="origin-badge mon">✓ Thuiszorg Zuid-Limburg</span>` : ''}
-          ${!showWijk && !isAfter && state.s33ShowGeenReactie ? `<span class="origin-badge muted">${IC.warn} Thuiszorg Zuid-Limburg — Geen reactie</span>` : ''}
+          ${waitNvi ? `
+            <span class="origin-badge muted mono">URA 00000810</span>
+            <span class="origin-badge muted mono">URA 00000701</span>
+            ${isAfter && state.s34Saved ? '<span class="origin-badge muted mono">URA 00000820</span>' : ''}
+          ` : `
+            <span class="origin-badge rso">✓ Huisartsenpraktijk Heerlen</span>
+            <span class="origin-badge zuy">✓ Catharina Ziekenhuis Eindhoven</span>
+            ${showWijk ? `<span class="origin-badge mon">✓ Thuiszorg Zuid-Limburg</span>` : ''}
+            ${isAfter && state.s34Saved && holdNewWijk && !waitNvi ? `<span class="origin-badge muted">Thuiszorg Zuid-Limburg (${sync.phase === 'mitz' ? 'Mitz controleren…' : 'via LRZa…'})</span>` : ''}
+            ${!showWijk && !isAfter && state.s33ShowGeenReactie ? `<span class="origin-badge muted">${IC.warn} Thuiszorg Zuid-Limburg — Geen reactie</span>` : ''}
+          `}
         </div>
       </div>`;
 
@@ -3345,7 +3520,7 @@
   function focusModalFirst() {
     const root = document.getElementById('modal-root');
     if (!root) return;
-    const dialog = root.querySelector('.mitz-modal-shell[tabindex="-1"], .mitz-cutscene-phone[tabindex="-1"]')
+    const dialog = root.querySelector('.mitz-modal-shell[tabindex="-1"], .mitz-cutscene-phone[tabindex="-1"], .pdf-modal[tabindex="-1"]')
       || root.querySelector('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])');
     if (dialog && typeof dialog.focus === 'function') dialog.focus({ preventScroll: true });
   }
@@ -3380,24 +3555,71 @@
     if (state.modal.type === 'pdf') {
       root.innerHTML = `
         <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Wondbehandelplan PDF">
-          <div class="info-modal">
-            <div class="info-modal-head">
-              <b>${IC.doc} Wondbehandelplan_Bas_de_Vries.pdf</b>
-              <button class="ons-btn secondary sm" type="button" data-action="close-modal">Sluiten ✕</button>
-            </div>
-            <div class="info-modal-body" style="font-size:13px; line-height:1.65">
-              <div style="border-bottom:2px solid var(--vit-blue); padding-bottom:8px; margin-bottom:12px">
-                <b style="color:var(--vit-blue); font-size:15px">Streekziekenhuis Gelre — Spoedeisende Hulp</b><br>
-                <span style="font-size:12px; color:var(--ons-muted)">Wondbehandelplan · Datum: 21-12-2026 · Cliënt: B. de Vries (14-06-1992)</span>
+          <div class="pdf-modal" tabindex="-1">
+            <div class="pdf-toolbar">
+              <div class="pdf-toolbar-left">
+                <span class="pdf-badge">PDF</span>
+                <b style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis">Wondbehandelplan_Bas_de_Vries.pdf</b>
               </div>
-              <p><b>Letsel:</b> Complexe traumatische snij-/scheurwond linker onderbeen (8 cm) na val op zorgboerderij. Röntgenfoto toont geen fractuur.</p>
-              <p style="margin-top:8px"><b>Uitgevoerde behandeling SEH:</b> Wond geïrrigeerd, lokale anesthesie, gehecht met hechtstrips, tetanusvaccinatie toegediend, verbonden met niet-verklevend wondcontactmateriaal + absorberend verband.</p>
-              <p style="margin-top:8px"><b>Instructie woonlocatie (De Berk):</b></p>
-              <ul style="padding-left:20px; margin-top:4px">
-                <li>48 uur droog houden; vanaf dag 3 dagelijks verband wisselen met steriel gaas.</li>
-                <li>Alarmtekenen: toenemende roodheid, zwelling, pus of koorts &gt; 38,5 °C → direct contact huisarts/SEH.</li>
-                <li>Controle na 5 dagen bij eigen huisarts/AVG voor verwijderen hechtstrips.</li>
-              </ul>
+              <div class="pdf-toolbar-mid">
+                <span class="pdf-pill">Pagina 1 / 1</span>
+                <span class="pdf-pill">100%</span>
+                <span class="pdf-pill">214 KB</span>
+              </div>
+              <button class="pb-btn" type="button" data-action="close-modal">Sluiten ✕</button>
+            </div>
+            <div class="pdf-canvas">
+              <article class="pdf-paper">
+                <div class="pdf-letterhead">
+                  <div>
+                    <div style="font-size:16px; font-weight:800; color:#0b5d8a; letter-spacing:-0.01em">Streekziekenhuis Gelre</div>
+                    <div style="font-size:11.5px; color:#475569">Spoedeisende Hulp · Locatie Zutphen / Apeldoorn</div>
+                  </div>
+                  <div style="text-align:right; font-size:11px; color:#475569">
+                    <b style="color:#111827; font-size:12px">WONDBEHANDELPLAN</b><br>
+                    Ref: SEH-2026-1221-0418<br>
+                    Status: Definitief
+                  </div>
+                </div>
+
+                <div class="pdf-meta-grid">
+                  <div><b>Cliënt:</b> B. (Bas) de Vries</div>
+                  <div><b>Datum SEH-bezoek:</b> 21-12-2026 · 13:15</div>
+                  <div><b>Geboortedatum:</b> 14-06-1992 (34 jr)</div>
+                  <div><b>BSN:</b> <span class="mono">999912341</span></div>
+                  <div><b>Behandelaar SEH:</b> dr. J. Vermeulen (SEH-arts)</div>
+                  <div><b>Verpleegkundige:</b> M. van den Berg (BIG 30.000)</div>
+                </div>
+
+                <div class="pdf-sec-title">1. Letsel & klinische beoordeling</div>
+                <p>Complexe traumatische snij-/scheurwond linker onderbeen (lengte ca. 8 cm, pretibiaal) na val op zorgboerderij. Neurovasculair intact. Röntgenfoto linker onderbeen toont geen fractuur of corpus alienum.</p>
+
+                <div class="pdf-sec-title">2. Uitgevoerde behandeling op de SEH</div>
+                <p>Wond uitvoerig geïrrigeerd met NaCl 0,9% onder lokale infiltratieanesthesie (lidocaïne 1%). Wondranden geapproximeerd met hechtstrips (Steri-Strips). Tetanusvaccinatie (DTP) toegediend (laatste vaccinatie &gt; 10 jaar geleden). Verbonden met niet-verklevend siliconen wondcontactmateriaal + steriel absorberend verband en zwachtel.</p>
+
+                <div class="pdf-sec-title">3. Wondzorgschema voor woonlocatie (De Berk)</div>
+                <table class="pdf-table">
+                  <thead>
+                    <tr><th style="width:24%">Periode</th><th>Instructie verzorging / begeleiding</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><b>Dag 1–2 (48 uur)</b></td><td>Verband gesloten en droog houden (niet douchen op wond). Been hoog leggen bij rust. Pijnstilling: Paracetamol 1000 mg zo nodig max. 3× daags.</td></tr>
+                    <tr><td><b>Vanaf dag 3</b></td><td>Dagelijks verband wisselen met steriel niet-verklevend gaas + absorberend dekverband. Hechtstrips laten zitten tot controle.</td></tr>
+                    <tr><td><b>Dag 5 (26-12)</b></td><td>Wondcontrole en verwijderen hechtstrips bij eigen huisarts of AVG-arts.</td></tr>
+                  </tbody>
+                </table>
+
+                <div class="pdf-sec-title">4. Alarmtekenen (direct contact huisarts / SEH)</div>
+                <p>Direct overleg bij toenemende roodheid rond de wondranden, zwelling, warmte, pus/troebel wondvocht, kloppende pijn of koorts boven 38,5 °C. Bij spoed: SEH Streekziekenhuis Gelre, tel. 0575-592592.</p>
+
+                <div class="pdf-sign-foot">
+                  <div>
+                    <b>Digitaal ondertekend:</b> dr. J. Vermeulen · SEH-arts<br>
+                    Streekziekenhuis Gelre · URA 00000310 · 21-12-2026 13:38
+                  </div>
+                  <div class="mono">Pagina 1 van 1</div>
+                </div>
+              </article>
             </div>
           </div>
         </div>`;
@@ -3547,13 +3769,23 @@
     };
   }
 
+  function getSyncState() {
+    if (state.timelineIdx === null) return null;
+    const m = getGfModel();
+    const pkts = m.svg.packets || [];
+    if (!pkts.length) return null;
+    const idx = Math.max(0, Math.min(state.timelineIdx, pkts.length - 1));
+    const cur = pkts[idx];
+    return { idx, total: pkts.length, phase: cur.phase || 'data', cur, isFinal: idx === pkts.length - 1 };
+  }
+
   function getGfModel() {
     const p = currentProfile();
     const id = state.stepId;
 
     if (id === '1.1') {
       const loggedIn = state.s11LoggedIn;
-      const pullOpen = loggedIn && state.s11PullOpen;
+      const pullOpen = loggedIn && state.s11PullOpen && !state.s11PullLoading;
       const fetchedAny = loggedIn && (state.s11Fetched || state.s11GpFetched);
       const rightLabel = state.s11Fetched && state.s11GpFetched
         ? 'De Berk + Huisarts'
@@ -3562,40 +3794,39 @@
         eyebrow: 'Scenario 1 · Stap 1.1',
         title: !loggedIn
           ? 'Directe Dezi-login (1 profiel → geen profielkiezer)'
-          : (fetchedAny ? 'Gegevens opgehaald bij gekozen bron' : (pullOpen ? 'Lokalisatie (NVI) & toestemmingsfilter actief' : 'Ingelogd in Ons — klaar voor zorginformatie ophalen')),
-        summary: !loggedIn ? 'Dezi v0.9' : (fetchedAny ? '4 GF’s actief' : (pullOpen ? 'Lokalisatie + Mitz-filter' : 'Dezi actief')),
+          : (fetchedAny ? 'Gegevens opgehaald bij gekozen bron' : (pullOpen ? 'Lokalisatie (NVI) → Adressering (LRZa)' : 'Ingelogd in Ons — klaar voor zorginformatie ophalen')),
+        summary: !loggedIn ? 'Dezi v0.9' : (fetchedAny ? '4 GF’s actief' : (pullOpen ? 'NVI → LRZa' : 'Dezi actief')),
         svg: {
           leftName: 'Zorgboerderij Het Erf', leftSys: 'Nedap Ons · Netwerkzorg', leftActor: 'L. Hendriks (dagbesteding)', leftUra: loggedIn ? 'URA 00000419 · rol_code: null' : 'Nog niet ingelogd',
-          rightName: rightLabel, rightSys: pullOpen ? 'Gevonden bronnen (NVI)' : 'Nedap Ons · Bron',
-          nodes: fetchedAny ? ['dezi','nvi','lrza','mitz'] : (pullOpen ? ['dezi','nvi','mitz'] : ['dezi']),
-          paths: fetchedAny ? ['dezi','nvi','lrza','mitz-right','exchange'] : (pullOpen ? ['dezi','nvi','mitz-right'] : ['dezi']),
-          locks: fetchedAny ? { id:'open', rol:'open', mitz:'open', query:'open' } : (pullOpen ? { id:'open', mitz:'open' } : (loggedIn ? { id:'open' } : {})),
-          mitzState: fetchedAny || pullOpen ? 'ok' : 'mid',
+          rightName: rightLabel, rightSys: pullOpen ? 'Gevonden bronnen (NVI → LRZa)' : 'Nedap Ons · Bron',
+          nodes: fetchedAny ? ['dezi','nvi','lrza','mitz'] : (pullOpen ? ['dezi','nvi','lrza'] : ['dezi']),
+          paths: fetchedAny ? ['dezi','nvi','lrza','mitz-right','exchange'] : (pullOpen ? ['dezi','nvi','lrza'] : ['dezi']),
+          locks: fetchedAny ? { id:'open', rol:'open', mitz:'open', query:'open' } : (pullOpen ? { id:'open' } : (loggedIn ? { id:'open' } : {})),
+          mitzState: fetchedAny ? 'ok' : 'mid',
           caption: !loggedIn
             ? 'Klik ‘Inloggen met Dezi’: neutraal auth.dezi.nl-scherm slaat ‘Kies profiel’ over bij 1 werkgever.'
             : (fetchedAny
-              ? 'Bron controleerde toestemming bij Mitz (✓) en leverde de gekozen gegevens.'
+              ? 'NVI gaf URA’s → LRZa vertaalde naam/endpoint → bron controleerde Mitz (✓) en leverde gegevens.'
               : (pullOpen
-                ? 'NVI + Mitz filterden de lijst: alleen organisaties met beschikbare, toegestane gegevens staan erin.'
-                : 'Klik rechtsboven op ‘Zorginformatie ophalen’ om de lokalisatie via NVI te starten.')),
+                ? 'NVI gaf alleen URA’s terug (00000412, 00000488); LRZa vertaalde deze naar organisatienamen en endpoints.'
+                : 'Klik rechtsboven op ‘Zorginformatie ophalen’ om de lokalisatie (NVI → LRZa) te starten.')),
           packets: fetchedAny ? [
-            { path:'#p-nvi', lbl:'BSN→NVI', delay:'0s' },
-            { path:'#p-mitz-right', lbl:'MAG DIT?', delay:'0.55s' },
-            { path:'#p-mitz-right', lbl:'MITZ ✓', delay:'1.1s', rev:true },
-            { path:'#p-exchange', lbl:'GEGEVENS', delay:'1.65s', rev:true }
+            { phase:'nvi', path:'#p-nvi', lbl:'BSN→NVI', short:'1. NVI', desc:'PRS pseudonimiseert BSN; NVI geeft alleen URA’s terug (00000412, 00000488) zonder datacategorieën.', delay:'0s' },
+            { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:'LRZa (Adressering) koppelt organisatienamen en FHIR-endpoints aan de gevonden URA’s.', delay:'0.55s' },
+            { phase:'mitz', path:'#p-mitz-right', lbl:'MITZ ✓', short:'3. Mitz', desc:'Bron controleert toestemming bij Mitz (gesloten vraag → Permit).', delay:'1.1s', rev:true },
+            { phase:'data', path:'#p-exchange', lbl:'GEGEVENS', short:'4. Gegevens', desc:'Bron autoriseert de aanvraag en levert de afspraken aan Nedap Ons.', delay:'1.65s', rev:true }
           ] : (pullOpen ? [
-            { path:'#p-nvi', lbl:'NVI WAAR?', delay:'0s' },
-            { path:'#p-mitz-right', lbl:'MAG DIT?', delay:'0.55s' },
-            { path:'#p-mitz-right', lbl:'FILTER ✓', delay:'1.1s', rev:true }
-          ] : (loggedIn ? [{ path:'#p-dezi', lbl:'DEZI ✓', delay:'0s' }] : []))
+            { phase:'nvi', path:'#p-nvi', lbl:'NVI WAAR?', short:'1. NVI (URA)', desc:'PRS pseudonimiseert BSN; NVI vindt URA 00000412 en 00000488 (zonder organisatienaam of datacategorieën).', delay:'0s' },
+            { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa (namen)', desc:'LRZa (Adressering) vertaalt de URA’s naar Zorggroep Oost (De Berk) en Huisartsenpraktijk Gelderland-Oost.', delay:'0.75s' }
+          ] : (loggedIn ? [{ phase:'dezi', path:'#p-dezi', lbl:'DEZI ✓', short:'1. Dezi', desc:'Directe Dezi-login voltooid (1 profiel → Kies profiel overgeslagen).', delay:'0s' }] : []))
         },
         nodes: [
           { cls:'dezi', ic:'D', name:'Identificatie & Authenticatie (Dezi v0.9)', desc: loggedIn ? 'Ingelogd via auth.dezi.nl en DigiD. Omdat L. Hendriks maar 1 werkgever heeft, slaat Dezi ‘Kies profiel’ automatisch over (Test Suite v1.1 §3.2). rol_code is leeg (geen BIG-beroep); lokale toegang in Ons werkt via dezi_nummer.' : 'Medewerker start directe Dezi-login (via digid.nl). Met 1 werkgever wordt ‘Kies profiel’ overgeslagen en landt de gebruiker direct in Ons.', tech:`GET /userinfo → verklaring (dezi=${p.dezi_nummer}, ura=${p.abonnee_nummer}, rol_code=null) → 200 OK` },
-          { cls:'nvi', ic:'L', name:'Pseudonimisering (PRS) & Lokalisatie (NVI)', desc: pullOpen ? 'Bij klikken op ‘Zorginformatie ophalen’ pseudonimiseert PRS het BSN en vraagt Ons bij de NVI waar gegevens staan. Alleen organisaties met beschikbare én toegestane gegevens (De Berk, Huisarts) verschijnen in de lijst — organisaties zonder gegevens of toestemming blijven onzichtbaar.' : 'Zodra de medewerker op ‘Zorginformatie ophalen’ klikt, zoekt de NVI op pseudoniem welke organisaties relevante gegevens hebben.', tech:`GET /nvi/List?patient:identifier=pseu-[geredigeerd] → 200 OK (00000412, 00000488)` },
-          { cls:'mitz', ic:'T', name:'Toestemming (Mitz)', desc: fetchedAny ? 'De bron vroeg bij Mitz of Bas toestemming heeft gegeven voor delen met dagbesteding en kreeg akkoord.' : 'Zowel bij het filteren van zichtbare bronnen als bij het daadwerkelijk ophalen controleert de bron de toestemming bij Mitz.', tech:`POST /mitz/xacml (BSN=[geredigeerd], ura=00000419) → Permit` },
-          { cls:'auth', ic:'A', name:'Autorisatie (aan de bron)', desc:'Bron controleert identiteit, organisatie en welke gegevenscategorie deze organisatie mag inzien.', tech:`GET /fhir/CarePlan → 200 OK (Bundle)` }
+          { cls:'nvi', ic:'L', name:'Lokalisatie (NVI v26.2.0 + PRS)', desc: pullOpen ? 'PRS pseudonimiseert het BSN en de NVI retourneert uitsluitend URA-nummers (00000412, 00000488) — géén organisatienamen en sinds GF IG v26.0 geen FHIR-datacategorieën.' : 'Zodra de medewerker op ‘Zorginformatie ophalen’ klikt, zoekt de NVI op pseudoniem welke URA’s gegevens hebben.', tech:`POST /nvi/Patient/_search (identifier=pseu-[geredigeerd]) → GF-LOC-5 HEAD check bij bron/Mitz (1s) → SUBSETTED Patient (URA 00000412, 00000488)` },
+          { cls:'lrza', ic:'Ad', name:'Adressering (LRZa / mCSD)', desc: pullOpen ? 'Omdat de NVI alleen URA-nummers geeft, haalt Ons via het LRZa de organisatienamen, locaties en FHIR-endpoints op (Zorggroep Oost · De Berk en Huisartsenpraktijk Gelderland-Oost).' : 'Vertaalt gevonden URA-nummers uit de NVI naar namen, locaties en technische endpoints.', tech:`GET /mcsd/Organization?identifier=URA|00000412,00000488 → namen + hl7-fhir-rest Endpoints` },
+          { cls:'mitz', ic:'T', name:'Toestemming (Mitz) & autorisatie aan de bron', desc: fetchedAny ? 'Bij het ophalen controleerde de bron toestemming bij Mitz (gesloten vraag → akkoord) en leverde de gegevens.' : 'Zodra u op ‘Gegevens ophalen’ klikt, controleert de gekozen bron de toestemming bij Mitz en geeft de gegevens vrij.', tech:`POST /mitz/xacml (BSN=[geredigeerd], ura=00000419) → Permit · GET /fhir/CarePlan → 200 OK` }
         ],
-        assumption: '<b>Aannames & open punten voor Joris:</b> (1) Medewerker dagbesteding heeft geen BIG-rol (rol_code: null); autorisatie voor niet-BIG rollen in de keten is nog open. (2) Of een gebruiker vóór het ophalen al per gegevenstype kan filteren (afspraken vs. medicatie) hangt af van NVI/LMR-granulariteit. (3) Organisaties zonder deelbare gegevens/toestemming blijven onzichtbaar (NVI IG 26.1.1).'
+        assumption: '<b>Aannames (GF IG v26.2.0 & review Joris):</b> (1) NVI bevat sinds IG v26.0 geen datacategorieën meer en geeft alleen URA’s terug; LRZa vult de namen en endpoints aan. (2) In IG v26.2.0 doet de NVI tijdens zoeken op de achtergrond een GF-LOC-5 HEAD-check bij elke bron (incl. Mitz), zodat geweigerde bronnen onzichtbaar blijven; visueel tonen we Mitz hier bij ‘Gegevens ophalen’ om het verhaal helder te houden. (3) Niet-BIG rollen (<code>rol_code: null</code>) in de keten zijn nog open.'
       };
     }
 
@@ -3605,26 +3836,26 @@
       return {
         eyebrow: 'Scenario 1 · Stap 1.2',
         title: 'eOverdracht + wondbehandelplan adresseren (LRZa)',
-        summary: 'ZIS-SSO (broker) + Adressering',
+        summary: 'ZIS-SSO (broker) + Adressering (Notified Pull)',
         svg: {
           leftName: 'SEH Ziekenhuis Gelre', leftSys: 'Open Line Vitaly (ZIS-SSO)', leftActor: 'M. van den Berg (30.000)', leftUra: 'URA 00000310 · Broker',
-          rightName: target.shortName, rightSys: `${target.orgName} · ${target.isFrontDoor ? 'Voordeur' : 'Afdeling'}`,
+          rightName: target.shortName, rightSys: `${target.orgName} · ${target.isFrontDoor ? 'Voordeur' : 'Team-routering'}`,
           nodes: ['dezi','lrza'],
           paths: state.s12Sent ? ['dezi','lrza','exchange'] : ['dezi','lrza'],
           locks: state.s12Sent ? { id:'open', rol:'open', query:'open' } : { id:'open' },
           mitzState: 'mid',
-          caption: state.s12Sent ? `eOverdracht verzonden naar ${target.shortName} (${target.orgName}).` : `LRZa zoekt ${org.name} + zorgdienst (${svc.shortName}) op.`,
+          caption: state.s12Sent ? `Notificatie verzonden naar ${target.orgName}; HealthcareService/Location meegegeven voor automatische routering naar ${target.shortName}.` : `LRZa levert HealthcareService, Location en het Twiin-TA-notification endpoint voor ${org.name}.`,
           packets: state.s12Sent ? [
-            { path:'#p-lrza', lbl:'LRZa?', delay:'0s' },
-            { path:'#p-exchange', lbl:'eOVERDRACHT', delay:'0.9s' }
-          ] : [{ path:'#p-lrza', lbl:'LRZa?', delay:'0s' }]
+            { phase:'lrza', path:'#p-lrza', lbl:'LRZa?', short:'1. LRZa', desc:`LRZa zoekt Twiin-TA-notification endpoint van ${target.orgName} en koppelt HealthcareService + Location op de Workflow Task (stap 1–2).`, delay:'0s' },
+            { phase:'data', path:'#p-exchange', lbl:'NOTIFICATIE', short:'2. Notified Pull', desc:`Pull-notificatie bezorgd bij ${target.orgName}; ontvanger haalt automatisch Task + PDF op en routeert naar ${target.shortName} (stap 3–7).`, delay:'0.9s' }
+          ] : [{ phase:'lrza', path:'#p-lrza', lbl:'LRZa?', short:'1. LRZa', desc:`LRZa zoekt organisaties, HealthcareServices en Locations voor ${org.name}.`, delay:'0s' }]
         },
         nodes: [
           { cls:'dezi', ic:'D', name:'Authenticatie via lokale ZIS-SSO (geen native Dezi-SSO)', desc:'SEH-verpleegkundige opent Vitaly direct vanuit het ZIS zonder apart inlogscherm. Omdat Dezi zelf geen SSO of uitlog ondersteunt, draagt een lokale IdP/broker (bijv. Entra of Bastion in de PoC) de ochtendsessie over.', tech:`ZIS IdP/Broker (ochtend-Dezi) → Vitaly sessie (ura=00000310, rol_code=30.000); frontchannel_logout_supported=false` },
-          { cls:'lrza', ic:'Ad', name:'Adressering (LRZa / mCSD)', desc:`Zoekt in het landelijk adresboek naar ${target.orgName} én de gekozen afdeling (${target.svcName}), zodat het bericht op het juiste digitale adres uitkomt.`, tech:`GET /mcsd/HealthcareService?organization=URA|${target.orgUra} → Endpoint: ${target.endpoint}`, stateCls: target.isFrontDoor ? 'warn' : '' },
-          { cls:'auth', ic:'→', name:'Verzending eOverdracht (veronderstelde toestemming)', desc: state.s12Sent ? `Overdracht + Wondbehandelplan.pdf afgeleverd bij ${target.orgName} (${target.shortName}). Voor afgesproken eOverdracht is geen losse Mitz-controle vereist.` : 'Verstuurt overdracht + Wondbehandelplan.pdf direct naar het gevonden digitale adres. Voor afgesproken eOverdracht is geen losse Mitz-controle vereist.', tech: state.s12Sent ? `POST https://${target.endpoint}/Task + DocumentReference(PDF) → 201 Created` : `Gereed voor POST https://${target.endpoint}/Task` }
+          { cls:'lrza', ic:'Ad', name:'Adressering (LRZa / mCSD — Stap 1 & 2 eOverdracht)', desc:`De verzender kiest ${target.orgName} en plaatst HealthcareService + Location (${target.svcName}) als routeringskenmerk op de eOverdracht Workflow Task. De notificatie gaat naar het Twiin-TA-notification endpoint van de organisatie.`, tech:`GET /mcsd/HealthcareService?organization=URA|${target.orgUra} → Endpoint(Twiin-TA-notification): ${target.endpoint} + task-stu3-healthcareservice/location`, stateCls: target.isFrontDoor ? 'warn' : '' },
+          { cls:'auth', ic:'→', name:'Notified Pull eOverdracht (veronderstelde toestemming)', desc: state.s12Sent ? `Notificatie-Task verzonden naar ${target.orgName}. De ontvangende Ons haalt automatisch de Workflow Task + Wondbehandelplan.pdf op en routeert op HealthcareService/Location naar ${target.shortName} (stap 7). Geen losse Mitz-check vereist.` : 'Verstuurt pull-notificatie + lokale eOverdracht-consent (veronderstelde toestemming; geen losse Mitz-check).', tech: state.s12Sent ? `POST https://${target.endpoint}/Task (pull-notification) → receiver pulls Task + Composition + PDF → 201 Created` : `Gereed voor POST https://${target.endpoint}/Task (pull-notification)` }
         ],
-        assumption: '<b>Aannames:</b> (1) Dezi v0.9 biedt geen SSO en geen logout (frontchannel_logout_supported: false); lokale IdP/brokers (Entra/Bastion) zijn door CIBG nog niet formeel gespecificeerd of goedgekeurd. (2) Vitaly eOverdracht-scherm is in Vitaly-stijl gemockt. (3) LRZa bevat organisaties en zorgdiensten, geen losse personen.'
+        assumption: '<b>Aannames & afstemming eOverdracht (docs/eoverdracht-sd.puml):</b> (1) Conform stap 1 en stap 7 van het eOverdracht Notified Pull-diagram zet de verzender HealthcareService en Location op de Workflow Task, en routeert het ontvangende ECD automatisch naar het juiste team (nog dubbelchecken met Joris/Nedap). (2) Dezi v0.9 biedt geen native SSO/logout; broker is nog niet formeel door CIBG goedgekeurd.'
       };
     }
 
@@ -3632,8 +3863,8 @@
       const target = getS13Target();
       return {
         eyebrow: 'Scenario 1 · Stap 1.3',
-        title: target.isFrontDoor ? 'eOverdracht geland bij centrale voordeur' : 'eOverdracht ontvangen op de juiste afdeling',
-        summary: 'Bestaande sessie + Adressering',
+        title: target.isFrontDoor ? 'eOverdracht geland bij centrale voordeur' : 'eOverdracht automatisch gerouteerd naar juiste team',
+        summary: 'Bestaande sessie + LRZa routering (stap 7)',
         svg: {
           leftName: 'SEH Ziekenhuis Gelre', leftSys: 'Verzender · Vitaly', leftActor: 'M. van den Berg', leftUra: 'URA 00000310',
           rightName: target.shortName, rightSys: `${target.orgName} · Ons`,
@@ -3643,15 +3874,18 @@
           mitzState: 'mid',
           caption: target.isFrontDoor
             ? `Bericht landde bij ${target.shortName} en moet nog intern worden doorgezet.`
-            : `Bericht is via het LRZa-adres direct bij ${target.shortName} afgeleverd.`,
-          packets: [{ path:'#p-exchange', lbl:'ONTVANGEN ✓', delay:'0s' }]
+            : `Ons haalde Task + PDF automatisch op en routeerde via LRZa HealthcareService/Location direct naar ${target.shortName} (stap 7).`,
+          packets: [
+            { phase:'data', path:'#p-exchange', lbl:'TASK + PDF', short:'1. Ophalen', desc:'Ontvangende Ons haalt geautomatiseerd de Workflow Task en Composition/PDF op bij SEH Gelre (stap 5–6).', delay:'0s', rev:true },
+            { phase:'lrza', path:'#p-lrza', lbl:'ROUTE ✓', short:'2. Routeren (stap 7)', desc:`Ons leest HealthcareService en Location van de Task en routeert via LRZa direct naar ${target.shortName}.`, delay:'0.75s' }
+          ]
         },
         nodes: [
           { cls:'dezi', ic:'D', name:'Bestaande sessie (Dezi v0.9)', desc:`Begeleiding werkt al ingelogd in Ons onder ${target.orgName} (geen nieuwe Dezi-login nodig). Afdeling ‘${target.shortName}’ zit lokaal in Ons, niet in Dezi.`, tech:`Actieve sessie: L. Bakker (dezi=${p.dezi_nummer}, ura=${target.orgUra}, rol_code=30.000)` },
-          { cls:'lrza', ic:'Ad', name:'Adressering (aflevering op afdeling)', desc: target.isFrontDoor
-            ? `In stap 1.2 is de centrale voordeur (${target.svcName}) gekozen; de eOverdracht landt dus niet automatisch bij Team Wonen.`
-            : `Omdat de SEH de juiste afdeling (${target.svcName}) koos, landt de taak direct in Locatietaken van ${target.shortName} en in het dossier van Bas.`,
-            tech:`Inbound eOverdracht (${target.endpoint}) → Locatietaak (${target.shortName}) → 200 OK`,
+          { cls:'lrza', ic:'Ad', name:'Automatisch ophalen & routeren bij ontvanger (stap 4–7)', desc: target.isFrontDoor
+            ? `In stap 1.2 is de centrale voordeur (${target.svcName}) meegegeven; de eOverdracht landt dus niet automatisch bij Team Wonen.`
+            : `Ons haalde de Workflow Task + PDF geautomatiseerd op en las task-stu3-healthcareservice + task-stu3-location via LRZa uit, waardoor de taak direct in Locatietaken van ${target.shortName} verscheen.`,
+            tech:`GET /Task/{id} + GET /Composition/{id} → GET /mcsd/HealthcareService + /Location → Locatietaak (${target.shortName})`,
             stateCls: target.isFrontDoor ? 'warn' : '' }
         ],
         assumption: ''
@@ -3670,20 +3904,20 @@
         ...(s21.nviActive ? ['nvi'] : []),
         ...(mitzActive ? ['mitz-left'] : [])
       ];
-      const packets = [
-        ...(mitzActive ? [{ path:'#p-mitz-left', lbl: mitzDenied ? 'MITZ NEE' : 'MITZ OPSLAAN', delay:'0s' }] : []),
-        ...(s21.nviActive ? [{ path:'#p-nvi', lbl:'NVI PTR', delay: mitzActive ? '0.8s' : '0s' }] : [])
-      ];
       const isSamen = state.s21MitzMode === 'samen';
+      const packets = [
+        ...(mitzActive ? [{ phase:'mitz', path:'#p-mitz-left', lbl: mitzDenied ? 'NOTIFY: NEE' : (isSamen ? 'SAMEN ✓' : 'NOTIFY ✓'), short: isSamen ? '1. Samen Mitz' : '1. Mitz-notificatie', desc: isSamen ? 'Zorgverlener legde via Samen naar MijnMitz (XIS-SSO) de toestemming vast.' : 'Cliënt sloeg keuze op in MijnMitz; Ons ontving via abonnement (Subscription) een Mitz-notificatie (Consent-Mitz-Notify 3.8.0).', delay:'0s', rev: !isSamen }] : []),
+        ...(s21.nviActive ? [{ phase:'nvi', path:'#p-nvi', lbl:'NVI PATIENT', short: mitzActive ? '2. NVI' : '1. NVI', desc:'Welzijn Midden registreert een Patient-verwijzing op pseudoniem in de NVI (GF-LOC-1, zonder datacategorieën).', delay: mitzActive ? '0.8s' : '0s' }] : [])
+      ];
       const mitzRouteNote = isSamen
         ? 'Route: Samen naar MijnMitz (via XIS-SSO met BSN, zonder DigiD van cliënt).'
-        : 'Route: Cliënt op eigen telefoon (MijnMitz.nl met DigiD, buiten het ECD).';
+        : 'Route: Cliënt op eigen telefoon (MijnMitz.nl met DigiD). Ons ontvangt de wijziging alleen via een actief Mitz-abonnement (Consent-Mitz-Notify Bundle 3.8.0).';
       const mitzDesc = s21.no
         ? 'Cliënt zegt nee: toestemming blijft blanco in Mitz.'
         : (mitzDenied
-          ? `Cliënt heeft in MijnMitz gekozen voor geen enkele zorgaanbieder (geen toestemming). ${mitzRouteNote}`
+          ? `Cliënt koos voor geen enkele zorgaanbieder. ${mitzRouteNote}`
           : (state.s21MitzSaved
-            ? `Opgeslagen in MijnMitz: toestemming actief voor ${s21.allowedLabels.join(', ')}. ${mitzRouteNote}`
+            ? `Toestemming actief voor ${s21.allowedLabels.join(', ')}. ${mitzRouteNote}`
             : `Conceptkeuze in MijnMitz (${s21.allowedLabels.join(', ')}) — nog op te slaan in stap 2.1. ${mitzRouteNote}`));
       return {
         eyebrow: 'Scenario 2 · Stap 2.1',
@@ -3699,67 +3933,55 @@
           caption: s21.no
             ? 'Geen Mitz-toestemming en geen NVI-record: cliënt blijft onvindbaar.'
             : (s21.nviActive
-              ? (mitzDenied ? 'NVI-verwijzing staat aan, maar Mitz staat op geen toestemming.' : 'Mitz-toestemming en NVI-verwijzing zijn afgestemd op de gekozen instellingen.')
-              : 'Geen NVI-lokalisatierecord aangemeld: andere zorgverleners vinden deze organisatie niet automatisch.'),
+              ? (mitzDenied ? 'NVI-registratie staat aan, maar Mitz-notificatie meldt geen toestemming.' : 'Mitz-toestemming en NVI-registratie zijn afgestemd op de gekozen instellingen.')
+              : 'Geen NVI-registratie aangemeld: andere zorgverleners vinden deze organisatie niet automatisch.'),
           packets
         },
         nodes: [
-          { cls:'mitz', ic:'T', name: isSamen ? 'Toestemming vastleggen (Samen naar MijnMitz)' : 'Toestemming vastleggen (MijnMitz — eigen telefoon)', desc: mitzDesc, tech: mitzDenied ? `Mitz consent: NONE (Deny)` : `${isSamen ? 'SSO XIS → samen.mijnmitz.nl (BSN)' : 'DigiD → profiel.mijnmitz.nl'} · PUT consent (allowed=[${s21.allowedLabels.join(', ')}] → Permit)`, stateCls: mitzDenied ? 'deny' : '' },
-          { cls:'nvi', ic:'L', name:'Lokalisatie aanmelden (NVI)', desc: s21.nviActive ? 'Er wordt alleen een verwijzing (pointer) op pseudoniem aangemeld, géén dossierinhoud.' : 'Geen lokalisatierecord aangemeld: niemand kan zien dat deze GGZ/Wmo-relatie bestaat.', tech: s21.nviActive ? `POST /nvi/List (subject=pseu-[geredigeerd], custodian=00000501) → 201 Created` : `NVI List: niet gepubliceerd`, stateCls: s21.nviActive ? '' : 'warn' }
+          { cls:'mitz', ic:'T', name: isSamen ? 'Toestemming vastleggen (Samen naar MijnMitz)' : 'Toestemming (MijnMitz) & Mitz-notificatie', desc: mitzDesc, tech: mitzDenied ? `POST /mitz/notify (Consent-Mitz-Notify|3.8.0: status=inactive, geen toestemming)` : `${isSamen ? 'SSO XIS → samen.mijnmitz.nl (BSN)' : 'DigiD → profiel.mijnmitz.nl → POST /mitz/notify (via Subscription)'} · permit=[${s21.allowedLabels.join(', ')}]`, stateCls: mitzDenied ? 'deny' : '' },
+          { cls:'nvi', ic:'L', name:'Lokalisatie aanmelden (NVI v26.2.0)', desc: s21.nviActive ? 'Er wordt uitsluitend één Patient-verwijzing op pseudoniem aangemeld (GF-LOC-1) — géén dossierinhoud, géén datacategorieën en geen Mitz-check bij registratie.' : 'Geen NVI-registratie aangemeld: niemand kan zien dat deze GGZ/Wmo-relatie bestaat.', tech: s21.nviActive ? `POST /nvi/Patient (identifier=pseu-[geredigeerd], managingOrganization=URA|00000501) → 201 Created` : `NVI Patient: niet geregistreerd`, stateCls: s21.nviActive ? '' : 'warn' }
         ],
-        assumption: '<b>Aannames & bespreekpunten GGZ / Mitz:</b> (1) Via de schakelaar <b>Mitz-route</b> in de presentatiebalk wissel je tussen <b>Eigen telefoon (cutscene met DigiD)</b> en <b>Samen naar MijnMitz (XIS-knop via SSO, geen DigiD)</b> — beide bestaan echt bij VZVZ, maar Samen naar MijnMitz is vandaag nog niet live in Nedap Ons/Wmo. (2) Gemeentelijke <b>Wmo / ambulante begeleiding</b> valt nu buiten de 7 officiële Mitz-categorieën (demo-aanname). (3) Is automatisch aanmelden in de NVI werkbaar in de GGZ of te gevoelig?'
+        assumption: '<b>Aannames & bespreekpunten GGZ / Mitz:</b> (1) Via <b>Mitz</b> in de presentatiebalk wissel je tussen <b>Eigen telefoon (cutscene)</b> en <b>Samen naar MijnMitz (XIS)</b>; bij eigen telefoon ziet het ECD de keuze pas na een Mitz-abonnement (<code>POST /mitz/Subscription</code> → <code>Consent-Mitz-Notify</code>). (2) Gemeentelijke <b>Wmo / ambulante begeleiding</b> valt nu buiten de 7 officiële Mitz-categorieën (demo-aanname). (3) NVI-registratie vereist geen Mitz-check, maar is gevoelig in de GGZ.'
       };
     }
 
     if (id === '2.2') {
-      const s21 = getS21Status();
       const med = state.s22MedSaved;
-      const consentOk = state.s22ConsentChecked && s21.allowGpShare;
-      const sent = state.s22ReportSent && consentOk;
-      const mitzChecked = sent || state.s22ConsentError || !consentOk;
-      const activeNodes = ['dezi', 'lrza', ...(mitzChecked ? ['mitz'] : []), ...(med ? ['nvi'] : [])];
+      const sent = state.s22ReportSent;
+      const activeNodes = ['dezi', 'lrza', ...(med ? ['nvi'] : [])];
       const activePaths = [
         'dezi',
         ...(med ? ['nvi'] : []),
-        ...(sent ? ['lrza', 'mitz-left', 'exchange'] : (mitzChecked ? ['mitz-left'] : []))
+        ...(sent ? ['lrza', 'exchange'] : ['lrza'])
       ];
       const packets = [
-        ...(med ? [{ path:'#p-nvi', lbl:'NVI MED', delay:'0s' }] : []),
-        ...(mitzChecked ? [
-          { path:'#p-mitz-left', lbl:'MAG DIT?', delay: med ? '0.55s' : '0s' },
-          { path:'#p-mitz-left', lbl: consentOk ? 'MITZ ✓' : 'MITZ ✕', delay: med ? '1.1s' : '0.6s', rev:true }
-        ] : []),
-        ...(sent ? [{ path:'#p-exchange', lbl:'VERSLAG', delay: med ? '1.65s' : '1.2s' }] : [])
+        ...(med ? [{ phase:'nvi', path:'#p-nvi', lbl:'NVI PATIENT', short:'1. NVI', desc:'GGZ Midden (URA 00000511) registreert Jan in de NVI (GF-LOC-1, één registratie per patiënt/organisatie).', delay:'0s' }] : []),
+        ...(sent ? [
+          { phase:'lrza', path:'#p-lrza', lbl:'LRZa?', short: med ? '2. LRZa' : '1. LRZa', desc:'LRZa zoekt het correspondentie-/eOverdracht-endpoint van Huisartsenpraktijk Van Dijk op.', delay: med ? '0.6s' : '0s' },
+          { phase:'data', path:'#p-exchange', lbl:'VERSLAG', short: med ? '3. Verzenden' : '2. Verzenden', desc:'Consultverslag verzonden naar de verwijzend huisarts op basis van veronderstelde toestemming (geen losse Mitz-check).', delay: med ? '1.2s' : '0.65s' }
+        ] : [])
       ];
       return {
         eyebrow: 'Scenario 2 · Stap 2.2',
         title: 'Psychiater: verwijzing, medicatie (NVI) & verslag terug',
-        summary: 'Bestaande sessie + LRZa + NVI + Mitz',
+        summary: 'Bestaande sessie + LRZa + NVI (veronderstelde toestemming)',
         svg: {
           leftName: 'GGZ Midden (Psychiater)', leftSys: 'Nedap Ons + EVS', leftActor: 'dr. R. Koster (01.000)', leftUra: 'URA 00000511',
-          rightName: 'Huisarts Van Dijk', rightSys: 'HIS · Ontvanger',
+          rightName: 'Huisarts Van Dijk', rightSys: 'HIS · Verwijzer',
           nodes: activeNodes,
           paths: activePaths,
-          locks: {
-            id:'open', rol:'open',
-            mitz: !consentOk ? 'deny' : (sent ? 'open' : ''),
-            query: sent ? 'open' : (!consentOk ? 'deny' : '')
-          },
-          mitzState: !consentOk ? 'no' : (sent ? 'ok' : 'mid'),
-          caption: !s21.allowGpShare
-            ? 'Mitz-toestemming voor huisarts staat uit (stap 2.1): consultverslag wordt geblokkeerd.'
-            : (!state.s22ConsentChecked
-              ? 'Toestemming is uitgevinkt: consultverslag wordt niet verzonden.'
-              : (sent
-                ? (med ? 'Medicatie aangemeld bij NVI en consultverslag verzonden naar huisarts.' : 'Consultverslag verzonden naar huisarts (medicatie nog niet vastgelegd).')
-                : (med ? 'Medicatie aangemeld bij NVI; consultverslag staat klaar om te verzenden.' : 'Psychiater leest verwijzing — leg medicatie vast en verzend verslag.'))),
+          locks: { id:'open', rol:'open', query: sent ? 'open' : '' },
+          mitzState: 'mid',
+          caption: sent
+            ? (med ? 'Jan aangemeld in NVI en consultverslag via LRZa teruggestuurd naar verwijzend huisarts (veronderstelde toestemming).' : 'Consultverslag via LRZa teruggestuurd naar verwijzend huisarts (veronderstelde toestemming).')
+            : (med ? 'Jan aangemeld in NVI; consultverslag staat klaar om te verzenden.' : 'Psychiater leest verwijzing — leg medicatie vast en stuur het consultverslag terug.'),
           packets
         },
         nodes: [
           { cls:'dezi', ic:'D', name:'Bestaande sessie (Dezi v0.9)', desc:'Psychiater werkt al ingelogd met BIG-rolcode 01.000 (Arts) onder GGZ Midden (geen nieuwe Dezi-login).', tech:`Actieve sessie: dezi=${p.dezi_nummer}, rol_code=01.000, ura=00000511` },
-          { cls:'lrza', ic:'Ad', name:'Adressering — Verwijzing ontvangen & verslag terug', desc: sent ? 'Consultverzoek ontvangen en consultverslag via het Landelijk Adresboek (LRZa) teruggestuurd naar de huisarts.' : 'Consultverzoek van huisarts ontvangen via LRZa; verslag is nog niet verzonden.', tech: sent ? `GET /mcsd/Endpoint?org=URA|00000599 → POST /correspondence → 201 Created` : `GET /mcsd/Endpoint?org=URA|00000599 (verslag wacht op verzending)` },
-          { cls:'nvi', ic:'L', name:'Lokalisatie aanmelden (NVI)', desc: med ? 'Nieuwe medicatie (EVS) is opgeslagen en aangemeld als lokalisatierecord bij de NVI.' : 'Nog niet aangemeld — klik op ‘Medicatie vastleggen’ om de medicatie in EVS op te slaan en bij de NVI te registreren.', tech: med ? `POST /nvi/List (category=MedicationRequest, custodian=00000511) → 201 Created` : `NVI MedicationRequest: nog niet gepubliceerd`, stateCls: med ? '' : 'warn' },
-          { cls:'mitz', ic:'T', name:'Toestemming (Mitz)', desc: !s21.allowGpShare ? 'Geen toestemming in Mitz (stap 2.1): het consultverslag mag niet naar de huisarts worden verstuurd.' : (!state.s22ConsentChecked ? 'Toestemming ontbreekt (uitgevinkt): verzending naar de huisarts is geblokkeerd.' : (sent ? 'Toestemming bevestigd: verslag is verzonden naar de huisarts.' : 'Voor verzending wordt gecontroleerd of toestemming van de cliënt aanwezig is.')), tech: !consentOk ? `POST /mitz/xacml → Deny (verzending geblokkeerd)` : (sent ? `POST /mitz/xacml → Permit` : `Mitz/consent check: gereed voor controle`), stateCls: !consentOk ? 'deny' : '' }
+          { cls:'lrza', ic:'Ad', name:'Adressering — Verwijzing ontvangen & verslag terug', desc: sent ? 'Consultverzoek ontvangen en consultverslag via het Landelijk Adresboek (LRZa) teruggestuurd naar de verwijzend huisarts.' : 'Consultverzoek van huisarts ontvangen via LRZa; verslag is nog niet verzonden.', tech: sent ? `GET /mcsd/Endpoint?org=URA|00000599 → POST /correspondence → 201 Created` : `GET /mcsd/Endpoint?org=URA|00000599 (verslag wacht op verzending)` },
+          { cls:'nvi', ic:'L', name:'Lokalisatie aanmelden (NVI v26.2.0)', desc: med ? 'GGZ Midden registreert een Patient-verwijzing op pseudoniem in de NVI (zonder datacategorieën; één registratie dekt het dossier van GGZ Midden).' : 'Nog niet aangemeld — klik op ‘Medicatie vastleggen’ om het dossier bij de NVI te registreren.', tech: med ? `POST /nvi/Patient (identifier=pseu-[geredigeerd], managingOrganization=URA|00000511) → 201 Created` : `NVI Patient: nog niet geregistreerd`, stateCls: med ? '' : 'warn' },
+          { cls:'auth', ic:'A', name:'Veronderstelde toestemming (terugkoppeling op verwijzing)', desc:'Het terugsturen van een consultverslag aan de verwijzend huisarts gebeurt op basis van veronderstelde toestemming binnen de verwijsrelatie — er is geen aparte toestemmingscheckbox of Mitz-check nodig. Mitz blijft wel gelden voor latere externe opvragingen (2.3–2.4).', tech:`Lokale referral-consent (veronderstelde toestemming; geen losse Mitz-check bij verzenden)` }
         ],
         assumption: ''
       };
@@ -3775,38 +3997,38 @@
       return {
         eyebrow: 'Scenario 2 · Stap 2.3',
         title: mismatch ? 'URA-mismatch geblokkeerd door Ons (Optie 1)' : (mitzDeniedAll ? 'Ingelogd onder GGZ Midden — externe bronnen geweigerd door Mitz' : (mitzPartial ? `Ingelogd onder GGZ Midden — gedeeltelijke Mitz-toestemming (${allowedSources.join(', ')})` : 'Freelance verpleegkundige: Dezi ‘Kies profiel’')),
-        summary: 'Dezi v0.9 (multi-org) + NVI + Mitz',
+        summary: 'Dezi v0.9 (multi-org) + NVI + LRZa + Mitz',
         svg: {
           leftName: state.s23LoggedIn ? 'GGZ Midden' : (mismatch ? 'GGZ Noord (MISMATCH!)' : 'Ons login (GGZ Midden)'),
           leftSys: state.deziFlow ? 'auth.dezi.nl (neutraal)' : 'Nedap Ons · Netwerkzorg',
           leftActor: 'N. de Groot (30.000)',
           leftUra: state.s23LoggedIn ? 'URA 00000511 ✓' : (mismatch ? 'URA 00000522 ≠ 00000511' : 'Wacht op Dezi-login'),
           rightName: mitzPartial ? `${allowedSources.join(', ')} (${deniedSources.join(', ')} ✕)` : 'Huisarts & Wmo',
-          rightSys: 'Externe bronnen (NVI)',
-          nodes: state.s23LoggedIn ? ['dezi','nvi','mitz'] : ['dezi'],
-          paths: state.s23LoggedIn ? (mitzDeniedAll ? ['dezi','nvi','mitz-right'] : ['dezi','nvi','mitz-right','exchange']) : ['dezi'],
-          locks: state.s23LoggedIn ? (mitzDeniedAll ? { id:'open', rol:'open', mitz:'deny', query:'deny' } : (mitzPartial ? { id:'open', rol:'open', mitz:'open', query:'open' } : { id:'open', rol:'open', mitz:'open', query:'open' })) : (mismatch ? { id:'deny' } : {}),
+          rightSys: 'Externe bronnen (NVI → LRZa)',
+          nodes: state.s23LoggedIn ? ['dezi','nvi','lrza','mitz'] : ['dezi'],
+          paths: state.s23LoggedIn ? (mitzDeniedAll ? ['dezi','nvi','lrza','mitz-right'] : ['dezi','nvi','lrza','mitz-right','exchange']) : ['dezi'],
+          locks: state.s23LoggedIn ? (mitzDeniedAll ? { id:'open', rol:'open', mitz:'deny', query:'deny' } : { id:'open', rol:'open', mitz:'open', query:'open' }) : (mismatch ? { id:'deny' } : {}),
           mitzState: mismatch || mitzDeniedAll ? 'no' : (state.s23LoggedIn ? (mitzPartial ? 'mid' : 'ok') : 'mid'),
-          caption: mismatch ? 'Optie 1 mismatch-blokkade: URA 00000522 past niet bij GGZ Midden (00000511).' : (mitzDeniedAll ? 'Mitz-toestemming uit stap 2.1 staat uit: alleen eigen instellingsgegevens zichtbaar.' : (mitzPartial ? `Gedeeltelijke toestemming (stap 2.1): ${allowedSources.join(', ')} toegestaan; ${deniedSources.join(', ')} geweigerd door Mitz.` : (state.s23LoggedIn ? 'Profiel GGZ Midden actief; actuele informatie opgehaald.' : 'Klik ‘Inloggen met Dezi’ → neutraal auth.dezi.nl → Kies profiel (2 werkgevers).'))),
+          caption: mismatch ? 'Optie 1 mismatch-blokkade: URA 00000522 past niet bij GGZ Midden (00000511).' : (mitzDeniedAll ? 'Mitz-toestemming uit stap 2.1 staat uit: alleen eigen instellingsgegevens zichtbaar.' : (mitzPartial ? `Gedeeltelijke toestemming (stap 2.1): ${allowedSources.join(', ')} toegestaan; ${deniedSources.join(', ')} geweigerd door Mitz.` : (state.s23LoggedIn ? 'Profiel GGZ Midden actief; actuele informatie via NVI → LRZa → Mitz opgehaald.' : 'Klik ‘Inloggen met Dezi’ → neutraal auth.dezi.nl → Kies profiel (2 werkgevers).'))),
           packets: state.s23LoggedIn && !mitzDeniedAll
             ? [
-                { path:'#p-nvi', lbl:'NVI WAAR?', delay:'0s' },
-                { path:'#p-mitz-right', lbl:'MAG DIT?', delay:'0.55s' },
-                { path:'#p-mitz-right', lbl: mitzPartial ? 'DEELS ✓' : 'MITZ ✓', delay:'1.1s', rev:true },
-                { path:'#p-exchange', lbl: mitzPartial ? allowedSources[0].toUpperCase() : 'DOSSIER', delay:'1.65s', rev:true }
+                { phase:'nvi', path:'#p-nvi', lbl:'NVI WAAR?', short:'1. NVI', desc:'NVI vindt URA’s van betrokken organisaties op pseudoniem.', delay:'0s' },
+                { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:'LRZa vertaalt de URA’s naar namen en FHIR-endpoints.', delay:'0.55s' },
+                { phase:'mitz', path:'#p-mitz-right', lbl: mitzPartial ? 'DEELS ✓' : 'MITZ ✓', short:'3. Mitz', desc:'Bronnen controleren toestemming bij Mitz (gesloten vraag).', delay:'1.1s', rev:true },
+                { phase:'data', path:'#p-exchange', lbl: mitzPartial ? allowedSources[0].toUpperCase() : 'DOSSIER', short:'4. Dossier', desc:'Toegestane actuele informatie wordt getoond in Nedap Ons.', delay:'1.65s', rev:true }
               ]
             : (mitzDeniedAll
               ? [
-                  { path:'#p-mitz-right', lbl:'MAG DIT?', delay:'0s' },
-                  { path:'#p-mitz-right', lbl:'MITZ NEE ✕', delay:'0.7s', rev:true }
+                  { phase:'nvi', path:'#p-nvi', lbl:'NVI WAAR?', short:'1. NVI', desc:'NVI zoekt betrokken URA’s op pseudoniem.', delay:'0s' },
+                  { phase:'mitz', path:'#p-mitz-right', lbl:'MITZ NEE ✕', short:'2. Mitz (Nee)', desc:'Mitz geeft Nee (stap 2.1); externe bronnen leveren niets uit.', delay:'0.7s', rev:true }
                 ]
               : [])
         },
         nodes: [
           { cls:'dezi', ic:'D', name:'Dezi v0.9 profielselectie (‘Kies profiel’)', desc:'N. de Groot werkt voor 2 werkgevers (GGZ Midden en GGZ Noord). Dezi v0.9 kent geen login_hint of URA-parameter op /authorize; de gebruiker kiest daarom zelf in auth.dezi.nl (alleen echte verklaring-velden, geen afdeling of patiënt).', tech: state.s23LoggedIn ? `OIDC /authorize → auth.dezi.nl Kies profiel → verklaring(ura=00000511, rol_code=30.000)` : (mismatch ? `OIDC /userinfo → abonnee_nummer=00000522 ≠ verwachte URA 00000511 → geblokkeerd` : `Wacht op OIDC /authorize (zonder login_hint)`), stateCls: mismatch ? 'deny' : '' },
-          { cls:'auth', ic:'A', name: mismatch ? 'Client-side URA-controle (Optie 1 — afgeleide beveiliging)' : 'Lokalisatie, Toestemming & Autorisatie', desc: mismatch ? 'Nedap Ons valideert abonnee_nummer bij terugkomst en blokkeert toegang bij een mismatch. Dit is een afgeleide beveiliging (gesignaleerd door Rein Krul en Openline), geen officieel CIBG-foutscherm.' : (mitzDeniedAll ? 'Organisatiecontext klopt, maar door geweigerde toestemming in stap 2.1 geven huisarts en Wmo geen externe gegevens vrij.' : (mitzPartial ? `Gedeeltelijke toestemming in Mitz (stap 2.1): bron ${allowedSources.join(', ')} levert gegevens aan; bron ${deniedSources.join(', ')} weigert op basis van ontbrekende toestemming.` : (state.s23LoggedIn ? 'Met URA van GGZ Midden en BIG-rol Verpleegkundige (30.000) worden huisartsen- en Wmo-gegevens opgehaald.' : 'Na keuze van GGZ Midden worden toegestane gegevens bij huisarts en Wmo opgehaald.'))), tech: mismatch ? `Client check: verklaring.abonnee_nummer ("00000522") !== expected ("00000511") → Block` : (mitzDeniedAll ? `POST /mitz/xacml (Huisarts, Wmo) → Deny (stap 2.1)` : (mitzPartial ? `POST /mitz/xacml: ${allowedSources.join(',')}=Permit · ${deniedSources.join(',')}=Deny` : (state.s23LoggedIn ? `NVI + Mitz(Huisarts=Permit, Wmo=Permit) + FHIR GET → 200 OK` : `In afwachting van Dezi-authenticatie`))), stateCls: mismatch || mitzDeniedAll ? 'deny' : (mitzPartial ? 'warn' : '') }
+          { cls:'auth', ic:'A', name: mismatch ? 'Client-side URA-controle (Optie 1 — afgeleide beveiliging)' : 'Lokalisatie (NVI), Adressering (LRZa) & Toestemming (Mitz)', desc: mismatch ? 'Nedap Ons valideert abonnee_nummer bij terugkomst en blokkeert toegang bij een mismatch. Dit is een afgeleide beveiliging (gesignaleerd door Rein Krul en Openline), geen officieel CIBG-foutscherm.' : (mitzDeniedAll ? 'Organisatiecontext klopt, maar door geweigerde toestemming in stap 2.1 geven huisarts en Wmo geen externe gegevens vrij.' : (mitzPartial ? `Gedeeltelijke toestemming in Mitz (stap 2.1): bron ${allowedSources.join(', ')} levert gegevens aan; bron ${deniedSources.join(', ')} weigert op basis van ontbrekende toestemming.` : (state.s23LoggedIn ? 'Met URA van GGZ Midden en BIG-rol Verpleegkundige (30.000) worden via NVI + LRZa + Mitz de huisartsen- en Wmo-gegevens opgehaald.' : 'Na keuze van GGZ Midden worden toegestane gegevens bij huisarts en Wmo opgehaald.'))), tech: mismatch ? `Client check: verklaring.abonnee_nummer ("00000522") !== expected ("00000511") → Block` : (mitzDeniedAll ? `POST /mitz/xacml (Huisarts, Wmo) → Deny (stap 2.1)` : (mitzPartial ? `POST /mitz/xacml: ${allowedSources.join(',')}=Permit · ${deniedSources.join(',')}=Deny` : (state.s23LoggedIn ? `NVI → LRZa → Mitz(Permit) + FHIR GET → 200 OK` : `In afwachting van Dezi-authenticatie`))), stateCls: mismatch || mitzDeniedAll ? 'deny' : (mitzPartial ? 'warn' : '') }
         ],
-        assumption: '<b>Aannames (Dezi v0.9 + Test Suite v1.1, dec 2026):</b> (1) Dezi heeft geen login_hint/URA-scoping op /authorize; de mismatch-blokkade in Ons (Optie 1) is een afgeleide client-side check (Rein Krul / Openline), geen officieel CIBG-scherm. (2) Dezi authenticeert alleen lokale inlog; ketenauthenticatie gebruikt in Knooppunt v0.12.0 voorlopig NutsEmployeeCredential.'
+        assumption: '<b>Aannames (Dezi v0.9 + Test Suite v1.1, dec 2026):</b> (1) Dezi heeft geen login_hint/URA-scoping op /authorize; we laten het mismatch-gedrag bewust in de demo om werkveld-feedback op dit anti-pattern op te halen (incl. mogelijke edge case met 2 rollen in één systeem). (2) Dezi authenticeert alleen lokale inlog; ketenauthenticatie gebruikt in Knooppunt v0.12.0 voorlopig NutsEmployeeCredential.'
       };
     }
 
@@ -3818,41 +4040,45 @@
       const blocked = noBig || consentDenied;
       return {
         eyebrow: 'Scenario 2 · Stap 2.4',
-        title: !fetched ? 'Begeleider staat klaar om zorginformatie op te halen' : (noBig ? 'Toggle A: Geen BIG-rol in Dezi (rol_code: null)' : (consentDenied ? 'Opvraag geweigerd door ontbrekende Mitz-toestemming (stap 2.1)' : 'Begeleider inzage & rolgebaseerd filteren')),
-        summary: 'Dezi v0.9 + NVI + Mitz + Autorisatie',
+        title: !fetched ? 'Begeleider staat klaar om zorginformatie op te halen' : (noBig ? 'Toggle A: Geen BIG-rol in Dezi (rol_code: null)' : (consentDenied ? 'Opvraag geweigerd door ontbrekende Mitz-toestemming (stap 2.1)' : 'Begeleider inzage & lokale rolfiltering')),
+        summary: 'Dezi v0.9 + NVI + LRZa + Mitz + Lokale rolfiltering',
         svg: {
           leftName: 'Welzijn Midden (Wmo)', leftSys: 'Nedap Ons · Netwerkzorg', leftActor: 'S. Vermeer (begeleider)', leftUra: noBig ? 'rol_code: null (geen BIG)' : 'URA 00000501 · 30.000',
-          rightName: 'Huisarts & GGZ Midden', rightSys: 'Bronnen · Autorisatie',
-          nodes: !fetched ? ['dezi'] : (noBig ? ['dezi'] : ['dezi','nvi','mitz']),
-          paths: !fetched ? ['dezi'] : (noBig ? ['dezi','exchange'] : (consentDenied ? ['dezi','nvi','mitz-right'] : ['dezi','nvi','mitz-right','exchange'])),
+          rightName: 'Huisarts & GGZ Midden', rightSys: 'Bronnen (NVI → LRZa)',
+          nodes: !fetched ? ['dezi'] : (noBig ? ['dezi','mitz'] : ['dezi','nvi','lrza','mitz']),
+          paths: !fetched ? ['dezi'] : (noBig ? ['dezi','mitz-right','exchange'] : (consentDenied ? ['dezi','nvi','lrza','mitz-right'] : ['dezi','nvi','lrza','mitz-right','exchange'])),
           locks: !fetched ? { id:'open' } : (noBig ? { id:'open', rol:'deny', mitz:'deny', query:'deny' } : (consentDenied ? { id:'open', rol:'open', mitz:'deny', query:'deny' } : { id:'open', rol:'open', mitz:'open', query:'open' })),
           mitzState: !fetched ? 'mid' : (blocked ? 'no' : 'ok'),
-          caption: !fetched ? 'Klik op ‘Zorginformatie ophalen’ om de netwerkopvraag te starten.' : (noBig ? 'Lokaal Ons blijft werken via dezi_nummer, maar externe opvraag stuit op lege rol_code.' : (consentDenied ? 'Bron vroeg Mitz om toestemming en kreeg Nee (stap 2.1).' : 'NVI vond bronnen → bron vroeg Mitz (✓) → bron filtert psychiaterverslag weg.')),
+          caption: !fetched ? 'Klik op ‘Zorginformatie ophalen’ om de netwerkopvraag te starten.' : (noBig ? 'Lokaal Ons blijft werken via dezi_nummer, maar Mitz/Knooppunt vereist een rolcode (validateMitzInput).' : (consentDenied ? 'Bron vroeg Mitz om toestemming en kreeg Nee (stap 2.1).' : 'NVI vond URA’s → LRZa gaf endpoints → Mitz akkoord (✓) → Ons filtert psychiaterverslag lokaal op rol.')),
           packets: !fetched ? [] : (noBig
-            ? [{ path:'#p-exchange', lbl:'403 GEWEIGERD', delay:'0s' }]
+            ? [
+                { phase:'mitz', path:'#p-mitz-right', lbl:'ROL ONTBREEKT', short:'1. Mitz-rolcheck', desc:'Knooppunt/Mitz (gesloten vraag) vereist een niet-lege rolcode (SubjectRole) — zonder BIG-rol of mandaat mislukt de check.', delay:'0s' },
+                { phase:'data', path:'#p-exchange', lbl:'403 GEWEIGERD', short:'2. Geblokkeerd', desc:'Externe opvraag geweigerd; lokaal dossier in Ons blijft gewoon bruikbaar.', delay:'0.75s', rev:true }
+              ]
             : (consentDenied
               ? [
-                  { path:'#p-nvi', lbl:'NVI WAAR?', delay:'0s' },
-                  { path:'#p-mitz-right', lbl:'MAG DIT?', delay:'0.6s' },
-                  { path:'#p-mitz-right', lbl:'MITZ NEE ✕', delay:'1.2s', rev:true }
+                  { phase:'nvi', path:'#p-nvi', lbl:'NVI WAAR?', short:'1. NVI', desc:'NVI zoekt betrokken URA’s op pseudoniem.', delay:'0s' },
+                  { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:'LRZa levert namen en FHIR-endpoints.', delay:'0.6s' },
+                  { phase:'mitz', path:'#p-mitz-right', lbl:'MITZ NEE ✕', short:'3. Mitz (Nee)', desc:'Bron controleert Mitz en krijgt Nee (stap 2.1) — geen gegevens vrijgegeven.', delay:'1.2s', rev:true }
                 ]
               : [
-                  { path:'#p-nvi', lbl:'NVI WAAR?', delay:'0s' },
-                  { path:'#p-mitz-right', lbl:'MAG DIT?', delay:'0.55s' },
-                  { path:'#p-mitz-right', lbl:'MITZ ✓', delay:'1.1s', rev:true },
-                  { path:'#p-exchange', lbl:'GEFILTERD', delay:'1.65s', rev:true }
+                  { phase:'nvi', path:'#p-nvi', lbl:'NVI WAAR?', short:'1. NVI', desc:'NVI vindt URA 00000599 (Huisarts) en 00000511 (GGZ Midden) op pseudoniem.', delay:'0s' },
+                  { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:'LRZa koppelt organisatienamen en FHIR-endpoints aan de URA’s.', delay:'0.55s' },
+                  { phase:'mitz', path:'#p-mitz-right', lbl:'MITZ ✓', short:'3. Mitz', desc:'Bronnen controleren toestemming bij Mitz (gesloten vraag → Permit).', delay:'1.1s', rev:true },
+                  { phase:'data', path:'#p-exchange', lbl:'DOSSIER', short:'4. Lokaal filter', desc:'Gegevens komen binnen in Ons; het psychiaterverslag wordt lokaal op rol gefilterd (niet in Knooppunt-PDP).', delay:'1.65s', rev:true }
                 ]))
         },
         nodes: [
-          { cls:'dezi', ic:'D', name:'Dezi v0.9 verklaring (optionele BIG-rolcode)', desc: noBig ? 'In Dezi v0.9 is rol_code optioneel (alleen BIG / beschermde titels). Lokale toegang in Ons blijft normaal werken via dezi_nummer, maar niet-BIG rollen en mandaten zijn landelijk nog onopgelost.' : 'Identiteit (dezi_nummer), organisatie (URA) en BIG-rolcode worden meegestuurd in de aanvraag.', tech: noBig ? `verklaring: { dezi_nummer: "900050112", abonnee_nummer: "00000501", rol_code: null }` : `verklaring: { dezi_nummer: "900050112", abonnee_nummer: "00000501", rol_code: "30.000" }`, stateCls: noBig ? 'warn' : '' },
-          { cls:'auth', ic:'A', name:'Toestemming (Mitz) & autorisatie aan de bron', desc: !fetched ? 'Klik op ‘Zorginformatie ophalen’ om te zien wat de begeleider wél en niet ontvangt.' : (noBig ? 'Zonder erkende rolcode blokkeert het bronbeleid of de Mitz-rolvereiste externe opvragingen (standaard geblokkeerd bij twijfel).' : (consentDenied ? 'De cliënt heeft in stap 2.1 geen Mitz-toestemming gegeven voor deze bronnen; er worden dus geen externe gegevens opgehaald.' : (state.s24ShowShielded && s21.allowWmoFromGgz ? 'Discussievariant (Toggle B): het scherm toont nu dat 1 document (psychiaterverslag) is afgeschermd.' : 'Standaard (“geen recht is niets zien”): alleen toegestane rapportages worden opgehaald; het psychiaterverslag wordt aan de bron weggefilterd zonder melding op het scherm.'))), tech: !fetched ? `Wacht op opvraag (Zorginformatie ophalen)` : (noBig ? `PDP / Mitz role check → Deny (rol_code=null) → 403 Forbidden` : (consentDenied ? `POST /mitz/xacml → Deny (geen toestemming in stap 2.1)` : `PDP filter: allow(${[s21.allowWmoFromGp ? 'Huisarts' : null, s21.allowWmoFromGgz ? 'GGZ-vpk' : null].filter(Boolean).join(', ')}) / omit(PsychiatristReport) → 200 OK`)), stateCls: fetched && blocked ? 'deny' : '' }
+          { cls:'dezi', ic:'D', name:'Dezi v0.9 verklaring (optionele BIG-rolcode)', desc: noBig ? 'In Dezi v0.9 is rol_code optioneel (alleen BIG / beschermde titels). Lokale toegang in Ons blijft normaal werken via dezi_nummer, maar Mitz (gesloten vraag) vereist in Knooppunt een rolcode (of mandaat via delegation_role_code).' : 'Identiteit (dezi_nummer), organisatie (URA) en BIG-rolcode worden meegestuurd in de aanvraag.', tech: noBig ? `verklaring: { dezi_nummer: "900050112", abonnee_nummer: "00000501", rol_code: null } → Mitz Missing subject user role` : `verklaring: { dezi_nummer: "900050112", abonnee_nummer: "00000501", rol_code: "30.000" }`, stateCls: noBig ? 'warn' : '' },
+          { cls:'auth', ic:'A', name:'Toestemming (Mitz) & lokale rolfiltering in het ECD', desc: !fetched ? 'Klik op ‘Zorginformatie ophalen’ om te zien wat de begeleider wél en niet ziet.' : (noBig ? 'Zonder erkende rolcode (of mandaat) blokkeert de Mitz-rolvereiste in Knooppunt de externe opvraag.' : (consentDenied ? 'De cliënt heeft in stap 2.1 geen Mitz-toestemming gegeven voor deze bronnen; er worden dus geen externe gegevens opgehaald.' : (state.s24ShowShielded && s21.allowWmoFromGgz ? 'Discussievariant (Toggle B): Ons toont nu een melding dat 1 rapportage lokaal buiten het rolprofiel valt. Knooppunt-PDP filtert namelijk géén losse documenten op rol aan de bron — dit is lokale ECD-filtering.' : 'Standaard: Knooppunt/Mitz geeft organisatie-toegang, en het ontvangende ECD (Ons) filtert het psychiaterverslag lokaal weg voor de rol begeleider (geen bron-PDP-regel in Knooppunt).'))), tech: !fetched ? `Wacht op opvraag (Zorginformatie ophalen)` : (noBig ? `component/pdp/mitz.go: Missing subject user role → Deny (403)` : (consentDenied ? `POST /mitz/xacml → Deny (geen toestemming in stap 2.1)` : `NVI → LRZa → Mitz(Permit) → 200 OK · lokale ECD-rolfiltering verbergt PsychiatristReport`)), stateCls: fetched && blocked ? 'deny' : '' }
         ],
-        assumption: '<b>Aannames & vervolg:</b> (1) rol_code is optioneel in Dezi v0.9; niet-BIG rollen en mandaten voor Wmo/begeleiding zijn nog open. (2) Toggle B (“1 document afgeschermd”) is puur een discussievariant. (3) Afsluiting in AI-video: Huisarts ontvangt het psychiaterverslag; POH-GGZ bekijkt afspraken uit Ons in het HIS.'
+        assumption: '<b>Aannames & vervolg (review Joris + Bastienne):</b> (1) Knooppunt-PDP filtert géén individuele documenten op rol aan de bron; het verbergen van het psychiaterverslag is dus lokale rolfiltering in het ECD (nog verifiëren bij Bastienne). (2) Toggle B (“1 rapportage buiten uw rolprofiel”) is een open UX-vraag: moet je melden dat er iets niet zichtbaar is als het voor jouw rol niet relevant zou moeten zijn? (3) Afsluiting in AI-video: Huisarts ontvangt psychiaterverslag; POH-GGZ bekijkt afspraken.'
       };
     }
 
     if (id === '3.1') {
       const saved = state.s31Saved;
+      const showSavedNvi = saved && !state.s31ShowLogin;
       const isDirect = state.s31DirectLoggedIn || state.s31ShowLogin;
       return {
         eyebrow: 'Scenario 3 · Stap 3.1',
@@ -3861,16 +4087,16 @@
         svg: {
           leftName: 'Huisarts Heerlen', leftSys: isDirect ? 'Vitaly · Directe Dezi-login' : 'HIS → Vitaly (lokale SSO)', leftActor: 'dr. P. Smeets (01.015)', leftUra: 'URA 00000810',
           rightName: 'NVI Verwijsindex', rightSys: 'Landelijke verwijzing',
-          nodes: saved ? ['dezi','nvi'] : ['dezi'],
-          paths: saved ? ['dezi','nvi'] : ['dezi'],
+          nodes: showSavedNvi ? ['dezi','nvi'] : ['dezi'],
+          paths: showSavedNvi ? ['dezi','nvi'] : ['dezi'],
           locks: { id:'open', rol:'open' },
           mitzState: 'ok',
-          caption: state.s31ShowLogin ? 'Facilitator-replay van ochtend-login: 1 werkgever → ‘Kies profiel’ wordt overgeslagen.' : (saved ? 'PZP opgeslagen in Vitaly; verwijzing op pseudoniem aangemeld in NVI.' : 'Klik op ‘PZP opslaan’ om vast te leggen en aan te melden bij de NVI.'),
-          packets: saved ? [{ path:'#p-nvi', lbl:'NVI PZP', delay:'0s' }] : []
+          caption: state.s31ShowLogin ? 'Facilitator-replay van ochtend-login: 1 werkgever → ‘Kies profiel’ wordt overgeslagen.' : (saved ? 'PZP opgeslagen in Vitaly; Patient-verwijzing op pseudoniem aangemeld in NVI (zonder consentvraag).' : 'Klik op ‘PZP opslaan’ om vast te leggen en aan te melden bij de NVI.'),
+          packets: showSavedNvi ? [{ phase:'nvi', path:'#p-nvi', lbl:'NVI PATIENT', short:'1. NVI', desc:'Huisarts (URA 00000810) registreert Mevr. Jansen op pseudoniem in de NVI (GF-LOC-1, zonder datacategorieën).', delay:'0s' }] : []
         },
         nodes: [
           { cls:'dezi', ic:'D', name: isDirect ? 'Directe Dezi-login (ochtend-replay)' : 'Authenticatie via lokale HIS-SSO (broker)', desc: isDirect ? 'Directe aanmelding via auth.dezi.nl (1 werkgeversprofiel → ‘Kies profiel’ overgeslagen per Test Suite v1.1 §3.2).' : 'Huisarts opent Vitaly vanuit Topicus HIS zonder nieuw inlogscherm. Dezi zelf biedt geen SSO; een lokale IdP/broker (bijv. Entra/Bastion) draagt de ochtendsessie over.', tech: isDirect ? `OIDC /authorize → auth.dezi.nl (1 profiel) → verklaring(ura=00000810, rol_code=01.015)` : `HIS IdP/Broker (ochtend-Dezi) → Vitaly sessie(ura=00000810, rol_code=01.015); frontchannel_logout_supported=false` },
-          { cls:'nvi', ic:'L', name:'Lokalisatie aanmelden (NVI)', desc: saved ? 'Bij het opslaan van het PZP is op de achtergrond een verwijzing op pseudoniem aangemeld bij de NVI (zonder inhoud te sturen).' : 'Nog in concept: zodra de huisarts op ‘PZP opslaan’ klikt, meldt het systeem op de achtergrond een verwijzing aan bij de NVI.', tech: saved ? `POST /nvi/List (subject=pseu-[geredigeerd], category=AdvanceDirectives) → 201 Created` : `NVI List: wacht op opslaan PZP`, stateCls: saved ? '' : 'warn' }
+          { cls:'nvi', ic:'L', name:'Lokalisatie aanmelden (NVI v26.2.0)', desc: saved ? 'Bij het opslaan van het PZP is op de achtergrond één Patient-verwijzing op pseudoniem aangemeld bij de NVI (zonder inhoud of datacategorieën).' : 'Nog in concept: zodra de huisarts op ‘PZP opslaan’ klikt, meldt het systeem op de achtergrond een verwijzing aan bij de NVI.', tech: saved ? `POST /nvi/Patient (identifier=pseu-[geredigeerd], managingOrganization=URA|00000810) → 201 Created` : `NVI Patient: wacht op opslaan PZP`, stateCls: saved ? '' : 'warn' }
         ],
         assumption: '<b>Aanname (Dezi v0.9):</b> Dezi biedt geen native SSO of uitlog (frontchannel_logout_supported: false). De lokale IdP/broker-koppeling vanuit HIS is door CIBG nog niet formeel gespecificeerd of goedgekeurd.'
       };
@@ -3880,33 +4106,34 @@
       const saved = state.s32Saved;
       return {
         eyebrow: 'Scenario 3 · Stap 3.2',
-        title: 'Wijkverpleging bekijkt PZP & meldt eigen afspraken aan',
-        summary: 'Bestaande sessie + NVI + Mitz + Auth',
+        title: saved ? 'Wijkzorg opgeslagen: NVI-registratie + Mitz abonneren' : 'Wijkverpleging bekijkt PZP van huisarts',
+        summary: saved ? 'NVI aanmelden + Mitz abonneren' : 'NVI + LRZa + Mitz (PZP huisarts)',
         svg: {
           leftName: 'Thuiszorg Zuid-Limburg', leftSys: 'Nedap Ons · Netwerkzorg', leftActor: 'E. Peeters (30.000)', leftUra: 'URA 00000820',
           rightName: 'Huisarts Heerlen (PZP)', rightSys: 'Open Line Vitaly · Bron',
-          nodes: ['dezi','nvi','mitz'],
-          paths: ['dezi','nvi','mitz-right','exchange'],
-          locks: { id:'open', rol:'open', mitz:'open', query:'open' },
-          mitzState: 'ok',
-          caption: saved ? 'Huisarts-PZP opgehaald (Mitz ✓); eigen wijkzorg-afspraken aangemeld (Mitz voor wijkzorg staat nog uit).' : 'Huisarts-PZP opgehaald (Mitz ✓); sla de eigen wijkzorg-afspraken op om ze aan te melden.',
+          nodes: saved ? ['dezi','nvi','mitz'] : ['dezi','nvi','lrza','mitz'],
+          paths: saved ? ['dezi','nvi','mitz-left'] : ['dezi','nvi','lrza','mitz-right','exchange'],
+          locks: saved ? { id:'open', rol:'open' } : { id:'open', rol:'open', mitz:'open', query:'open' },
+          mitzState: saved ? 'mid' : 'ok',
+          caption: saved
+            ? 'Eigen afspraken opgeslagen: aangemeld in NVI (GF-LOC-1) en geabonneerd bij Mitz op toekomstige toestemmingswijzigingen (géén toestemmingscheck).'
+            : 'Huisarts-PZP opgehaald via NVI → LRZa → Mitz (✓); sla de eigen wijkzorg-afspraken op om in NVI te registreren en te abonneren bij Mitz.',
           packets: saved
             ? [
-                { path:'#p-mitz-right', lbl:'MAG DIT?', delay:'0s' },
-                { path:'#p-mitz-right', lbl:'MITZ ✓', delay:'0.55s', rev:true },
-                { path:'#p-exchange', lbl:'PZP HUISARTS', delay:'1.1s', rev:true },
-                { path:'#p-nvi', lbl:'NVI WIJK', delay:'1.65s' }
+                { phase:'nvi', path:'#p-nvi', lbl:'NVI WIJK', short:'1. NVI aanmelden', desc:'Thuiszorg Zuid-Limburg (URA 00000820) registreert Mevr. Jansen op pseudoniem in de NVI (GF-LOC-1).', delay:'0s' },
+                { phase:'subscribe', path:'#p-mitz-left', lbl:'ABONNEREN', short:'2. Mitz abonneren', desc:'Ons abonneert zich bij Mitz (POST /mitz/Subscription) op toekomstige toestemmingswijzigingen — geen toestemmingscheck bij opslaan.', delay:'0.75s' }
               ]
             : [
-                { path:'#p-mitz-right', lbl:'MAG DIT?', delay:'0s' },
-                { path:'#p-mitz-right', lbl:'MITZ ✓', delay:'0.6s', rev:true },
-                { path:'#p-exchange', lbl:'PZP HUISARTS', delay:'1.2s', rev:true }
+                { phase:'nvi', path:'#p-nvi', lbl:'NVI WAAR?', short:'1. NVI', desc:'NVI vindt URA 00000810 (Huisarts Heerlen).', delay:'0s' },
+                { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:'LRZa levert naam en FHIR-endpoint van Huisartsenpraktijk Heerlen.', delay:'0.55s' },
+                { phase:'mitz', path:'#p-mitz-right', lbl:'MITZ ✓', short:'3. Mitz', desc:'Huisarts controleert Mitz (toestemming voor huisarts staat aan → Permit).', delay:'1.1s', rev:true },
+                { phase:'data', path:'#p-exchange', lbl:'PZP HUISARTS', short:'4. PZP', desc:'PZP van de huisarts wordt getoond in Nedap Ons.', delay:'1.65s', rev:true }
               ]
         },
         nodes: [
           { cls:'dezi', ic:'D', name:'Bestaande sessie (Dezi v0.9)', desc:'Wijkverpleegkundige werkt al ingelogd in Ons (geen nieuwe Dezi-login).', tech:`Actieve sessie: dezi=${p.dezi_nummer}, ura=00000820, rol_code=30.000` },
-          { cls:'nvi', ic:'L', name:'Ophalen PZP huisarts + aanmelden wijkzorg (NVI)', desc: saved ? 'Ons haalt het PZP van de huisarts op via NVI (toestemming staat aan) en heeft de verpleegkundige afspraken aangemeld bij de NVI.' : 'Ons haalt het PZP van de huisarts op via NVI; klik op opslaan om ook de eigen wijkzorg-afspraken aan te melden.', tech: saved ? `GET /nvi/List → 200 (00000810); POST /nvi/List (custodian=00000820) → 201` : `GET /nvi/List → 200 (00000810)` },
-          { cls:'mitz', ic:'T', name:'Let op voor stap 3.3: Mitz voor wijkverpleging staat nog UIT', desc:'Mevrouw heeft in Mitz wél toestemming gegeven voor de huisarts, maar (nog) niet voor Thuiszorg Zuid-Limburg. De SEH zal deze wijkzorg-afspraken in stap 3.3 daarom eerst niet zien.', tech:`Mitz(Huisarts)=Permit · Mitz(VVT/Wijkverpleging)=No consent`, stateCls:'warn' }
+          { cls:'nvi', ic:'L', name:'Ophalen PZP huisarts + aanmelden wijkzorg (NVI v26.2.0)', desc: saved ? 'Ons haalde eerder het PZP van de huisarts op (via NVI + LRZa) en heeft nu Thuiszorg Zuid-Limburg voor Mevr. Jansen geregistreerd in de NVI.' : 'Ons haalt het PZP van de huisarts op via NVI + LRZa; bij opslaan van eigen afspraken meldt Ons zich aan in de NVI.', tech: saved ? `POST /nvi/Patient (identifier=pseu-[geredigeerd], managingOrganization=URA|00000820) → 201 Created` : `POST /nvi/Patient/_search → 00000810 · GET /mcsd/Organization → Vitaly FHIR` },
+          { cls:'mitz', ic:'T', name: saved ? 'Abonneren bij Mitz (POST /mitz/Subscription)' : 'Let op voor stap 3.3: Mitz voor wijkverpleging staat nog UIT', desc: saved ? 'Bij het opslaan van eigen afspraken gebeurt géén toestemmingscheck bij Mitz, maar abonneert het ECD zich (POST /mitz/Subscription) op toekomstige toestemmingswijzigingen van Mevr. Jansen. Omdat VVT-toestemming nu nog uit staat, ziet de SEH wijkzorg in 3.3 eerst nog niet.' : 'Mevrouw heeft in Mitz wél toestemming gegeven voor de huisarts, maar (nog) niet voor Thuiszorg Zuid-Limburg. Bij opslaan abonneert Ons zich bij Mitz.', tech: saved ? `POST /mitz/Subscription (reason=OTV, patientid=[BSN], providerid=00000820, providertype=VVT) → 201 Created` : `Mitz(Huisarts)=Permit · Mitz(VVT/Wijkverpleging)=No consent`, stateCls: saved ? '' : 'warn' }
         ],
         assumption: '<b>Aanname:</b> De PZP-weergave in Nedap Ons is gemockt in de Ons Netwerkzorg-stijl (in Bastiennes video werd PZP Home niet geopend).'
       };
@@ -3919,7 +4146,7 @@
       return {
         eyebrow: 'Scenario 3 · Stap 3.3',
         title: mismatch ? 'Variant D: URA-mismatch geblokkeerd in Vitaly (Optie 1)' : (waitingLogin ? 'Variant D: Losse Dezi-login vanaf bureaublad' : 'SEH vóór Mitz-toestemming: wijkverpleging ontbreekt'),
-        summary: standalone ? 'Variant D (Dezi v0.9) + NVI + Mitz' : 'ZIS-SSO + NVI (landelijk!) + Mitz + Lokaal rolverschil',
+        summary: standalone ? 'Variant D (Dezi v0.9) + NVI + LRZa + Mitz' : 'ZIS-SSO + NVI (landelijk!) + LRZa + Mitz + Lokaal rolverschil',
         svg: {
           leftName: mismatch ? 'MUMC+ (MISMATCH!)' : 'Zuyderland MC (SEH)',
           leftSys: state.deziFlow ? 'auth.dezi.nl (neutraal)' : (standalone ? 'Open Line Vitaly (losse login)' : 'Open Line Vitaly (ZIS-SSO)'),
@@ -3930,12 +4157,12 @@
           paths: waitingLogin ? ['dezi'] : ['dezi','nvi','lrza','mitz-right','exchange'],
           locks: mismatch ? { id:'deny' } : (waitingLogin ? {} : { id:'open', rol:'open', mitz:'deny', query:'open' }),
           mitzState: waitingLogin ? (mismatch ? 'no' : 'mid') : 'no',
-          caption: mismatch ? 'Optie 1 mismatch-blokkade: MUMC+ (00000802) gekozen bij inloggen op Zuyderland (00000801).' : (waitingLogin ? 'Klik ‘Inloggen met Dezi’ op het Vitaly-inlogscherm om Zuyderland vs. MUMC+ te testen.' : 'NVI vindt ook Eindhoven (buiten regio!), maar Wijkverpleging wordt door Mitz geweigerd en niet getoond.'),
+          caption: mismatch ? 'Optie 1 mismatch-blokkade: MUMC+ (00000802) gekozen bij inloggen op Zuyderland (00000801).' : (waitingLogin ? 'Klik ‘Inloggen met Dezi’ op het Vitaly-inlogscherm om Zuyderland vs. MUMC+ te testen.' : 'NVI vindt ook Eindhoven (buiten regio!) → LRZa geeft namen/endpoints → Wijkverpleging geweigerd door Mitz en niet getoond.'),
           packets: waitingLogin ? [] : [
-            { path:'#p-nvi', lbl:'LANDELIJK', delay:'0s' },
-            { path:'#p-mitz-right', lbl:'WIJK MAG?', delay:'0.55s' },
-            { path:'#p-mitz-right', lbl:'WIJK: NEE', delay:'1.1s', rev:true },
-            { path:'#p-exchange', lbl:'2 BRONNEN', delay:'1.65s', rev:true }
+            { phase:'nvi', path:'#p-nvi', lbl:'LANDELIJK', short:'1. NVI', desc:'NVI vindt landelijk URA 00000810 (Heerlen) en 00000701 (Eindhoven); 00000820 blijft verborgen zonder Mitz-akkoord.', delay:'0s' },
+            { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:'LRZa vertaalt de URA’s naar Huisartsenpraktijk Heerlen en Catharina Ziekenhuis Eindhoven + FHIR-endpoints.', delay:'0.55s' },
+            { phase:'mitz', path:'#p-mitz-right', lbl:'WIJK: NEE', short:'3. Mitz', desc:'Huisarts en Eindhoven krijgen Permit; Thuiszorg Zuid-Limburg (VVT) heeft nog geen Mitz-toestemming (Deny).', delay:'1.1s', rev:true },
+            { phase:'data', path:'#p-exchange', lbl:'2 BRONNEN', short:'4. Vitaly', desc:'Vitaly toont de 2 toegestane bronnen automatisch (zonder handmatige knop) en past lokale SEH-rolregels toe.', delay:'1.65s', rev:true }
           ]
         },
         nodes: mismatch ? [
@@ -3943,11 +4170,11 @@
           { cls:'auth', ic:'A', name:'Client-side URA-controle in Vitaly (Optie 1 — afgeleide beveiliging)', desc:'Vitaly controleert abonnee_nummer tegen het verwachte ziekenhuis (Zuyderland · URA 00000801) en blokkeert toegang bij een mismatch. Dit is een afgeleide beveiliging (Rein Krul / Openline), geen officieel CIBG-foutscherm.', tech:`Client check: verklaring.abonnee_nummer ("00000802") !== expected ("00000801") → Block`, stateCls:'deny' }
         ] : [
           { cls:'dezi', ic:'D', name: standalone ? 'Directe Dezi-login (Variant D)' : 'Authenticatie via lokale ZIS-SSO (broker)', desc: standalone ? 'Via losse Dezi-login en ‘Kies profiel’ is Zuyderland Medisch Centrum (URA 00000801) gekozen.' : 'Opent Vitaly direct vanuit het ZIS zonder apart Dezi-scherm. Dezi zelf biedt geen SSO (frontchannel_logout_supported: false); een lokale IdP/broker (Entra/Bastion) draagt de ochtendsessie over.', tech: standalone ? `OIDC /authorize → Kies profiel → verklaring(ura=00000801, rol_code=${p.rol_code})` : `ZIS IdP/Broker (ochtend-Dezi) → Vitaly sessie(ura=00000801, rol_code=${p.rol_code})` },
-          { cls:'nvi', ic:'L', name:'Landelijke lokalisatie (NVI) — vindt ook Eindhoven!', desc:'Vitaly vindt automatisch zowel Huisarts Heerlen als Catharina Ziekenhuis Eindhoven (buiten Zuid-Limburg!). Beide bronnen zijn direct terug te zien in de samenvatting en linker navigatie.', tech:`GET /nvi/List?patient:identifier=pseu-[geredigeerd] → 00000810 (Heerlen), 00000701 (Eindhoven)` },
-          { cls:'mitz', ic:'T', name:'Ontbrekende Mitz-toestemming wijkverpleging', desc: state.s33ShowGeenReactie ? 'Discussievariant (Variant B): bron staat met “Geen reactie” in de lijst.' : 'Volgens NVI IG 26.1.1 mogen geweigerde of afwezige bronnen niet getoond worden — op het klinische scherm ontbreekt de wijkverpleging dus volledig.', tech:`POST /mitz/xacml (bron=00000820 VVT) → Deny → bron weggelaten uit resultaat`, stateCls:'deny' },
+          { cls:'nvi', ic:'L', name:'Landelijke lokalisatie (NVI v26.2.0) + LRZa', desc:'Vitaly vindt automatisch via NVI (URA’s) + LRZa (namen/endpoints) zowel Huisarts Heerlen als Catharina Ziekenhuis Eindhoven (buiten Zuid-Limburg!).', tech:`POST /nvi/Patient/_search → 00000810, 00000701 · GET /mcsd/Organization → endpoints` },
+          { cls:'mitz', ic:'T', name:'Ontbrekende Mitz-toestemming wijkverpleging', desc: state.s33ShowGeenReactie ? 'Discussievariant (Variant B): bron staat met “Geen reactie” in de lijst.' : 'Volgens GF IG v26.2.0 (GF-LOC-5 / no reason leakage) mogen geweigerde of afwezige bronnen niet getoond worden — op het klinische scherm ontbreekt de wijkverpleging dus volledig.', tech:`GF-LOC-5 HEAD + POST /mitz/xacml (bron=00000820 VVT) → 204 / Deny → bron weggelaten`, stateCls:'deny' },
           { cls:'auth', ic:'A', name:'Lokaal rolverschil (SEH-verpleegkundige vs. SEH-arts)', desc:'SEH-vpk ziet behandelgrenzen, reanimatie, contactpersoon en kernbeleid cardiologie (Bewerken uit); SEH-arts ziet daarnaast volledige behandelwensen, cardiologische details en kan bewerken. Let op: dit is bestaande lokale Vitaly-inrichting in Zuid-Limburg, géén nieuw GF-effect.', tech:`Lokale Vitaly RBAC (actieve rol: ${p.local_role}, BIG rol_code=${p.rol_code})` }
         ],
-        assumption: '<b>Aannames:</b> (1) NVI IG 26.1.1 verbergt geweigerde bronnen; “Geen reactie” is alleen een bespreekvariant. (2) ZIS-SSO gebruikt een lokale IdP/broker die door CIBG nog niet formeel is gespecificeerd. (3) In Variant D is de URA-mismatch-blokkade een afgeleide client-side check (Rein Krul / Openline), geen officieel CIBG-scherm.'
+        assumption: '<b>Aannames:</b> (1) GF IG v26.2.0 verbergt geweigerde bronnen (no reason leakage); “Geen reactie” is alleen een bespreekvariant. (2) ZIS-SSO gebruikt een lokale IdP/broker die door CIBG nog niet formeel is gespecificeerd. (3) In Variant D is de URA-mismatch-blokkade een afgeleide client-side check (Rein Krul / Openline), geen officieel CIBG-scherm.'
       };
     }
 
@@ -3963,13 +4190,13 @@
           paths: ['mitz-left'],
           locks: { mitz: state.s34Saved ? 'open' : '' },
           mitzState: state.s34Saved ? 'ok' : 'mid',
-          caption: state.s34Saved ? 'Toestemming voor VVT/Wijkverpleging direct actief in Mitz!' : 'Zet de schakelaar Wijkverpleging aan en sla op.',
-          packets: state.s34Saved ? [{ path:'#p-mitz-left', lbl:'VVT = JA ✓', delay:'0s' }] : []
+          caption: state.s34Saved ? 'Toestemming voor VVT/Wijkverpleging direct actief in Mitz!' : 'Klik op Verpleging en verzorging, zet de keuze op Aan en sla op.',
+          packets: state.s34Saved ? [{ phase:'mitz', path:'#p-mitz-left', lbl:'VVT = JA ✓', short:'1. Mitz opslaan', desc:'Toestemming voor Verpleging en verzorging is direct actief in Mitz.', delay:'0s' }] : []
         },
         nodes: [
-          { cls:'mitz', ic:'T', name:'Toestemmingsregistratie in MijnMitz', desc:'Dochter zet toestemming voor categorie Wijkverpleging (VVT / Thuiszorg) op Aan. Dit werkt direct door bij de volgende opvraag.', tech:`PUT /mijnmitz/consent (bsn=[geredigeerd], category=VVT → Permit) → 200 OK` }
+          { cls:'mitz', ic:'T', name:'Toestemmingsregistratie in MijnMitz', desc:'Dochter zet toestemming voor categorie Verpleging en verzorging (VVT) op Aan. Dit werkt direct door bij de volgende opvraag én triggert een Mitz-notificatie voor geabonneerde bronnen.', tech:`PUT /mijnmitz/consent (bsn=[geredigeerd], category=RPZAC004/VVT → Permit) → 200 OK` }
         ],
-        assumption: '<b>Aanname:</b> MijnMitz werkt op zorgaanbiedercategorie (VVT/Thuiszorg). De mobiele weergave is gesimuleerd.'
+        assumption: '<b>Aanname:</b> MijnMitz werkt op zorgaanbiedercategorie (Verpleging en verzorging). De mobiele weergave is gesimuleerd.'
       };
     }
 
@@ -3979,32 +4206,32 @@
     return {
       eyebrow: 'Scenario 3 · Stap 3.5',
       title: showWijk ? 'SEH ná Mitz: wijkverpleging nu wél zichtbaar!' : (consentSaved ? 'SEH herbevraagt bronnen na Mitz-toestemming' : 'SEH herbevraagt — Mitz-toestemming nog niet opgeslagen'),
-      summary: showWijk ? 'NVI + Mitz (Akkoord ✓) + Gegevensuitwisseling' : 'NVI + Mitz',
+      summary: showWijk ? 'NVI + LRZa + Mitz (Akkoord ✓) + Vitaly' : 'NVI + Mitz',
       svg: {
         leftName: 'Zuyderland MC (SEH)', leftSys: 'Open Line Vitaly (ZIS-SSO)', leftActor: `${p.voorletters} ${p.achternaam} (${p.local_role})`, leftUra: `URA ${p.abonnee_nummer}`,
         rightName: showWijk ? 'Huisarts + Eindhoven + Wijk ✓' : 'Huisarts + Eindhoven', rightSys: showWijk ? 'Federatie (alle 3 open)' : 'Federatie (2 open, Wijk dicht)',
         nodes: !state.s35Refetched ? ['dezi'] : ['dezi','nvi','lrza','mitz'],
-        paths: showWijk ? ['dezi','nvi','lrza','mitz-right','exchange'] : (state.s35Refetched ? ['dezi','nvi','mitz-right'] : ['dezi']),
+        paths: showWijk ? ['dezi','nvi','lrza','mitz-right','exchange'] : (state.s35Refetched ? ['dezi','nvi','lrza','mitz-right'] : ['dezi']),
         locks: showWijk ? { id:'open', rol:'open', mitz:'open', query:'open' } : (state.s35Refetched && !consentSaved ? { id:'open', rol:'open', mitz:'deny' } : { id:'open', rol:'open' }),
         mitzState: showWijk ? 'ok' : (!consentSaved && state.s35Refetched ? 'no' : 'mid'),
         caption: showWijk
-          ? 'Thuiszorg vroeg Mitz opnieuw (✓) — slot opent en Verpleegkundige afspraken verschijnen direct!'
+          ? 'NVI geeft nu 3 URA’s → LRZa vertaalt Thuiszorg Zuid-Limburg → Mitz akkoord (✓) → Verpleegkundige afspraken verschijnen direct!'
           : (!consentSaved
             ? 'Sla eerst toestemming voor Verpleging en verzorging (VVT) op in stap 3.4 (MijnMitz); anders blijft Mitz weigeren.'
             : 'Klik ‘Bronnen opnieuw ophalen’ om de nieuwe Mitz-toestemming te testen.'),
         packets: showWijk ? [
-          { path:'#p-nvi', lbl:'NVI (3)', delay:'0s' },
-          { path:'#p-mitz-right', lbl:'WIJK MAG?', delay:'0.55s' },
-          { path:'#p-mitz-right', lbl:'MITZ JA ✓', delay:'1.1s', rev:true },
-          { path:'#p-exchange', lbl:'WIJKZORG', delay:'1.65s', rev:true }
+          { phase:'nvi', path:'#p-nvi', lbl:'NVI (3 URA)', short:'1. NVI', desc:'NVI retourneert nu 3 URA’s (00000810, 00000701 én 00000820) na positieve GF-LOC-5 check.', delay:'0s' },
+          { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:'LRZa levert naam en FHIR-endpoint van Thuiszorg Zuid-Limburg.', delay:'0.55s' },
+          { phase:'mitz', path:'#p-mitz-right', lbl:'MITZ JA ✓', short:'3. Mitz', desc:'Thuiszorg Zuid-Limburg controleert Mitz (gesloten vraag → Permit).', delay:'1.1s', rev:true },
+          { phase:'data', path:'#p-exchange', lbl:'WIJKZORG', short:'4. Vitaly', desc:'Verpleegkundige afspraken verschijnen in Vitaly (tabblad Verpleegkundige afspraken + samenvatting).', delay:'1.65s', rev:true }
         ] : (state.s35Refetched && !consentSaved ? [
-          { path:'#p-mitz-right', lbl:'WIJK MAG?', delay:'0s' },
-          { path:'#p-mitz-right', lbl:'WIJK: NEE', delay:'0.7s', rev:true }
+          { phase:'nvi', path:'#p-nvi', lbl:'NVI (2 URA)', short:'1. NVI', desc:'NVI vindt 2 toegestane URA’s (wijkverpleging nog zonder Mitz-toestemming).', delay:'0s' },
+          { phase:'mitz', path:'#p-mitz-right', lbl:'WIJK: NEE', short:'2. Mitz (Nee)', desc:'Stap 3.4 nog niet opgeslagen: Thuiszorg Zuid-Limburg blijft geweigerd.', delay:'0.7s', rev:true }
         ] : [])
       },
       nodes: [
-        { cls:'nvi', ic:'L', name:'Herbevraging NVI + LRZa', desc:'Vitaly bevraagt de NVI en de gevonden bronnen opnieuw.', tech: showWijk ? `GET /nvi/List → 3 bronnen (00000810, 00000701, 00000820)` : `GET /nvi/List → 2 toegankelijke bronnen (00000810, 00000701)` },
-        { cls:'mitz', ic:'T', name: consentSaved ? 'Mitz-controle geeft nu Akkoord ✓' : 'Mitz-controle weigert nog (niet opgeslagen in stap 3.4)', desc: consentSaved ? 'Thuiszorg Zuid-Limburg vraagt Mitz opnieuw en krijgt nu akkoord voor de SEH.' : 'Omdat stap 3.4 nog niet is opgeslagen, staat toestemming voor VVT/Wijkverpleging nog uit.', tech: consentSaved ? `POST /mitz/xacml (bron=00000820 VVT) → Permit` : `POST /mitz/xacml (bron=00000820 VVT) → Deny`, stateCls: consentSaved ? '' : 'deny' },
+        { cls:'nvi', ic:'L', name:'Herbevraging NVI (v26.2.0) + LRZa', desc:'Vitaly bevraagt de NVI (URA’s) en LRZa (namen/endpoints) opnieuw.', tech: showWijk ? `POST /nvi/Patient/_search → 3 URA’s (00000810, 00000701, 00000820) · GET /mcsd/Organization` : `POST /nvi/Patient/_search → 2 URA’s (00000810, 00000701)` },
+        { cls:'mitz', ic:'T', name: consentSaved ? 'Mitz-controle geeft nu Akkoord ✓' : 'Mitz-controle weigert nog (niet opgeslagen in stap 3.4)', desc: consentSaved ? 'Thuiszorg Zuid-Limburg vraagt Mitz opnieuw en krijgt nu akkoord voor de SEH.' : 'Omdat stap 3.4 nog niet is opgeslagen, staat toestemming voor Verpleging en verzorging nog uit.', tech: consentSaved ? `POST /mitz/xacml (bron=00000820 VVT) → Permit` : `POST /mitz/xacml (bron=00000820 VVT) → Deny`, stateCls: consentSaved ? '' : 'deny' },
         { cls:'auth', ic:'A', name:'Verpleegkundige afspraken in Vitaly', desc: showWijk ? 'Comfort-, mantelzorg- en contactafspraken uit Nedap Ons verschijnen met herkomstbadge in de regioviewer.' : (consentSaved ? 'Klik op ‘Bronnen opnieuw ophalen’ om de nieuwe bron in beeld te brengen.' : 'Geen gegevens opgehaald bij Thuiszorg Zuid-Limburg zolang toestemming ontbreekt.'), tech: showWijk ? `GET https://fhir.thuiszorgzl.nl/CarePlan → 200 OK (Bundle)` : `Geen CarePlan opgehaald bij 00000820`, stateCls: !consentSaved ? 'warn' : '' }
       ],
       assumption: '<b>Afsluiting (alleen verhaal/video):</b> Na overleg met mevrouw en dochter volgt pijnverlichtende operatie zonder IC/reanimatie; specialist past PZP aan en stuurt ontslagbrief/eOverdracht.'
@@ -4014,10 +4241,17 @@
   function renderHood(replayPackets = false) {
     const m = getGfModel();
     const idMeta = getIdentityMeta();
+    const pkts = m.svg.packets || [];
+    const isStepped = state.timelineIdx !== null && pkts.length > 0;
+    const stepIdx = isStepped ? Math.max(0, Math.min(state.timelineIdx, pkts.length - 1)) : -1;
+    const curPkt = isStepped ? pkts[stepIdx] : null;
+
     document.getElementById('hood-eyebrow').textContent = m.eyebrow;
     document.getElementById('hood-title').textContent = m.title;
     document.getElementById('hood-gf-summary').textContent = m.summary;
-    document.getElementById('hood-map-caption').textContent = m.svg.caption;
+    document.getElementById('hood-map-caption').textContent = isStepped && curPkt
+      ? `${state.timelinePlaying ? 'Speelt af' : 'Tijdlijn'} · Stap ${stepIdx + 1}/${pkts.length}: ${curPkt.desc || curPkt.lbl}`
+      : m.svg.caption;
 
     // SVG labels
     document.getElementById('svg-left-name').textContent = m.svg.leftName;
@@ -4027,9 +4261,37 @@
     document.getElementById('svg-right-name').textContent = m.svg.rightName;
     document.getElementById('svg-right-sys').textContent = m.svg.rightSys;
 
+    // Progressive lighting when stepping the GF timeline
+    let litNodes = new Set(m.svg.nodes);
+    let litPaths = new Set(m.svg.paths);
+    let activeLocks = { ...m.svg.locks };
+    let activeMitzState = m.svg.mitzState;
+    if (isStepped) {
+      litNodes = new Set();
+      litPaths = new Set();
+      if (m.svg.nodes.includes('dezi') && pkts[0].phase !== 'dezi') {
+        litNodes.add('dezi');
+        if (m.svg.paths.includes('dezi')) litPaths.add('dezi');
+      }
+      for (let k = 0; k <= stepIdx; k++) {
+        const pid = (pkts[k].path || '').replace('#p-', '');
+        if (pid) litPaths.add(pid);
+        if (pid === 'dezi') litNodes.add('dezi');
+        else if (pid === 'nvi') litNodes.add('nvi');
+        else if (pid === 'lrza') litNodes.add('lrza');
+        else if (pid === 'mitz-left' || pid === 'mitz-right') litNodes.add('mitz');
+      }
+      activeLocks = {};
+      if (m.svg.locks.id && (litNodes.has('dezi') || !m.svg.nodes.includes('dezi'))) activeLocks.id = m.svg.locks.id;
+      if (m.svg.locks.rol && (litNodes.has('dezi') || !m.svg.nodes.includes('dezi'))) activeLocks.rol = m.svg.locks.rol;
+      if (m.svg.locks.mitz && litNodes.has('mitz')) activeLocks.mitz = m.svg.locks.mitz;
+      if (m.svg.locks.query && litPaths.has('exchange')) activeLocks.query = m.svg.locks.query;
+      activeMitzState = litNodes.has('mitz') ? m.svg.mitzState : 'mid';
+    }
+
     // National GF nodes (4 Dutch national GFs; PRS shown only in Technisch subtitle)
     ['dezi','nvi','lrza','mitz'].forEach((n) => {
-      document.getElementById('node-' + n).classList.toggle('lit', m.svg.nodes.includes(n));
+      document.getElementById('node-' + n).classList.toggle('lit', litNodes.has(n));
     });
     const nviSub = document.getElementById('svg-nvi-sub');
     if (nviSub) nviSub.textContent = state.hoodTech ? 'NVI + PRS' : 'NVI';
@@ -4047,13 +4309,14 @@
     };
     ['dezi','nvi','lrza','mitz-left','mitz-right','exchange'].forEach((p) => {
       const el = document.getElementById('p-' + p);
-      const isLit = m.svg.paths.includes(p);
+      const isLit = litPaths.has(p);
       el.classList.toggle('lit', isLit);
-      el.classList.toggle('deny', m.svg.mitzState === 'no' && (p === 'mitz-right' || p === 'mitz-left'));
+      el.classList.toggle('deny', activeMitzState === 'no' && (p === 'mitz-right' || p === 'mitz-left'));
+      el.classList.toggle('slow-active', !!(isStepped && curPkt && curPkt.path === '#p-' + p));
       const [mk, bidir] = pathArrows[p];
       if (isLit) {
         if (p === 'exchange') {
-          const exPkt = m.svg.packets.find((x) => x.path === '#p-exchange');
+          const exPkt = pkts.find((x) => x.path === '#p-exchange');
           el.setAttribute('marker-start', exPkt && exPkt.rev ? `url(#${mk})` : '');
           el.setAttribute('marker-end', !exPkt || !exPkt.rev ? `url(#${mk})` : '');
         } else {
@@ -4066,79 +4329,84 @@
       }
     });
     // Mitz shield icon
-    document.getElementById('mitz-ok').style.display = m.svg.mitzState === 'ok' ? '' : 'none';
-    document.getElementById('mitz-no').style.display = m.svg.mitzState === 'no' ? '' : 'none';
-    document.getElementById('mitz-mid').style.display = m.svg.mitzState === 'mid' ? '' : 'none';
+    document.getElementById('mitz-ok').style.display = activeMitzState === 'ok' ? '' : 'none';
+    document.getElementById('mitz-no').style.display = activeMitzState === 'no' ? '' : 'none';
+    document.getElementById('mitz-mid').style.display = activeMitzState === 'mid' ? '' : 'none';
     // Vault locks
     ['id','rol','mitz','query'].forEach((k) => {
       const el = document.getElementById('lock-' + k);
       el.classList.remove('open', 'deny');
-      if (m.svg.locks[k]) el.classList.add(m.svg.locks[k]);
+      if (activeLocks[k]) el.classList.add(activeLocks[k]);
     });
 
-    // Animated packets (4 slots for full round-trips incl. Mitz; 5s sequential in slow mode)
-    clearSlowTimers();
+    // Interactive timeline bar & speed slider sync
+    const tlBar = document.getElementById('hood-tl-bar');
+    const tlPills = document.getElementById('hood-tl-pills');
+    const tlPrev = document.getElementById('tl-prev');
+    const tlPlay = document.getElementById('tl-play');
+    const tlNext = document.getElementById('tl-next');
+    const tlAvail = canUseTimeline(pkts);
+    if (tlBar && tlPills) {
+      tlBar.classList.toggle('hidden', !tlAvail);
+      tlPills.innerHTML = tlAvail ? pkts.map((pkt, i) => {
+        const cls = !isStepped ? 'done' : (i === stepIdx ? 'active' : (i < stepIdx ? 'done' : ''));
+        return `<button class="hood-tl-pill ${cls}" type="button" data-action="tl-step" data-idx="${i}" title="${esc(pkt.desc || pkt.lbl)}">${esc(pkt.short || `${i + 1}. ${pkt.lbl}`)}</button>`;
+      }).join('') : '';
+      if (tlPrev) tlPrev.disabled = !tlAvail || pkts.length <= 1 || (isStepped && stepIdx <= 0);
+      if (tlNext) tlNext.disabled = !tlAvail || pkts.length <= 1 || !isStepped || stepIdx >= pkts.length - 1;
+      if (tlPlay) {
+        tlPlay.disabled = !tlAvail;
+        tlPlay.innerHTML = state.timelinePlaying ? IC.pause : IC.play;
+        tlPlay.classList.toggle('playing', state.timelinePlaying);
+        tlPlay.setAttribute('aria-label', state.timelinePlaying ? 'Pauzeer tijdlijn' : 'Speel tijdlijn stap-voor-stap af');
+      }
+    }
+
     const slowBtn = document.getElementById('hood-slow-btn');
     if (slowBtn) {
       slowBtn.classList.toggle('on', state.hoodSlow);
       slowBtn.setAttribute('aria-pressed', state.hoodSlow ? 'true' : 'false');
     }
+    const speedSlider = document.getElementById('hood-speed-slider');
+    const speedVal = document.getElementById('hood-speed-val');
+    if (speedSlider) speedSlider.value = String(state.hoodSpeedSec);
+    if (speedVal) speedVal.textContent = `${state.hoodSpeedSec}s`;
+
+    // Animated packet sprites
     const pathStrokeMap = {
       '#p-dezi': '#c4a7f5', '#p-nvi': '#93b4f0',
       '#p-lrza': '#7fc7bc', '#p-mitz-left': '#e59ab8', '#p-mitz-right': '#e59ab8',
       '#p-exchange': '#b5d18f'
     };
-    const slowStepDesc = (spec) => {
-      if (spec.path === '#p-dezi') return 'Authenticatie via Dezi';
-      if (spec.path === '#p-nvi') return 'Lokalisatie via NVI';
-      if (spec.path === '#p-lrza') return 'Adressering via LRZa';
-      if (spec.path === '#p-mitz-left') return spec.rev ? 'Antwoord van Mitz' : 'Toestemming via Mitz';
-      if (spec.path === '#p-mitz-right') return spec.rev ? 'Antwoord van Mitz aan bron' : 'Bron vraagt toestemming aan Mitz';
-      if (spec.path === '#p-exchange') return spec.rev ? 'Bron levert gegevens aan vrager' : 'Verzending naar ontvanger';
-      return 'Verzoek';
-    };
-    const isSlow = state.hoodSlow;
-    const durSec = isSlow ? 5 : 1.65;
-    const totalPkts = Math.min(4, m.svg.packets.length);
-    const shouldAnimate = state.hoodOpen || replayPackets;
-    [1,2,3,4].forEach((idx) => {
+    const animateOne = (idx, spec, delayStr, durSec, slowCls) => {
       const el = document.getElementById('pkt-' + idx);
       const lbl = document.getElementById('pkt-' + idx + '-lbl');
       const rect = el ? el.querySelector('rect') : null;
-      if (!el) return;
-      el.classList.remove('go', 'rev', 'slow');
-      const spec = m.svg.packets[idx - 1];
-      if (spec && shouldAnimate) {
-        const pathEl = document.querySelector(spec.path);
-        const d = pathEl ? pathEl.getAttribute('d') : '';
-        el.style.offsetPath = `path("${d}")`;
-        el.style.setProperty('--delay', isSlow ? `${(idx - 1) * durSec}s` : (spec.delay || '0s'));
-        el.style.setProperty('--dur', `${durSec}s`);
-        if (rect && pathStrokeMap[spec.path]) rect.setAttribute('stroke', pathStrokeMap[spec.path]);
-        lbl.textContent = spec.lbl;
-        void el.getBoundingClientRect();
-        el.classList.add('go');
-        if (spec.rev) el.classList.add('rev');
-        if (isSlow) {
-          el.classList.add('slow');
-          const startMs = (idx - 1) * durSec * 1000;
-          const capEl = document.getElementById('hood-map-caption');
-          const t = setTimeout(() => {
-            document.querySelectorAll('#gf-svg .jm-path.slow-active').forEach((pe) => pe.classList.remove('slow-active'));
-            if (pathEl) pathEl.classList.add('slow-active');
-            if (capEl) capEl.textContent = `Langzaam · Stap ${idx}/${totalPkts}: ${slowStepDesc(spec)} (${spec.lbl})…`;
-          }, startMs);
-          slowTimers.push(t);
-        }
-      }
+      if (!el || !spec) return;
+      const pathEl = document.querySelector(spec.path);
+      const d = pathEl ? pathEl.getAttribute('d') : '';
+      el.style.offsetPath = `path("${d}")`;
+      el.style.setProperty('--delay', delayStr);
+      el.style.setProperty('--dur', `${durSec}s`);
+      if (rect && pathStrokeMap[spec.path]) rect.setAttribute('stroke', pathStrokeMap[spec.path]);
+      lbl.textContent = spec.lbl;
+      void el.getBoundingClientRect();
+      el.classList.add('go');
+      if (spec.rev) el.classList.add('rev');
+      if (slowCls) el.classList.add('slow');
+    };
+    [1,2,3,4].forEach((idx) => {
+      const el = document.getElementById('pkt-' + idx);
+      if (el) el.classList.remove('go', 'rev', 'slow');
     });
-    if (isSlow && shouldAnimate && totalPkts > 0) {
-      const endT = setTimeout(() => {
-        document.querySelectorAll('#gf-svg .jm-path.slow-active').forEach((pe) => pe.classList.remove('slow-active'));
-        const capEl = document.getElementById('hood-map-caption');
-        if (capEl) capEl.textContent = m.svg.caption;
-      }, totalPkts * durSec * 1000);
-      slowTimers.push(endT);
+    if (isStepped && curPkt && replayPackets) {
+      const stepDur = (state.timelinePlaying || state.hoodSlow) ? state.hoodSpeedSec : 1.35;
+      animateOne(1, curPkt, '0s', stepDur, state.timelinePlaying || state.hoodSlow);
+    } else if (!isStepped && (state.hoodOpen || replayPackets)) {
+      [1,2,3,4].forEach((idx) => {
+        const spec = pkts[idx - 1];
+        if (spec) animateOne(idx, spec, spec.delay || '0s', 1.65, false);
+      });
     }
 
     // Mode toggle state
@@ -4180,10 +4448,16 @@
   /* ===== PRESENTER BAR RENDERER ===== */
   function renderPresenterBar() {
     const sc = SCENARIOS.find((s) => s.id === state.scenarioId);
-    const step = sc.steps.find((st) => st.id === state.stepId);
+    const stepIdxInSc = sc.steps.findIndex((st) => st.id === state.stepId);
+    const step = sc.steps[Math.max(0, stepIdxInSc)];
     const idx = ALL_STEPS.findIndex((s) => s.id === state.stepId);
+    const pct = `${Math.round(((Math.max(0, stepIdxInSc) + 1) / sc.steps.length) * 100)}%`;
 
-    document.getElementById('lip-label').textContent = `Presentatiebalk · ${sc.short} · ${step.label}`;
+    document.getElementById('lip-label').textContent = `Presentatiebalk · ${sc.short} · Stap ${Math.max(0, stepIdxInSc) + 1}/${sc.steps.length} (${step.label})`;
+    const pbProg = document.getElementById('pb-progress-fill');
+    const lipProg = document.getElementById('lip-prog-fill');
+    if (pbProg) pbProg.style.width = pct;
+    if (lipProg) lipProg.style.width = pct;
     document.getElementById('pb-scenarios').innerHTML = SCENARIOS.map((s) =>
       `<button class="pb-btn ${s.id === state.scenarioId ? 'active' : ''}" type="button" data-sc="${s.id}" title="${esc(s.title)}">${esc(s.tab)}</button>`
     ).join('');
@@ -4255,7 +4529,7 @@
       case '1.2':
         return state.s12Sent
           ? 'eOverdracht verzonden! Ga naar stap <b>1.3</b> om de ontvangst in Nedap Ons te zien.'
-          : 'Zoek in het <b>Landelijk adresboek</b> naar Zorggroep Oost en kies <b>Woonlocatie De Berk</b> (of test <i>Centrale administratie</i>).';
+          : 'Kies in het <b>Landelijk adresboek</b> Zorggroep Oost → <b>Woonlocatie De Berk</b> (of test <i>Centrale administratie</i>).';
       case '1.3':
         return state.s13Opened
           ? (state.s13Adopted ? 'Wondbehandelplan staat in het dossier. Scenario 1 afgerond.' : 'Bekijk de tabbladen (incl. Documenten) en klik op <b>‘Gegevens overnemen’</b>.')
@@ -4352,8 +4626,29 @@
     }, 980);
   }
 
-  /* ===== MASTER RENDER ===== */
-  function render(replayPackets = false) {
+  /* ===== MASTER RENDER, MODAL HELPERS & SYNCED TIMELINE ===== */
+  function isAsyncLoading() {
+    return !!(state.s11PullLoading || state.s24Loading || state.s35Refetching);
+  }
+
+  function canUseTimeline(pkts = (getGfModel().svg.packets || [])) {
+    return pkts.length > 0 && !state.modal && !state.deziFlow && !isAsyncLoading();
+  }
+
+  function openModal(modalObj) {
+    clearSlowTimers();
+    state.modal = modalObj;
+    renderModal();
+    renderHood(false);
+  }
+
+  function closeModal() {
+    state.modal = null;
+    renderModal();
+    renderHood(false);
+  }
+
+  function renderStageOnly() {
     const stage = document.getElementById('stage');
     if (state.deziFlow) {
       stage.innerHTML = renderDeziScreen(state.deziFlow);
@@ -4368,12 +4663,74 @@
       };
       stage.innerHTML = (map[state.stepId] || renderS11)();
     }
+  }
+
+  function runTimelineStep(idx, autoAdvance = false) {
+    clearSlowTimers();
+    const pkts = getGfModel().svg.packets || [];
+    if (!canUseTimeline(pkts)) {
+      state.timelineIdx = null;
+      state.timelinePlaying = false;
+      renderStageOnly();
+      renderHood(false);
+      return;
+    }
+    const clamped = Math.max(0, Math.min(idx, pkts.length - 1));
+    state.timelineIdx = clamped;
+    state.timelinePlaying = autoAdvance;
+    const epoch = asyncEpoch;
+    renderStageOnly();
+    renderHood(true);
+    if (autoAdvance) {
+      const delayMs = Math.max(1000, (state.hoodSpeedSec || 4) * 1000);
+      const t = setTimeout(() => {
+        if (epoch !== asyncEpoch || state.modal || state.deziFlow || isAsyncLoading()) return;
+        if (clamped + 1 < pkts.length) {
+          runTimelineStep(clamped + 1, true);
+        } else {
+          clearSlowTimers();
+          state.timelineIdx = null;
+          renderStageOnly();
+          renderHood(false);
+        }
+      }, delayMs);
+      slowTimers.push(t);
+    }
+  }
+
+  function jumpTimelineStep(idx) {
+    if (!canUseTimeline()) return;
+    runTimelineStep(idx, false);
+  }
+
+  function toggleTimelinePlay() {
+    const pkts = getGfModel().svg.packets || [];
+    if (!canUseTimeline(pkts)) return;
+    if (state.timelinePlaying) {
+      clearSlowTimers();
+      renderHood(false);
+      return;
+    }
+    const start = (state.timelineIdx === null || state.timelineIdx >= pkts.length - 1) ? 0 : state.timelineIdx;
+    runTimelineStep(start, true);
+  }
+
+  function render(replayPackets = false) {
+    clearSlowTimers();
+    state.timelineIdx = null;
+    const pkts = getGfModel().svg.packets || [];
+    const canAutoSlow = replayPackets && state.hoodSlow && state.hoodOpen && canUseTimeline(pkts);
     document.getElementById('hood-dock').classList.toggle('open', state.hoodOpen);
     document.body.classList.toggle('hood-open', state.hoodOpen);
     renderModal();
-    renderHood(replayPackets);
     renderPresenterBar();
     renderHelperBar();
+    if (canAutoSlow) {
+      runTimelineStep(0, true);
+      return;
+    }
+    renderStageOnly();
+    renderHood(replayPackets);
   }
 
   function gotoStep(stepId) {
@@ -4392,8 +4749,7 @@
   /* ===== EVENT DELEGATION ===== */
   document.addEventListener('click', (e) => {
     if (e.target && e.target.classList && e.target.classList.contains('modal-backdrop')) {
-      state.modal = null;
-      renderModal();
+      closeModal();
       return;
     }
 
@@ -4407,7 +4763,7 @@
         const inNativeField = e.target.closest('input, select, textarea, label, a');
         if (!inControlChrome && !inNativeField) {
           const modalCard = state.modal
-            ? document.querySelector('#modal-root .mitz-modal-shell, #modal-root .mitz-cutscene-phone, #modal-root .mitz-phone, #modal-root .info-modal')
+            ? document.querySelector('#modal-root .mitz-modal-shell, #modal-root .mitz-cutscene-phone, #modal-root .mitz-phone, #modal-root .pdf-modal, #modal-root .info-modal')
             : (state.stepId === '3.4' && state.s34SheetOpen ? document.querySelector('#stage .mitz-sheet') : null);
           flashClickableHotspots(modalCard || document.getElementById('stage'));
         }
@@ -4431,12 +4787,12 @@
     }
 
     switch (act) {
-      case 'toggle-bsn': state.bsnRevealed = !state.bsnRevealed; render(); break;
-      case 'show-claims': state.modal = { type: 'claims' }; renderModal(); break;
-      case 'close-modal': state.modal = null; renderModal(); break;
+      case 'tl-step': jumpTimelineStep(Number(btn.dataset.idx)); break;
+      case 'show-claims': openModal({ type: 'claims' }); break;
+      case 'close-modal': closeModal(); break;
       case 'close-helper': state.showHelper = false; renderPresenterBar(); renderHelperBar(); break;
       case 'reset-scenario': resetScenario(state.scenarioId); break;
-      case 'open-pdf-wond': state.modal = { type: 'pdf' }; renderModal(); break;
+      case 'open-pdf-wond': openModal({ type: 'pdf' }); break;
 
       // S1
       case 'open-dezi-s11':
@@ -4492,14 +4848,13 @@
 
       // S2
       case 'open-mitz-s21':
-        state.modal = {
+        openModal({
           type: 'mitz-s21',
           draftChoice: state.s21MitzChoice,
           draftHuisarts: state.s21MitzHuisarts,
           draftGgz: state.s21MitzGgz,
           draftWmo: state.s21MitzWmo
-        };
-        renderModal();
+        });
         break;
       case 's21-mitz-choice':
         if (state.modal && state.modal.type === 'mitz-s21') { state.modal.draftChoice = btn.dataset.val; renderModal(); }
@@ -4522,7 +4877,6 @@
         }
         state.s21MitzSaved = true;
         state.s22ReportSent = false;
-        state.s22ConsentError = false;
         state.s24Fetched = false;
         state.modal = null;
         render(true);
@@ -4535,23 +4889,14 @@
       case 'toggle-s21-no':
         state.s21ClientSaysNo = !state.s21ClientSaysNo;
         state.s22ReportSent = false;
-        state.s22ConsentError = false;
         state.s24Fetched = false;
         render(true);
         break;
       case 's22-save-med': state.s22MedSaved = true; render(true); break;
-      case 's22-send-report': {
-        const s21 = getS21Status();
-        if (!state.s22ConsentChecked || !s21.allowGpShare) {
-          state.s22ConsentError = true;
-          state.s22ReportSent = false;
-        } else {
-          state.s22ConsentError = false;
-          state.s22ReportSent = true;
-        }
+      case 's22-send-report':
+        state.s22ReportSent = true;
         render(true);
         break;
-      }
       case 'open-dezi-s23':
         state.deziFlow = { context: 's23', phase: 'method', method: 'digid', expectedOrgName: 'GGZ Midden', expectedUra: '00000511' };
         render(true);
@@ -4768,62 +5113,42 @@
     const ch = e.target.dataset.change;
     if (ch === 's12-org') {
       state.s12Org = e.target.value;
-      const org = getS12Orgs(state.s12Scope, '').find((o) => o.ura === state.s12Org);
+      const org = getS12Orgs(state.s12Scope).find((o) => o.ura === state.s12Org);
       state.s12Service = org && org.services[0] ? org.services[0].id : '';
       render();
     } else if (ch === 's12-service') {
       state.s12Service = e.target.value;
-      render();
-    } else if (ch === 's22-consent') {
-      state.s22ConsentChecked = !!e.target.checked;
-      if (state.s22ConsentChecked) state.s22ConsentError = false;
-      else state.s22ReportSent = false;
       render();
     }
   });
 
   document.addEventListener('input', (e) => {
     const inp = e.target.dataset.input;
-    if (inp === 's12-search') {
-      state.s12Search = e.target.value;
-      const { orgs, allInScope, org, svc } = getS12Selection();
-      const displayOrgs = orgs.length ? orgs : allInScope;
-      state.s12Org = org.ura;
-      state.s12Service = svc.id;
-      const orgSel = document.getElementById('s12-org-select');
-      const svcSel = document.getElementById('s12-svc-select');
-      const cntEl = document.getElementById('s12-match-count');
-      const sendBtn = document.getElementById('s12-send-btn');
-      if (orgSel) orgSel.innerHTML = s12OptionsHtml(displayOrgs, org.ura, 'ura', 'label');
-      if (svcSel) svcSel.innerHTML = s12OptionsHtml(org.services, svc.id, 'id', 'name');
-      if (cntEl) cntEl.textContent = s12MatchText(orgs);
-      if (sendBtn && state.s12SentTarget) {
-        const changed = state.s12SentTarget.orgUra !== org.ura || state.s12SentTarget.svcId !== svc.id;
-        sendBtn.textContent = changed ? 'Verzenden naar nieuwe ontvanger →' : '✓ Opnieuw verzenden';
-      }
-      const stepRec = document.getElementById('s12-step-recipient');
-      if (stepRec) stepRec.textContent = `${org.name} · ${svc.shortName}`;
-      const stepSendDot = document.getElementById('s12-step-send-dot');
-      const stepSendSub = document.getElementById('s12-step-send-sub');
-      if (stepSendDot && stepSendSub && state.s12SentTarget) {
-        const changed = state.s12SentTarget.orgUra !== org.ura || state.s12SentTarget.svcId !== svc.id;
-        stepSendDot.classList.toggle('done', !changed);
-        stepSendDot.classList.toggle('curr', changed);
-        stepSendDot.textContent = changed ? '3' : '✓';
-        stepSendSub.textContent = changed ? 'Nieuwe ontvanger gekozen' : 'Verzonden';
-      }
-      renderHood(false);
-    } else if (inp === 's12-note') state.s12Note = e.target.value;
+    if (!inp) return;
+    if (inp === 's12-note') state.s12Note = e.target.value;
     else if (inp === 's31-toelichting') { state.s31ToelichtingDraft = e.target.value; state.s31Saved = false; }
     else if (inp === 's33-toelichting') { state.s33ToelichtingDraft = e.target.value; }
     else if (inp === 's32-comfort') { state.s32ComfortDraft = e.target.value; state.s32Saved = false; }
     else if (inp === 's32-contact') { state.s32ContactDraft = e.target.value; state.s32Saved = false; }
+    else return;
+    if (state.timelinePlaying || state.timelineIdx !== null) {
+      clearSlowTimers();
+      state.timelineIdx = null;
+      document.querySelectorAll('#stage .gf-sync-banner').forEach((b) => b.remove());
+      renderHood(false);
+    }
   });
 
   // GF Viewer controls (updates independently without wiping stage input)
   const toggleHood = () => {
     state.hoodOpen = !state.hoodOpen;
-    if (!state.hoodOpen) clearSlowTimers();
+    if (!state.hoodOpen) {
+      clearSlowTimers();
+      if (state.timelineIdx !== null) {
+        state.timelineIdx = null;
+        renderStageOnly();
+      }
+    }
     document.getElementById('hood-dock').classList.toggle('open', state.hoodOpen);
     document.body.classList.toggle('hood-open', state.hoodOpen);
     renderHood(state.hoodOpen);
@@ -4831,13 +5156,26 @@
   };
   const toggleSlow = () => {
     state.hoodSlow = !state.hoodSlow;
-    if (state.hoodSlow && !state.hoodOpen) {
-      state.hoodOpen = true;
-      document.getElementById('hood-dock').classList.add('open');
-      document.body.classList.add('hood-open');
-      renderPresenterBar();
+    if (state.hoodSlow) {
+      if (!state.hoodOpen) {
+        state.hoodOpen = true;
+        document.getElementById('hood-dock').classList.add('open');
+        document.body.classList.add('hood-open');
+        renderPresenterBar();
+      }
+      if (canUseTimeline()) {
+        runTimelineStep(0, true);
+        return;
+      }
+      renderHood(true);
+    } else {
+      clearSlowTimers();
+      if (state.timelineIdx !== null) {
+        state.timelineIdx = null;
+        renderStageOnly();
+      }
+      renderHood(false);
     }
-    renderHood(true);
   };
   const toggleHelper = () => {
     state.showHelper = !state.showHelper;
@@ -4851,7 +5189,33 @@
   document.getElementById('hm-func').addEventListener('click', () => { state.hoodTech = false; renderHood(false); });
   document.getElementById('hm-tech').addEventListener('click', () => { state.hoodTech = true; renderHood(false); });
   document.getElementById('hood-slow-btn').addEventListener('click', toggleSlow);
-  document.getElementById('hood-replay-btn').addEventListener('click', () => renderHood(true));
+  document.getElementById('hood-replay-btn').addEventListener('click', () => {
+    if ((state.hoodSlow || state.timelineIdx !== null) && canUseTimeline()) {
+      runTimelineStep(0, true);
+    } else {
+      clearSlowTimers();
+      state.timelineIdx = null;
+      renderHood(true);
+    }
+  });
+  document.getElementById('tl-prev').addEventListener('click', () => {
+    const pkts = getGfModel().svg.packets || [];
+    if (pkts.length <= 1 || !canUseTimeline(pkts)) return;
+    const cur = state.timelineIdx === null ? pkts.length - 1 : state.timelineIdx;
+    if (cur > 0) jumpTimelineStep(cur - 1);
+  });
+  document.getElementById('tl-play').addEventListener('click', toggleTimelinePlay);
+  document.getElementById('tl-next').addEventListener('click', () => {
+    const pkts = getGfModel().svg.packets || [];
+    if (pkts.length <= 1 || !canUseTimeline(pkts) || state.timelineIdx === null) return;
+    if (state.timelineIdx + 1 < pkts.length) jumpTimelineStep(state.timelineIdx + 1);
+  });
+  document.getElementById('hood-speed-slider').addEventListener('input', (e) => {
+    const v = Math.max(1, Math.min(8, Math.round(Number(e.target.value) || 4)));
+    state.hoodSpeedSec = v;
+    const valEl = document.getElementById('hood-speed-val');
+    if (valEl) valEl.textContent = `${v}s`;
+  });
 
   // Bottom presenter bar nav & hover reveal
   document.getElementById('pb-prev').addEventListener('click', () => {
@@ -4890,7 +5254,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
 
     if (state.modal) {
-      if (e.key === 'Escape') { state.modal = null; renderModal(); return; }
+      if (e.key === 'Escape') { closeModal(); return; }
       if (e.key === 'Tab') {
         const root = document.getElementById('modal-root');
         const focusables = [...root.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
@@ -4950,6 +5314,8 @@
       }
       if (params.get('gf') === '1') state.hoodOpen = true;
       if (params.get('slow') === '1') { state.hoodSlow = true; state.hoodOpen = true; }
+      const sp = Number(params.get('speed'));
+      if (sp >= 1 && sp <= 8) state.hoodSpeedSec = Math.round(sp);
       if (params.get('help') === '1') state.showHelper = true;
       const tab = params.get('tab');
       if (tab && ['samenvatting', 'grenzen', 'wensen', 'cardio', 'wijk', 'historie'].includes(tab)) {
