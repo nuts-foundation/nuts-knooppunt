@@ -46,8 +46,9 @@
     --mitz-navy: #003865;
     --mitz-teal: #009ca6;
     --mitz-soft: #eef7f8;
-    --digid-orange: #f36c00;
-    --digid-orange-dark: #d95f00;
+    --digid-orange: #ca5d19;
+    --digid-orange-dark: #ae4e12;
+    --digid-navy: #154273;
 
     /* GF Viewer (nuts-knooppunt sandbox/wireframe.html) */
     --hood-bg1: #241e17;
@@ -545,36 +546,75 @@
   }
   .dezi-logo-mark span { color: var(--dezi-teal); font-size: 14px; }
 
-  /* DigiD authentic orange card */
-  .digid-badge {
-    display: inline-flex; align-items: center; justify-content: center;
-    background: var(--digid-orange); color: #fff; font-weight: 800; font-size: 11.5px;
-    letter-spacing: -0.02em; padding: 3px 8px; border-radius: 6px;
+  /* DigiD authentic digid.nl screen (Logius / Rijkshuisstijl) */
+  .digid-mark {
+    width: 40px; height: 40px; border-radius: 6px; background: #000;
+    display: inline-flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 6px; font-weight: 800; font-size: 13.5px; letter-spacing: -0.04em;
+    color: #fff; flex-shrink: 0; line-height: 1; font-family: var(--font-ui);
   }
-  .digid-card {
-    background: #fff; width: 560px; max-width: 100%; border-radius: 10px;
-    box-shadow: var(--shadow-lg); overflow: hidden; border: 1px solid #f2c9a6;
+  .digid-mark .d-o { color: #e67824; }
+  .digid-mark.sm { width: 38px; height: 38px; font-size: 13px; padding-bottom: 5px; }
+  .digid-page {
+    min-height: 100vh; background: #fff;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0 18px 110px;
   }
-  .digid-top {
-    background: #fff; padding: 16px 24px 12px; display: flex; align-items: center; gap: 12px;
-    border-bottom: 4px solid var(--digid-orange);
+  .digid-url-strip {
+    width: 100%; max-width: 460px; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 10px 0 8px; font-size: 11.5px; color: #526071;
   }
-  .digid-logo {
-    width: 40px; height: 40px; border-radius: 9px; background: var(--digid-orange);
-    color: #fff; display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 13px; letter-spacing: -0.03em; flex-shrink: 0;
+  .digid-paper {
+    width: 460px; max-width: 100%; background: #fff;
+    box-shadow: 0 2px 24px rgba(0, 0, 0, 0.09); border: 1px solid #eceff3;
+    display: flex; flex-direction: column; align-items: stretch; overflow: hidden;
   }
+  .digid-lint-top {
+    width: 44px; height: 74px; background: var(--digid-navy); margin: 0 auto;
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px;
+  }
+  .digid-lint-bot {
+    width: 44px; height: 28px; background: var(--digid-navy); margin: 12px auto 0;
+  }
+  .digid-inner { padding: 20px 38px 18px; }
+  .digid-svc-row { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .digid-svc-row b { display: block; font-size: 14.5px; color: #1a1a1a; line-height: 1.25; }
+  .digid-svc-row > div span { font-size: 14px; color: #333; line-height: 1.25; }
+  .digid-step-lbl { font-size: 13px; color: #1a1a1a; margin-bottom: 8px; }
+  .digid-h2 { font-size: 20px; font-weight: 700; color: var(--digid-orange); line-height: 1.28; margin-bottom: 16px; }
+  .digid-p { font-size: 13.5px; color: #222; line-height: 1.5; margin-bottom: 14px; }
+  .digid-code-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin: 14px 0 22px;
+  }
+  .digid-code-cell {
+    height: 48px; border: 1px solid #333; border-radius: 5px; background: #f4f5f6;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: #1a1a1a; letter-spacing: 0.04em;
+    font-family: var(--font-ui);
+  }
+  .digid-code-cell.active { border: 2px solid #154273; background: #fff; }
+  .digid-actions {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px;
+  }
+  .digid-back-link {
+    background: none; border: none; padding: 8px 4px; font-size: 14.5px; font-weight: 700;
+    color: #1a1a1a; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .digid-back-link:hover { text-decoration: underline; }
   .digid-cta {
-    width: 100%; padding: 12px 18px; border-radius: 8px; border: none;
-    background: var(--digid-orange); color: #fff; font-size: 14px; font-weight: 700;
+    padding: 11px 22px; border-radius: 5px; border: none;
+    background: var(--digid-orange); color: #fff; font-size: 14.5px; font-weight: 700;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    transition: background 0.14s;
+    box-shadow: 0 2px 0 #9f460f; transition: background 0.14s;
   }
   .digid-cta:hover { background: var(--digid-orange-dark); }
-  .digid-code-box {
-    display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap;
-    padding: 18px; background: #fff7f0; border: 1.5px solid #fed7aa; border-radius: 10px; margin-bottom: 18px;
+  .digid-help-link { font-size: 13px; color: #01689b; text-decoration: underline; display: inline-block; margin-bottom: 14px; }
+  .digid-illus { display: block; width: 100%; max-width: 340px; height: auto; margin: 8px auto 0; }
+  .digid-foot-note {
+    width: 460px; max-width: 100%; padding: 18px 38px 0; font-size: 13px; color: #333; line-height: 1.5;
   }
+  .digid-foot-note b { display: block; font-size: 14px; color: #1a1a1a; margin-bottom: 4px; }
+  .digid-foot-note span.lnk { color: #01689b; text-decoration: underline; }
 
   /* MijnMitz Phone Modal (mijnmitz.nl look) */
   .mitz-phone {
@@ -1063,6 +1103,7 @@
       <button class="pb-btn" id="pb-prev" type="button" title="Vorige stap (←)">‹ Vorige</button>
       <div class="pb-group" id="pb-steps"></div>
       <button class="pb-btn" id="pb-next" type="button" title="Volgende stap (→)">Volgende ›</button>
+      <button class="pb-btn danger" id="pb-reset" type="button" title="Reset huidig scenario (R)">↺ Reset</button>
     </div>
     <span class="pb-sep" id="pb-var-sep"></span>
     <div class="pb-group" id="pb-variants"></div>
@@ -1070,7 +1111,6 @@
       <button class="pb-btn" id="pb-helper" type="button" title="Toon/verberg zwevende presentatiehulp en stapknoppen (H)">🧭 Presentatiehulp</button>
       <button class="pb-btn" id="pb-gf" type="button" title="Open/sluit GF Viewer (G)">⚡ GF Viewer</button>
       <button class="pb-btn" id="pb-pin" type="button" title="Balk vastzetten of automatisch verbergen (P)">📌 Vastzetten</button>
-      <button class="pb-btn danger" id="pb-reset" type="button" title="Reset huidig scenario (R)">↺ Reset</button>
     </div>
   </nav>
 </div>
@@ -1561,37 +1601,76 @@
   function renderDeziScreen(flow) {
     if (flow.phase === 'confirm' && flow.method === 'digid') {
       return `
-        <div class="dezi-page" style="background:#fdf8f3">
-          <div class="dezi-url-bar">
-            <span class="digid-badge">DigiD</span>
-            <span class="dezi-url-pill" style="background:#fff7f0; border-color:#fed7aa; color:#9a3412">🔒 https://digid.nl/inloggen</span>
-            <button class="vit-btn" style="padding:4px 10px; font-size:11.5px" type="button" data-action="dezi-back-method">‹ Terug naar Dezi</button>
+        <div class="digid-page">
+          <div class="digid-url-strip">
+            <span class="dezi-url-pill" style="background:#f8fafc; border-color:#dbe2ea; color:#334155">🔒 https://digid.nl/inloggen_app</span>
+            <span style="color:#01689b; text-decoration:underline; font-size:12px">Nederlands ▾</span>
           </div>
-          <div class="digid-card">
-            <div class="digid-top">
-              <span class="digid-logo">DigiD</span>
-              <div>
-                <div style="font-size:16px; font-weight:800; color:#1f2937">Inloggen met de DigiD app</div>
-                <div style="font-size:12px; color:#6b7280">U logt in bij <b>De Zorgidentiteit (CIBG)</b> · Niveau Hoog</div>
-              </div>
+          <div class="digid-paper">
+            <div class="digid-lint-top" aria-hidden="true">
+              <svg width="26" height="30" viewBox="0 0 26 30" fill="none">
+                <path d="M13 2 L16 6 H10 Z M6 8 H20 V17 C20 22 17 25.5 13 27.5 C9 25.5 6 22 6 17 Z" fill="#fff" opacity="0.95"/>
+                <path d="M10 12 H16 M10 15.5 H16 M13 10.5 V22" stroke="#154273" stroke-width="1.4" stroke-linecap="round"/>
+                <path d="M2.5 12 C1.5 16 2.5 21 5 23 M23.5 12 C24.5 16 23.5 21 21 23" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
             </div>
-            <div class="cibg-body">
-              <p style="font-size:13px; color:#374151; margin-bottom:14px">Open de <b>DigiD app</b> op uw telefoon, voer uw pincode in en vul de koppelcode in of scan de QR-code:</p>
-              <div class="digid-code-box">
-                <div style="text-align:center">
-                  <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#9a3412; margin-bottom:4px">Koppelcode</div>
-                  <div class="mono" style="font-size:32px; font-weight:800; letter-spacing:0.22em; color:#c2410c">4829</div>
+            <div class="digid-inner">
+              <div class="digid-svc-row">
+                <span class="digid-mark" aria-hidden="true">Digi<span class="d-o">D</span></span>
+                <div>
+                  <b>Inloggen bij</b>
+                  <span>De Zorgidentiteit (CIBG)</span>
                 </div>
-                <svg width="78" height="78" viewBox="0 0 25 25" role="img" aria-label="DigiD QR-code" style="background:#fff; padding:5px; border-radius:8px; border:1px solid #fed7aa">
-                  <rect x="1" y="1" width="7" height="7" fill="#1f2937"/><rect x="2.5" y="2.5" width="4" height="4" fill="#fff"/><rect x="3.5" y="3.5" width="2" height="2" fill="#f36c00"/>
-                  <rect x="17" y="1" width="7" height="7" fill="#1f2937"/><rect x="18.5" y="2.5" width="4" height="4" fill="#fff"/><rect x="19.5" y="3.5" width="2" height="2" fill="#f36c00"/>
-                  <rect x="1" y="17" width="7" height="7" fill="#1f2937"/><rect x="2.5" y="18.5" width="4" height="4" fill="#fff"/><rect x="3.5" y="19.5" width="2" height="2" fill="#f36c00"/>
-                  <path d="M10 2h2v2h-2zM14 2h1v3h-1zM10 6h4v2h-4zM2 10h3v2H2zM7 10h2v4H7zM11 10h3v2h-3zM16 10h2v3h-2zM20 10h4v2h-4zM10 14h2v3h-2zM14 14h3v2h-3zM19 14h2v2h-2zM10 19h3v2h-3zM15 18h2v4h-2zM19 18h4v2h-4zM19 22h2v2h-2zM22 21h2v3h-2z" fill="#1f2937"/>
-                </svg>
               </div>
-              <button class="digid-cta" type="button" data-action="dezi-confirm-ok">✓ Bevestigen in DigiD app</button>
-              <div style="margin-top:12px; text-align:center; font-size:11.5px; color:#6b7280">Na bevestiging keert u automatisch terug naar <b>auth.dezi.nl</b>.</div>
+
+              <div class="digid-step-lbl">Stap <b>1 van 3</b></div>
+              <h2 class="digid-h2">Open de DigiD app, voer uw pincode in en tik op ‘Koppelcode’.</h2>
+
+              <p class="digid-p"><b>Vul de koppelcode in die u in de DigiD app ziet.</b></p>
+              <p class="digid-p" style="color:#374151; margin-top:-8px">De DigiD app laat vier letters zien. Deze letters bestaan uit 4 medeklinkers (bijvoorbeeld: B, D, K, M). Vul deze code in de 4 invoervelden hieronder in.</p>
+
+              <div class="digid-code-grid" aria-label="DigiD koppelcode B D K M">
+                <div class="digid-code-cell">B</div>
+                <div class="digid-code-cell">D</div>
+                <div class="digid-code-cell">K</div>
+                <div class="digid-code-cell active">M</div>
+              </div>
+
+              <div class="digid-actions">
+                <button class="digid-back-link" type="button" data-action="dezi-back-method">‹ Vorige</button>
+                <button class="digid-cta" type="button" data-action="dezi-confirm-ok">Volgende ›</button>
+              </div>
+
+              <span class="digid-help-link">Nog geen DigiD app? Lees hoe u de DigiD app kunt installeren en activeren.</span>
+
+              <svg class="digid-illus" viewBox="0 0 340 105" role="img" aria-label="Illustratie DigiD app koppelcode op laptop en telefoon">
+                <!-- Laptop frame -->
+                <rect x="74" y="8" width="218" height="94" rx="7" fill="#fff" stroke="#1a1a1a" stroke-width="2.2"/>
+                <rect x="76" y="10" width="214" height="14" rx="5" fill="#ca5d19"/>
+                <rect x="256" y="30" width="24" height="24" rx="3.5" fill="#000"/>
+                <text x="268" y="48" text-anchor="middle" font-size="7.5" font-weight="800" fill="#fff" font-family="sans-serif">Dig<tspan fill="#d86c22">D</tspan></text>
+                <!-- 4 letter boxes on laptop -->
+                <rect x="128" y="50" width="24" height="26" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.8"/>
+                <text x="140" y="68" text-anchor="middle" font-size="13" font-weight="800" fill="#1a1a1a" font-family="sans-serif">B</text>
+                <rect x="158" y="50" width="24" height="26" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.8"/>
+                <text x="170" y="68" text-anchor="middle" font-size="13" font-weight="800" fill="#1a1a1a" font-family="sans-serif">D</text>
+                <rect x="188" y="50" width="24" height="26" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.8"/>
+                <text x="200" y="68" text-anchor="middle" font-size="13" font-weight="800" fill="#1a1a1a" font-family="sans-serif">K</text>
+                <rect x="218" y="50" width="24" height="26" rx="3" fill="#fff" stroke="#9ca3af" stroke-width="1.6"/>
+                <text x="230" y="68" text-anchor="middle" font-size="13" font-weight="800" fill="#1a1a1a" font-family="sans-serif">M</text>
+                <!-- Phone overlay on left -->
+                <rect x="44" y="34" width="66" height="68" rx="9" fill="#fff" stroke="#1a1a1a" stroke-width="2.2"/>
+                <rect x="46" y="36" width="62" height="12" rx="6" fill="#ca5d19"/>
+                <rect x="65" y="56" width="24" height="24" rx="3.5" fill="#000"/>
+                <text x="77" y="74" text-anchor="middle" font-size="7.5" font-weight="800" fill="#fff" font-family="sans-serif">Dig<tspan fill="#d86c22">D</tspan></text>
+                <text x="77" y="94" text-anchor="middle" font-size="9" font-weight="800" fill="#ca5d19" font-family="sans-serif">B D K M</text>
+              </svg>
             </div>
+            <div class="digid-lint-bot" aria-hidden="true"></div>
+          </div>
+          <div class="digid-foot-note">
+            <b>Heeft u vragen of opmerkingen?</b>
+            <span class="lnk">Bekijk de DigiD website</span> of <span class="lnk">neem contact op</span> met de DigiD helpdesk.
           </div>
         </div>`;
     }
@@ -1602,8 +1681,8 @@
         <h2>Selecteer inlogmiddel</h2>
         <p style="font-size:12.5px; color:#475569; margin-bottom:10px">Log in met uw zorgidentiteit op betrouwbaarheidsniveau Hoog (eIDAS).</p>
         <button class="cibg-opt" type="button" data-action="dezi-next-confirm" data-val="digid" style="border-left-color:var(--digid-orange)">
-          <span class="c-ic" style="background:var(--digid-orange); color:#fff; font-size:10.5px">DigiD</span>
-          <div><b>Inloggen met de DigiD app</b><span>Bevestig met uw telefoon via digid.nl (eIDAS Hoog).</span></div>
+          <span class="digid-mark sm" aria-hidden="true">Digi<span class="d-o">D</span></span>
+          <div><b>Inloggen met de DigiD app</b><span>Bevestig via digid.nl met koppelcode (eIDAS Hoog).</span></div>
           <span class="arr" style="color:var(--digid-orange)">›</span>
         </button>
         <button class="cibg-opt" type="button" data-action="dezi-next-confirm" data-val="uzi">
@@ -3785,6 +3864,7 @@
       <div class="dh-actions">
         ${prev ? `<button class="dh-btn" type="button" data-goto="${esc(prev.id)}">‹ ${esc(prev.short)}</button>` : ''}
         ${next ? `<button class="dh-btn primary" type="button" data-goto="${esc(next.id)}">Volgende: ${esc(next.label)} →</button>` : ''}
+        <button class="dh-btn" type="button" data-action="reset-scenario" title="Reset huidig scenario (R)">↺ Reset</button>
         <button class="dh-btn" type="button" data-action="close-helper" title="Verberg presentatiehulp (H)">✕</button>
       </div>`;
   }
@@ -3902,6 +3982,7 @@
       case 'show-claims': state.modal = { type: 'claims' }; renderModal(); break;
       case 'close-modal': state.modal = null; renderModal(); break;
       case 'close-helper': state.showHelper = false; renderPresenterBar(); renderHelperBar(); break;
+      case 'reset-scenario': resetScenario(state.scenarioId); break;
       case 'open-pdf-wond': state.modal = { type: 'pdf' }; renderModal(); break;
 
       // S1
