@@ -352,7 +352,8 @@
   .ons-alert.warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
   .ons-alert.info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
 
-  /* Nedap form inputs */
+  .ic-svg { display: inline-block; vertical-align: -2px; flex-shrink: 0; }
+  .ons-alert > .ic-svg { margin-top: 1px; }
   .ons-field { margin-bottom: 14px; }
   .ons-field label { display: block; font-size: 12px; font-weight: 600; color: #475467; margin-bottom: 5px; }
   .ons-input, .ons-select, .ons-textarea {
@@ -1112,7 +1113,7 @@
     <div class="hood-map-bar">
       <span id="hood-map-caption">Klik op een actie op het scherm of speel opnieuw af.</span>
       <div class="hood-map-actions">
-        <button class="hood-replay-btn" id="hood-slow-btn" type="button" title="Speel elk verzoek stap-voor-stap op 5 seconden af (S)">🐢 Langzaam (5s)</button>
+        <button class="hood-replay-btn" id="hood-slow-btn" type="button" title="Speel elk verzoek stap-voor-stap op 5 seconden af (S)"><svg class="ic-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></svg> Langzaam (5s)</button>
         <button class="hood-replay-btn" id="hood-replay-btn" type="button">↻ Opnieuw</button>
       </div>
     </div>
@@ -1142,9 +1143,9 @@
     <span class="pb-sep" id="pb-var-sep"></span>
     <div class="pb-group" id="pb-variants"></div>
     <div class="pb-right">
-      <button class="pb-btn" id="pb-helper" type="button" title="Toon/verberg zwevende presentatiehulp en stapknoppen (H)">🧭 Presentatiehulp</button>
-      <button class="pb-btn" id="pb-gf" type="button" title="Open/sluit GF Viewer (G)">⚡ GF Viewer</button>
-      <button class="pb-btn" id="pb-pin" type="button" title="Balk vastzetten of automatisch verbergen (P)">📌 Vastzetten</button>
+      <button class="pb-btn" id="pb-helper" type="button" title="Toon/verberg zwevende presentatiehulp en stapknoppen (H)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><polygon points="10.5,5.5 8.8,8.8 5.5,10.5 7.2,7.2"/></svg> Presentatiehulp</button>
+      <button class="pb-btn" id="pb-gf" type="button" title="Open/sluit GF Viewer (G)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8,1.5 L3.5,9 L7.4,9 L7.2,14.5 L12.5,7 L8.6,7 Z"/></svg> GF Viewer</button>
+      <button class="pb-btn" id="pb-pin" type="button" title="Balk vastzetten of automatisch verbergen (P)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5h5l-1 4.2 2 1.8v1.2H4.5V8.5l2-1.8-1-4.2zM8 9.7V14"/></svg> <span id="pb-pin-lbl">Vastzetten</span></button>
     </div>
   </nav>
 </div>
@@ -1154,6 +1155,20 @@
   'use strict';
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  /* Crisp monochrome inline SVG icons (zero emojis) */
+  const IC = {
+    lock: '<svg class="ic-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.8"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>',
+    doc: '<svg class="ic-svg" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2h5.5L13 5.5V14H4z"/><path d="M9.5 2v3.5H13"/></svg>',
+    building: '<svg class="ic-svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2.5" width="13" height="15" rx="1.5"/><path d="M7.5 6.5h1.5M11 6.5h1.5M7.5 10h1.5M11 10h1.5M8.5 17.5V14h3v3.5"/></svg>',
+    mail: '<svg class="ic-svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="1.8"/><path d="M3.2 5.5L10 10.8l6.8-5.3"/></svg>',
+    home: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5L8 3l5.5 4.5V13.5h-3.8V9.8H6.3v3.7H2.5z"/></svg>',
+    phone: '<svg class="ic-svg" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="1.8" width="7" height="12.4" rx="1.5"/><circle cx="8" cy="11.8" r="0.6" fill="currentColor"/></svg>',
+    info: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.3V11"/><circle cx="8" cy="4.9" r="0.7" fill="currentColor" stroke="none"/></svg>',
+    warn: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.4L14 13H2z"/><path d="M8 6.4v3"/><circle cx="8" cy="11.2" r="0.6" fill="currentColor" stroke="none"/></svg>',
+    block: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M4.2 4.2l7.6 7.6"/></svg>',
+    check: '<svg class="ic-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg>'
+  };
 
   /* ===== SCENARIO & STEP METADATA ===== */
   const SCENARIOS = [
@@ -1581,7 +1596,7 @@
 
             ${mismatchProfile ? `
               <div class="ons-alert err" style="margin-top:0; margin-bottom:18px">
-                <span>⛔</span>
+                ${IC.block}
                 <div>
                   <b>Toegang geblokkeerd — verkeerde organisatie gekozen</b><br>
                   U koos <b>${esc(mismatchProfile.abonnee_naam)}</b> (URA <span class="mono">${esc(mismatchProfile.abonnee_nummer)}</span>) in Dezi, maar u logt in bij <b>${esc(expectedOrgName)}</b> (URA <span class="mono">${esc(expectedUra)}</span>). Log opnieuw in en kies het juiste profiel.
@@ -1617,7 +1632,7 @@
 
           ${mismatchProfile ? `
             <div class="ons-alert err" style="margin-top:0; margin-bottom:18px">
-              <span>⛔</span>
+              ${IC.block}
               <div>
                 <b>Toegang geblokkeerd — verkeerde organisatie gekozen</b><br>
                 U koos <b>${esc(mismatchProfile.abonnee_naam)}</b> (URA <span class="mono">${esc(mismatchProfile.abonnee_nummer)}</span>) in Dezi, maar u logt in bij <b>${esc(expectedOrgName)}</b> (URA <span class="mono">${esc(expectedUra)}</span>). Log opnieuw in en kies het juiste profiel.
@@ -1646,7 +1661,7 @@
       return `
         <div class="digid-page">
           <div class="digid-url-strip">
-            <span class="dezi-url-pill" style="background:#f8fafc; border-color:#dbe2ea; color:#334155">🔒 https://digid.nl/inloggen_app</span>
+            <span class="dezi-url-pill" style="background:#f8fafc; border-color:#dbe2ea; color:#334155">${IC.lock} https://digid.nl/inloggen_app</span>
             <span style="color:#01689b; text-decoration:underline; font-size:12px">Nederlands ▾</span>
           </div>
           <div class="digid-paper">
@@ -1788,7 +1803,7 @@
       <div class="dezi-page">
         <div class="dezi-url-bar">
           <span class="dezi-logo-mark"><span>✳</span> Dezi</span>
-          <span class="dezi-url-pill">🔒 https://auth.dezi.nl/authorize</span>
+          <span class="dezi-url-pill">${IC.lock} https://auth.dezi.nl/authorize</span>
           <button class="vit-btn" style="padding:4px 10px; font-size:11.5px" type="button" data-action="dezi-cancel">Annuleren</button>
         </div>
         <div class="cibg-card" style="box-shadow:var(--shadow-md)">
@@ -2046,7 +2061,7 @@
 
             ${sent ? `
               <div class="ons-alert ${sent.isFrontDoor ? 'warn' : 'ok'}">
-                <span>${sent.isFrontDoor ? '⚠️' : '✓'}</span>
+                ${sent.isFrontDoor ? IC.warn : IC.check}
                 <div>
                   <b>eOverdracht + Wondbehandelplan verzonden!</b><br>
                   Verzonden naar <b>${esc(sent.orgName)}</b> → <b>${esc(sent.svcName)}</b>.
@@ -2090,7 +2105,7 @@
                 <label>Bijlagen bij eOverdracht</label>
                 <div class="ons-source-row active" style="margin:0">
                   <div>
-                    <b>📄 Wondbehandelplan_Bas_de_Vries.pdf</b>
+                    <b>${IC.doc} Wondbehandelplan_Bas_de_Vries.pdf</b>
                     <span class="ura">SEH Streekziekenhuis Gelre · Complexe traumatische wond onderbeen · Tetanus toegediend</span>
                   </div>
                   <button class="vit-btn" type="button" data-action="open-pdf-wond">Bekijken</button>
@@ -2121,7 +2136,7 @@
           ${onsTopbar('taken', p)}
           <div class="ons-body">
             <aside class="ons-sidebar" style="width:68px; align-items:center; padding-top:16px">
-              <div style="width:36px;height:36px;border-radius:8px;background:var(--ons-indigo-soft);color:var(--ons-indigo);display:flex;align-items:center;justify-content:center;font-weight:700">🏢</div>
+              <div style="width:36px;height:36px;border-radius:8px;background:var(--ons-indigo-soft);color:var(--ons-indigo);display:flex;align-items:center;justify-content:center">${IC.building}</div>
             </aside>
             <main class="ons-main centered">
               <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px">
@@ -2135,7 +2150,7 @@
               <div style="margin-bottom:16px"><span class="ons-pill-tag blue">"overdracht" ×</span></div>
               ${target.isFrontDoor ? `
                 <div class="ons-alert warn">
-                  <span>⚠️</span>
+                  ${IC.warn}
                   <div><b>Binnengekomen bij de centrale voordeur (${esc(target.svcName)})!</b> Omdat in stap 1.2 niet het afdelingsadres is gekozen, moet een administratief medewerker dit bericht nu eerst handmatig doorzetten naar Woonlocatie De Berk.</div>
                 </div>` : ''}
               <div class="ons-card">
@@ -2147,7 +2162,7 @@
                   <div>
                     <span style="font-size:10px; font-weight:700; letter-spacing:0.06em; color:var(--ons-muted)">NIEUW BINNENGEKOMEN · ZOJUIST</span>
                     <b style="color:var(--ons-indigo); font-size:14.5px; margin-top:2px">◉ Nieuwe eOverdracht ontvangen — B. de Vries</b>
-                    <span class="ura">🏢 ${esc(target.orgName)} · ${esc(target.shortName)} · Afzender: SEH Streekziekenhuis Gelre · + Wondbehandelplan.pdf</span>
+                    <span class="ura">${esc(target.orgName)} · ${esc(target.shortName)} · Afzender: SEH Streekziekenhuis Gelre · + Wondbehandelplan.pdf</span>
                   </div>
                   <button class="ons-btn primary sm" type="button" data-action="s13-open">Open in Ketenverkeer →</button>
                 </div>
@@ -2179,7 +2194,7 @@
         <h4>Bijgevoegde documenten</h4>
         <div class="ons-source-row active">
           <div>
-            <b>📄 Wondbehandelplan_Bas_de_Vries.pdf</b>
+            <b>${IC.doc} Wondbehandelplan_Bas_de_Vries.pdf</b>
             <span class="ura">PDF · 214 KB · Definitief · SEH Streekziekenhuis Gelre</span>
           </div>
           <button class="ons-btn secondary sm" type="button" data-action="open-pdf-wond">Open PDF</button>
@@ -2192,7 +2207,7 @@
         <div class="ons-body">
           <aside class="ons-sidebar" style="width:68px; align-items:center; gap:10px; padding-top:16px">
             <button class="ons-icon-btn" type="button" data-action="s13-back" title="Terug naar Locatietaken">←</button>
-            <div style="width:36px;height:36px;border-radius:8px;background:#dcfce7;color:#047857;display:flex;align-items:center;justify-content:center;font-weight:700">✉</div>
+            <div style="width:36px;height:36px;border-radius:8px;background:#dcfce7;color:#047857;display:flex;align-items:center;justify-content:center">${IC.mail}</div>
           </aside>
           <main class="ons-main">
             <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px">
@@ -2217,7 +2232,7 @@
                   <p style="font-size:13px">Spoedbezoek SEH na val op zorgboerderij. Wond behandeld en verbonden; wondzorg overgedragen aan ${esc(target.shortName)}.</p>
                 </div>
                 <div class="ons-card">
-                  <h4>🏠 Dossier van dhr. B. de Vries</h4>
+                  <h4>${IC.home} Dossier van dhr. B. de Vries</h4>
                   <div class="ons-sub">Ontvangen van <b>Streekziekenhuis Gelre (SEH)</b>. De gegevens komen direct uit hun overdracht.</div>
                   <div class="kv-layout">
                     <div>
@@ -2263,20 +2278,20 @@
     const denied = s21.no;
 
     let mitzBannerCls = 'info';
-    let mitzBannerIcon = 'ℹ️';
+    let mitzBannerIcon = IC.info;
     let mitzBannerText = 'Toestemmingskeuze is nog niet vastgelegd — open MijnMitz samen met de cliënt.';
     if (denied) {
       mitzBannerCls = 'warn';
-      mitzBannerIcon = '⚠️';
+      mitzBannerIcon = IC.warn;
       mitzBannerText = '<b>Geen toestemming vastgelegd:</b> Cliënt wil geen gegevens laten delen via MijnMitz.';
     } else if (state.s21MitzSaved) {
       if (s21.deniedAll) {
         mitzBannerCls = 'warn';
-        mitzBannerIcon = '⛔';
+        mitzBannerIcon = IC.block;
         mitzBannerText = '<b>Vastgelegd in MijnMitz:</b> Geen enkele zorgaanbieder heeft toestemming om gegevens op te vragen.';
       } else {
         mitzBannerCls = 'ok';
-        mitzBannerIcon = '✓';
+        mitzBannerIcon = IC.check;
         const inactive = [];
         if (s21.choice === 'bepaald') {
           if (!s21.hasHuisarts) inactive.push('Huisartsen');
@@ -2302,7 +2317,7 @@
 
             ${denied ? `
               <div class="ons-alert warn">
-                <span>ℹ️</span>
+                ${IC.info}
                 <div><b>Cliënt kiest tegen gegevensdeling:</b> Toestemming en vindbaarheid staan uit voor deze begeleiding.</div>
               </div>` : ''}
 
@@ -2311,10 +2326,10 @@
                 <h3>1. Toestemming vastleggen (MijnMitz)</h3>
                 <div class="ons-sub">Bespreek bij start van de begeleiding met Jan of gegevens gedeeld mogen worden met huisarts en GGZ.</div>
                 <div class="ons-alert ${mitzBannerCls}">
-                  <span>${mitzBannerIcon}</span>
+                  ${mitzBannerIcon}
                   <div>${mitzBannerText}</div>
                 </div>
-                <button class="ons-btn mitz" type="button" data-action="open-mitz-s21" ${denied ? 'disabled' : ''}>📱 Open MijnMitz met cliënt</button>
+                <button class="ons-btn mitz" type="button" data-action="open-mitz-s21" ${denied ? 'disabled' : ''}>${IC.phone} Open MijnMitz met cliënt</button>
               </div>
 
               <div class="ons-card" style="border-top:4px solid var(--ons-indigo)">
@@ -2329,7 +2344,7 @@
                 </div>
                 ${s21.nviActive
                   ? `<div class="ons-alert ok"><span>✓</span><div>Vindbaarheid staat aan voor <b>Welzijn & Begeleiding Midden</b> (Hulpvraag, Afspraken, Crisisplan).</div></div>`
-                  : `<div class="ons-alert warn"><span>ℹ️</span><div>Vindbaarheid staat uit. Huisarts of GGZ vinden deze organisatie niet automatisch.</div></div>`}
+                  : `<div class="ons-alert warn">${IC.info}<div>Vindbaarheid staat uit. Huisarts of GGZ vinden deze organisatie niet automatisch.</div></div>`}
               </div>
             </div>
           </main>
@@ -2356,7 +2371,7 @@
 
             ${mitzBlocksGp ? `
               <div class="ons-alert warn">
-                <span>⛔</span>
+                ${IC.block}
                 <div><b>Geen toestemming vastgelegd:</b> De cliënt heeft geen toestemming gegeven om gegevens met de huisarts te delen. Verzending van het consultverslag wordt geblokkeerd totdat toestemming is geregeld.</div>
               </div>` : ''}
 
@@ -2402,7 +2417,7 @@
                 <button class="ons-btn ${state.s22ReportSent ? 'success' : 'primary'}" type="button" data-action="s22-send-report">
                   ${state.s22ReportSent ? '✓ Verslag verzonden naar huisarts' : 'Opslaan en verzenden'}
                 </button>
-                ${state.s22ConsentError ? `<div class="ons-alert err"><span>⛔</span><div><b>Verzending geblokkeerd:</b> ${mitzBlocksGp ? 'Er is geen toestemming vastgelegd voor delen met de huisarts.' : 'Zonder bevestigde toestemming wordt het psychiatrisch consultverslag niet naar de huisarts verstuurd.'}</div></div>` : ''}
+                ${state.s22ConsentError ? `<div class="ons-alert err">${IC.block}<div><b>Verzending geblokkeerd:</b> ${mitzBlocksGp ? 'Er is geen toestemming vastgelegd voor delen met de huisarts.' : 'Zonder bevestigde toestemming wordt het psychiatrisch consultverslag niet naar de huisarts verstuurd.'}</div></div>` : ''}
                 ${state.s22ReportSent ? `<div class="ons-alert ok"><span>✓</span><div>Consultverslag verzonden naar <b>Huisartsenpraktijk Van Dijk</b>.</div></div>` : ''}
               </div>
             </div>
@@ -2458,7 +2473,7 @@
                   </div>` : ''}
                 ${!showGp && !showWmo ? `
                   <div class="ons-alert warn" style="margin-bottom:0">
-                    <span>ℹ️</span>
+                    ${IC.info}
                     <div>Geen externe gegevens van huisarts of Wmo beschikbaar.</div>
                   </div>` : ''}
               </div>
@@ -2500,7 +2515,7 @@
 
             ${!state.s24Loading && state.s24NoBig && state.s24Fetched ? `
               <div class="ons-alert err">
-                <span>⛔</span>
+                ${IC.block}
                 <div>
                   <b>Externe zorginformatie kan niet worden opgehaald</b><br>
                   Uw gebruikersprofiel bevat geen BIG-rolcode die door de opgevraagde bron wordt vereist voor externe inzage. Uw eigen lokale dossier in Ons blijft gewoon toegankelijk.
@@ -2509,13 +2524,13 @@
 
             ${!state.s24Loading && !state.s24NoBig && state.s24Fetched && consentBlocked ? `
               <div class="ons-alert warn">
-                <span>ℹ️</span>
+                ${IC.info}
                 <div><b>Geen externe zorginformatie ontvangen:</b> Er zijn geen bronnen vrijgegeven voor deze opvraag.</div>
               </div>` : ''}
 
             ${!state.s24Loading && showGgzReport && state.s24ShowShielded ? `
               <div class="ons-alert warn">
-                <span>🔒</span>
+                ${IC.lock}
                 <div><b>1 document bij GGZ Midden</b> (<i>Psychiatrisch consultverslag</i>) is afgeschermd voor uw rol.</div>
               </div>` : ''}
 
@@ -2722,7 +2737,7 @@
           <h2>Behandelwensen</h2>
           <div class="vit-lthl"><small>palliatieve zorg</small>Leven<br>tot het<br>laatst</div>
         </div>
-        ${!showFullWensen ? `<div class="ons-alert info"><span>ℹ️</span><div><b>Beperkte rolweergave (SEH-verpleegkundige):</b> U ziet de kernafspraken over reanimatie, behandelgrenzen en contactpersoon. Uitgebreide levensverhaal- en behandelwensen zijn zichtbaar voor de SEH-arts.</div></div>` : `
+        ${!showFullWensen ? `<div class="ons-alert info">${IC.info}<div><b>Beperkte rolweergave (SEH-verpleegkundige):</b> U ziet de kernafspraken over reanimatie, behandelgrenzen en contactpersoon. Uitgebreide levensverhaal- en behandelwensen zijn zichtbaar voor de SEH-arts.</div></div>` : `
         <div class="vit-sec">
           <div class="vit-row" style="align-items:start">
             <span class="k">Bespreek de waarden, wensen en behoeften van de patiënt. Leg hieronder vast wat andere zorgverleners moeten weten om goede zorg te kunnen verlenen o.b.v. de vier dimensies: Fysiek, Psychisch, Sociaal, Spiritueel/Zingeving.</span>
@@ -2748,7 +2763,7 @@
           ${showCardioDetail ? `
             <div class="vit-row"><span class="k">Echocardiografie & medicatie</span><span class="v">LVEF 35%; onderhoudsmedicatie Furosemide 40 mg 1dd, Lisinopril 5 mg 1dd.</span></div>
             <div class="vit-row"><span class="k">Overdracht aan huisarts</span><span class="v">Behandeling overgedragen aan huisarts in Heerlen na verhuizing; bij acute benauwdheid symptoombestrijding.</span></div>
-          ` : `<div class="ons-alert info" style="margin-top:12px"><span>ℹ️</span><div>Uitgebreide cardiologische brief en metingen zijn zichtbaar voor de SEH-arts.</div></div>`}
+          ` : `<div class="ons-alert info" style="margin-top:12px">${IC.info}<div>Uitgebreide cardiologische brief en metingen zijn zichtbaar voor de SEH-arts.</div></div>`}
         </div>`;
     }
 
@@ -2929,7 +2944,7 @@
           <span class="origin-badge rso">✓ Huisartsenpraktijk Heerlen</span>
           <span class="origin-badge zuy">✓ Catharina Ziekenhuis Eindhoven</span>
           ${showWijk ? `<span class="origin-badge mon">✓ Thuiszorg Zuid-Limburg</span>` : ''}
-          ${!showWijk && !isAfter && state.s33ShowGeenReactie ? `<span class="origin-badge muted">⚠ Thuiszorg Zuid-Limburg — Geen reactie</span>` : ''}
+          ${!showWijk && !isAfter && state.s33ShowGeenReactie ? `<span class="origin-badge muted">${IC.warn} Thuiszorg Zuid-Limburg — Geen reactie</span>` : ''}
         </div>
       </div>`;
 
@@ -2964,7 +2979,7 @@
       <div style="position:relative; min-height:100vh; background:#eef4f8; display:flex; align-items:center; justify-content:center; padding:24px 20px 108px; gap:28px; flex-wrap:wrap">
         <div class="mitz-phone">
           <div class="mitz-screen">
-            <div class="mitz-notch"><span>🔒 mijnmitz.nl</span></div>
+            <div class="mitz-notch"><span>${IC.lock} mijnmitz.nl</span></div>
             <div class="mitz-header">
               <span class="brand"><span class="mitz-mark">✓</span>Mijn<span>Mitz</span></span>
               <span style="font-size:11px; color:var(--mitz-navy); font-weight:600">Toestemming regelen</span>
@@ -3061,7 +3076,7 @@
         <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Wondbehandelplan PDF">
           <div class="info-modal">
             <div class="info-modal-head">
-              <b>📄 Wondbehandelplan_Bas_de_Vries.pdf</b>
+              <b>${IC.doc} Wondbehandelplan_Bas_de_Vries.pdf</b>
               <button class="ons-btn secondary sm" type="button" data-action="close-modal">Sluiten ✕</button>
             </div>
             <div class="info-modal-body" style="font-size:13px; line-height:1.65">
@@ -3101,7 +3116,7 @@
         <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="MijnMitz toestemmingskeuze">
           <div class="mitz-phone">
             <div class="mitz-screen">
-              <div class="mitz-notch"><span>🔒 mijnmitz.nl</span></div>
+              <div class="mitz-notch"><span>${IC.lock} mijnmitz.nl</span></div>
               <div class="mitz-header">
                 <span class="brand"><span class="mitz-mark">✓</span>Mijn<span>Mitz</span></span>
                 <button style="background:none;border:none;color:var(--mitz-navy);font-size:16px;font-weight:700" type="button" data-action="close-modal" aria-label="Sluiten">✕</button>
@@ -3468,7 +3483,7 @@
         title: !fetched ? 'Begeleider staat klaar om zorginformatie op te halen' : (noBig ? 'Toggle A: Geen BIG-rol in Dezi (rol_code: null)' : (consentDenied ? 'Opvraag geweigerd door ontbrekende Mitz-toestemming (stap 2.1)' : 'Begeleider inzage & rolgebaseerd filteren')),
         summary: 'Dezi v0.9 + NVI + Mitz + Autorisatie',
         svg: {
-          leftName: 'Welzijn Midden (Wmo)', leftSys: 'Nedap Ons · Netwerkzorg', leftActor: 'S. Vermeer (begeleider)', leftUra: noBig ? 'rol_code: null ⚠' : 'URA 00000501 · 30.000',
+          leftName: 'Welzijn Midden (Wmo)', leftSys: 'Nedap Ons · Netwerkzorg', leftActor: 'S. Vermeer (begeleider)', leftUra: noBig ? 'rol_code: null (geen BIG)' : 'URA 00000501 · 30.000',
           rightName: 'Huisarts & GGZ Midden', rightSys: 'Bronnen · Autorisatie',
           nodes: !fetched ? ['dezi'] : (noBig ? ['dezi'] : ['dezi','nvi','mitz']),
           paths: !fetched ? ['dezi'] : (noBig ? ['dezi','exchange'] : (consentDenied ? ['dezi','nvi','mitz-right'] : ['dezi','nvi','mitz-right','exchange'])),
@@ -3494,7 +3509,7 @@
           { cls:'dezi', ic:'D', name:'Dezi v0.9 verklaring (optionele BIG-rolcode)', desc: noBig ? 'In Dezi v0.9 is rol_code optioneel (alleen BIG / beschermde titels). Lokale toegang in Ons blijft normaal werken via dezi_nummer, maar niet-BIG rollen en mandaten zijn landelijk nog onopgelost.' : 'Identiteit (dezi_nummer), organisatie (URA) en BIG-rolcode worden meegestuurd in de aanvraag.', tech: noBig ? `verklaring: { dezi_nummer: "900050112", abonnee_nummer: "00000501", rol_code: null }` : `verklaring: { dezi_nummer: "900050112", abonnee_nummer: "00000501", rol_code: "30.000" }`, stateCls: noBig ? 'warn' : '' },
           { cls:'auth', ic:'A', name:'Toestemming (Mitz) & autorisatie aan de bron', desc: !fetched ? 'Klik op ‘Zorginformatie ophalen’ om te zien wat de begeleider wél en niet ontvangt.' : (noBig ? 'Zonder erkende rolcode blokkeert het bronbeleid of de Mitz-rolvereiste externe opvragingen (standaard geblokkeerd bij twijfel).' : (consentDenied ? 'De cliënt heeft in stap 2.1 geen Mitz-toestemming gegeven voor deze bronnen; er worden dus geen externe gegevens opgehaald.' : (state.s24ShowShielded && s21.allowWmoFromGgz ? 'Discussievariant (Toggle B): het scherm toont nu dat 1 document (psychiaterverslag) is afgeschermd.' : 'Standaard (“geen recht is niets zien”): alleen toegestane rapportages worden opgehaald; het psychiaterverslag wordt aan de bron weggefilterd zonder melding op het scherm.'))), tech: !fetched ? `Wacht op opvraag (Zorginformatie ophalen)` : (noBig ? `PDP / Mitz role check → Deny (rol_code=null) → 403 Forbidden` : (consentDenied ? `POST /mitz/xacml → Deny (geen toestemming in stap 2.1)` : `PDP filter: allow(${[s21.allowWmoFromGp ? 'Huisarts' : null, s21.allowWmoFromGgz ? 'GGZ-vpk' : null].filter(Boolean).join(', ')}) / omit(PsychiatristReport) → 200 OK`)), stateCls: fetched && blocked ? 'deny' : '' }
         ],
-        assumption: '<b>Aannames & vervolg:</b> (1) rol_code is optioneel in Dezi v0.9; niet-BIG rollen en mandaten voor Wmo/begeleiding zijn nog open. (2) Toggle B (“1 document afgeschermd”) is puur een discussievariant. (3) 🎬 Afsluiting in AI-video: Huisarts ontvangt het psychiaterverslag; POH-GGZ bekijkt afspraken uit Ons in het HIS.'
+        assumption: '<b>Aannames & vervolg:</b> (1) rol_code is optioneel in Dezi v0.9; niet-BIG rollen en mandaten voor Wmo/begeleiding zijn nog open. (2) Toggle B (“1 document afgeschermd”) is puur een discussievariant. (3) Afsluiting in AI-video: Huisarts ontvangt het psychiaterverslag; POH-GGZ bekijkt afspraken uit Ons in het HIS.'
       };
     }
 
@@ -3773,7 +3788,7 @@
           const t = setTimeout(() => {
             document.querySelectorAll('#gf-svg .jm-path.slow-active').forEach((pe) => pe.classList.remove('slow-active'));
             if (pathEl) pathEl.classList.add('slow-active');
-            if (capEl) capEl.textContent = `🐢 Stap ${idx}/${totalPkts}: ${slowStepDesc(spec)} (${spec.lbl})…`;
+            if (capEl) capEl.textContent = `Langzaam · Stap ${idx}/${totalPkts}: ${slowStepDesc(spec)} (${spec.lbl})…`;
           }, startMs);
           slowTimers.push(t);
         }
@@ -3883,7 +3898,8 @@
     document.getElementById('pb-helper').classList.toggle('toggle-on', state.showHelper);
     document.getElementById('pb-gf').classList.toggle('gf-on', state.hoodOpen);
     document.getElementById('pb-pin').classList.toggle('active', state.barPinned);
-    document.getElementById('pb-pin').textContent = state.barPinned ? '📌 Vastgezet' : '📌 Vastzetten';
+    const pinLbl = document.getElementById('pb-pin-lbl');
+    if (pinLbl) pinLbl.textContent = state.barPinned ? 'Vastgezet' : 'Vastzetten';
     const zone = document.getElementById('presenter-zone');
     zone.classList.toggle('pinned', state.barPinned);
     syncPresenterInert();
@@ -3896,7 +3912,7 @@
         if (!state.s11LoggedIn) return 'Log in met <b>Dezi</b> (1 werkgever → profielkeuze wordt overgeslagen).';
         if (!state.s11PullOpen) return 'Bas is gevallen op de zorgboerderij. Klik op <b>‘Zorginformatie ophalen’</b> om via NVI de woonlocatie te vinden.';
         if (!state.s11Fetched) return 'Kies <b>Woonlocatie De Berk</b> (of optioneel de huisarts) en klik op <b>‘Gegevens ophalen’</b>.';
-        return '🎬 <b>AI-video vervolg:</b> zorgboerderij belt woonlocatie → begeleider mee naar SEH → SEH-arts behandelt wond.';
+        return '<b>AI-video vervolg:</b> zorgboerderij belt woonlocatie → begeleider mee naar SEH → SEH-arts behandelt wond.';
       case '1.2':
         return state.s12Sent
           ? 'eOverdracht verzonden! Ga naar stap <b>1.3</b> om de ontvangst in Nedap Ons te zien.'
@@ -3929,7 +3945,7 @@
         return 'Dochter opent <b>MijnMitz</b> op haar telefoon, zet <b>Verpleging en verzorging (VVT)</b> op <b>Ja</b> en slaat op.';
       case '3.5':
         return (state.s35Refetched && state.s34Saved)
-          ? '🎬 <b>AI-video afsluiting:</b> operatie gericht op comfort (geen IC/reanimatie), bijgesteld PZP en ontslag naar huis.'
+          ? '<b>AI-video afsluiting:</b> operatie gericht op comfort (geen IC/reanimatie), bijgesteld PZP en ontslag naar huis.'
           : 'Klik op <b>‘Bronnen opnieuw ophalen’</b> om te zien hoe Thuiszorg Zuid-Limburg direct verschijnt.';
       default:
         return '';
