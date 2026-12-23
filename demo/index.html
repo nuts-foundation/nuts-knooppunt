@@ -1088,36 +1088,64 @@
   }
 
   .presenter-bar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 262;
+    position: fixed; left: 50%; bottom: 12px; z-index: 262;
     pointer-events: none; visibility: hidden;
-    width: 100%; background: rgba(19, 21, 25, 0.96); backdrop-filter: blur(12px);
-    color: #e2e8f0; border-top: 1px solid rgba(255,255,255,0.12);
-    padding: 9px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    box-shadow: 0 -10px 36px rgba(0,0,0,0.34);
-    transform: translateY(105%);
+    width: max-content; max-width: calc(100vw - 112px);
+    background: rgba(17, 20, 26, 0.94); backdrop-filter: blur(14px);
+    color: #e2e8f0; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    display: flex; flex-direction: column; overflow: visible;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.44), inset 0 1px 0 rgba(255,255,255,0.08);
+    transform: translate(-50%, calc(100% + 22px));
     transition: transform 0.22s cubic-bezier(0.22,1,0.36,1), visibility 0.22s ease;
+  }
+  .presenter-bar::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -14px; height: 14px;
   }
   .presenter-zone.revealed .presenter-bar,
   .presenter-zone.pinned .presenter-bar {
-    pointer-events: auto; visibility: visible; transform: translateY(0);
+    pointer-events: auto; visibility: visible; transform: translate(-50%, 0);
+  }
+  .pb-var-row {
+    display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+    padding: 6px 12px; background: rgba(255,255,255,0.035);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    border-radius: 13px 13px 0 0;
+  }
+  .pb-var-row.hidden { display: none; }
+  .pb-main-row {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 7px 10px;
+  }
+  @media (max-width: 980px) {
+    .presenter-bar { max-width: calc(100vw - 24px); }
+    .pb-main-row { flex-wrap: wrap; }
   }
 
-  .pb-group { display: inline-flex; align-items: center; gap: 4px; }
-  .pb-sep { width: 1px; height: 22px; background: rgba(255,255,255,0.14); margin: 0 3px; }
+  .pb-group { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center; }
+  .pb-seg {
+    display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+    background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 9px;
+  }
+  .pb-seg .pb-btn { background: transparent; border-color: transparent; border-radius: 7px; padding: 4px 9px; }
+  .pb-seg .pb-btn:hover:not(:disabled):not(.active):not(.step-on) { background: rgba(255,255,255,0.08); color: #fff; }
+  .pb-sep { width: 1px; height: 22px; background: rgba(255,255,255,0.12); margin: 0 2px; flex-shrink: 0; }
   .pb-btn {
-    background: #232730; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1;
-    border-radius: 7px; padding: 5px 10px; font-size: 11.5px; font-weight: 600;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1;
+    border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 600;
     display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
     transition: background 0.14s, color 0.14s, border-color 0.14s;
   }
-  .pb-btn:hover:not(:disabled) { background: #313744; color: #fff; }
+  .pb-btn:hover:not(:disabled) { background: rgba(255,255,255,0.13); color: #fff; }
+  .pb-btn:disabled { opacity: 0.36; }
   .pb-btn.active { background: #0f766e; border-color: #14b8a6; color: #fff; }
   .pb-btn.step-on { background: #43419c; border-color: #818cf8; color: #fff; }
   .pb-btn.toggle-on { background: #92400e; border-color: #f59e0b; color: #fef3c7; }
   .pb-btn.gf-on { background: #2d2620; border-color: #7fc7bc; color: #7fc7bc; }
   .pb-btn.danger:hover { background: #7f1d1d; border-color: #f87171; color: #fff; }
-  .pb-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; font-weight: 700; margin-right: 2px; }
-  .pb-right { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+  .pb-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; margin-right: 3px; }
+  .pb-right { display: inline-flex; align-items: center; gap: 5px; }
 
   /* Spinner */
   .spin {
@@ -1137,7 +1165,8 @@
     box-shadow: 0 12px 34px rgba(15, 10, 5, 0.36);
     transition: bottom 0.2s ease;
   }
-  body.presenter-visible .demo-helper-bar { bottom: 96px; }
+  body.presenter-visible .demo-helper-bar { bottom: 76px; }
+  body.presenter-visible.presenter-has-vars .demo-helper-bar { bottom: 118px; }
   .demo-helper-bar.hidden { display: none; }
   .dh-pill {
     font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
@@ -1329,20 +1358,24 @@
     <span style="opacity:0.65">▲</span>
   </button>
   <nav class="presenter-bar" id="presenter-bar" aria-label="Presentatiebalk" inert>
-    <div class="pb-group" id="pb-scenarios"></div>
-    <span class="pb-sep"></span>
-    <div class="pb-group">
-      <button class="pb-btn" id="pb-prev" type="button" title="Vorige stap (←)">‹ Vorige</button>
-      <div class="pb-group" id="pb-steps"></div>
-      <button class="pb-btn" id="pb-next" type="button" title="Volgende stap (→)">Volgende ›</button>
-      <button class="pb-btn danger" id="pb-reset" type="button" title="Reset huidig scenario (R)">↺ Reset</button>
+    <div class="pb-var-row hidden" id="pb-var-row">
+      <div class="pb-group" id="pb-variants"></div>
     </div>
-    <span class="pb-sep" id="pb-var-sep"></span>
-    <div class="pb-group" id="pb-variants"></div>
-    <div class="pb-right">
-      <button class="pb-btn" id="pb-helper" type="button" title="Toon/verberg zwevende presentatiehulp en stapknoppen (H)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><polygon points="10.5,5.5 8.8,8.8 5.5,10.5 7.2,7.2"/></svg> Presentatiehulp</button>
-      <button class="pb-btn" id="pb-gf" type="button" title="Open/sluit GF Viewer (G)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8,1.5 L3.5,9 L7.4,9 L7.2,14.5 L12.5,7 L8.6,7 Z"/></svg> GF Viewer</button>
-      <button class="pb-btn" id="pb-pin" type="button" title="Balk vastzetten of automatisch verbergen (P)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5h5l-1 4.2 2 1.8v1.2H4.5V8.5l2-1.8-1-4.2zM8 9.7V14"/></svg> <span id="pb-pin-lbl">Vastzetten</span></button>
+    <div class="pb-main-row">
+      <div class="pb-seg" id="pb-scenarios"></div>
+      <span class="pb-sep"></span>
+      <div class="pb-group">
+        <button class="pb-btn" id="pb-prev" type="button" title="Vorige stap (←)">‹ Vorige</button>
+        <div class="pb-seg" id="pb-steps"></div>
+        <button class="pb-btn" id="pb-next" type="button" title="Volgende stap (→)">Volgende ›</button>
+        <button class="pb-btn danger" id="pb-reset" type="button" title="Reset huidig scenario (R)">↺ Reset</button>
+      </div>
+      <span class="pb-sep"></span>
+      <div class="pb-right">
+        <button class="pb-btn" id="pb-helper" type="button" title="Toon/verberg zwevende presentatiehulp en stapknoppen (H)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><polygon points="10.5,5.5 8.8,8.8 5.5,10.5 7.2,7.2"/></svg> Hulp</button>
+        <button class="pb-btn" id="pb-gf" type="button" title="Open/sluit GF Viewer (G)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8,1.5 L3.5,9 L7.4,9 L7.2,14.5 L12.5,7 L8.6,7 Z"/></svg> GF Viewer</button>
+        <button class="pb-btn" id="pb-pin" type="button" title="Balk vastzetten of automatisch verbergen (P)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5h5l-1 4.2 2 1.8v1.2H4.5V8.5l2-1.8-1-4.2zM8 9.7V14"/></svg> <span id="pb-pin-lbl">Vastzetten</span></button>
+      </div>
     </div>
   </nav>
 </div>
@@ -1371,7 +1404,7 @@
   /* ===== SCENARIO & STEP METADATA ===== */
   const SCENARIOS = [
     {
-      id: 's1', short: '1 · GHZ eOverdracht', title: 'Scenario 1 — eOverdracht: Spoedopname GHZ',
+      id: 's1', tab: '1 · GHZ', short: '1 · GHZ eOverdracht', title: 'Scenario 1 — eOverdracht: Spoedopname GHZ',
       steps: [
         { id: '1.1', label: '1.1 Zorgboerderij', short: '1.1', role: 'Medewerker zorgboerderij', sys: 'Nedap Ons' },
         { id: '1.2', label: '1.2 SEH verzendt', short: '1.2', role: 'SEH-verpleegkundige', sys: 'Open Line Vitaly' },
@@ -1379,7 +1412,7 @@
       ]
     },
     {
-      id: 's2', short: '2 · GGZ Netwerkzorg', title: 'Scenario 2 — Netwerkzorg GGZ',
+      id: 's2', tab: '2 · GGZ', short: '2 · GGZ Netwerkzorg', title: 'Scenario 2 — Netwerkzorg GGZ',
       steps: [
         { id: '2.1', label: '2.1 Start & Mitz/NVI', short: '2.1', role: 'Ambulant begeleider (Wmo)', sys: 'Nedap Ons + MijnMitz' },
         { id: '2.2', label: '2.2 Psychiater consult', short: '2.2', role: 'Psychiater (GGZ Midden)', sys: 'Nedap Ons' },
@@ -1388,7 +1421,7 @@
       ]
     },
     {
-      id: 's3', short: '3 · PZP Zuid-Limburg', title: 'Scenario 3 — Proactieve Zorgplanning (PZP)',
+      id: 's3', tab: '3 · PZP', short: '3 · PZP Zuid-Limburg', title: 'Scenario 3 — Proactieve Zorgplanning (PZP)',
       steps: [
         { id: '3.1', label: '3.1 Huisarts PZP', short: '3.1', role: 'Huisarts', sys: 'Open Line Vitaly' },
         { id: '3.2', label: '3.2 Wijkvpk Ons', short: '3.2', role: 'Wijkverpleegkundige', sys: 'Nedap Ons' },
@@ -4152,7 +4185,7 @@
 
     document.getElementById('lip-label').textContent = `Presentatiebalk · ${sc.short} · ${step.label}`;
     document.getElementById('pb-scenarios').innerHTML = SCENARIOS.map((s) =>
-      `<button class="pb-btn ${s.id === state.scenarioId ? 'active' : ''}" type="button" data-sc="${s.id}">${esc(s.short)}</button>`
+      `<button class="pb-btn ${s.id === state.scenarioId ? 'active' : ''}" type="button" data-sc="${s.id}" title="${esc(s.title)}">${esc(s.tab)}</button>`
     ).join('');
 
     document.getElementById('pb-steps').innerHTML = sc.steps.map((st) =>
@@ -4162,21 +4195,21 @@
     document.getElementById('pb-prev').disabled = idx <= 0;
     document.getElementById('pb-next').disabled = idx >= ALL_STEPS.length - 1;
 
-    // Context-aware variant toggles
+    // Context-aware variant toggles (rendered in dedicated top strip above primary row)
     const vars = [];
     if (state.stepId === '1.1' && state.s11LoggedIn) {
       vars.push(`<button class="pb-btn" type="button" data-action="replay-dezi-s11">Dezi-login herhalen</button>`);
     }
     if (state.stepId === '2.1') {
-      vars.push(`<button class="pb-btn ${state.s21MitzMode === 'samen' ? 'toggle-on' : ''}" type="button" data-action="toggle-s21-mitzmode">Mitz-route: ${state.s21MitzMode === 'samen' ? 'Samen naar MijnMitz (XIS)' : 'Eigen telefoon (cutscene)'}</button>`);
-      vars.push(`<button class="pb-btn ${state.s21ClientSaysNo ? 'toggle-on' : ''}" type="button" data-action="toggle-s21-no">Variant: Cliënt zegt Nee</button>`);
+      vars.push(`<button class="pb-btn ${state.s21MitzMode === 'samen' ? 'toggle-on' : ''}" type="button" data-action="toggle-s21-mitzmode">Mitz: ${state.s21MitzMode === 'samen' ? 'Samen naar MijnMitz (XIS)' : 'Eigen telefoon (cutscene)'}</button>`);
+      vars.push(`<button class="pb-btn ${state.s21ClientSaysNo ? 'toggle-on' : ''}" type="button" data-action="toggle-s21-no">Cliënt zegt Nee</button>`);
     }
     if (state.stepId === '2.3' && (state.s23LoggedIn || state.s23MismatchProfile)) {
       vars.push(`<button class="pb-btn" type="button" data-action="replay-dezi-s23">Dezi-login herhalen</button>`);
     }
     if (state.stepId === '2.4') {
-      vars.push(`<button class="pb-btn ${state.s24NoBig ? 'toggle-on' : ''}" type="button" data-action="toggle-s24-nobig">Toggle A: Geen BIG-rol in Dezi</button>`);
-      vars.push(`<button class="pb-btn ${state.s24ShowShielded ? 'toggle-on' : ''}" type="button" data-action="toggle-s24-shield">Toggle B: Afgeschermd-melding</button>`);
+      vars.push(`<button class="pb-btn ${state.s24NoBig ? 'toggle-on' : ''}" type="button" data-action="toggle-s24-nobig">A: Geen BIG-rol in Dezi</button>`);
+      vars.push(`<button class="pb-btn ${state.s24ShowShielded ? 'toggle-on' : ''}" type="button" data-action="toggle-s24-shield">B: Afgeschermd-melding</button>`);
     }
     if (state.stepId === '3.1') {
       vars.push(`<button class="pb-btn ${state.s31ShowLogin ? 'toggle-on' : ''}" type="button" data-action="toggle-s31-login">Ochtend-login (Dezi)</button>`);
@@ -4185,20 +4218,20 @@
       vars.push(`<button class="pb-btn ${state.s33Role === 'arts' ? 'toggle-on' : ''}" type="button" data-action="s33-role" data-val="${state.s33Role === 'arts' ? 'vpk' : 'arts'}">Rol: ${state.s33Role === 'arts' ? 'SEH-arts' : 'SEH-vpk'}</button>`);
     }
     if (state.stepId === '3.3') {
-      vars.push(`<button class="pb-btn ${state.s33ShowGeenReactie ? 'toggle-on' : ''}" type="button" data-action="toggle-s33-gr">Variant B: ‘Geen reactie’</button>`);
-      vars.push(`<button class="pb-btn ${state.s33StandaloneMode ? 'toggle-on' : ''}" type="button" data-action="toggle-s33-standalone">Variant D: Losse Dezi-login</button>`);
+      vars.push(`<button class="pb-btn ${state.s33ShowGeenReactie ? 'toggle-on' : ''}" type="button" data-action="toggle-s33-gr">B: ‘Geen reactie’</button>`);
+      vars.push(`<button class="pb-btn ${state.s33StandaloneMode ? 'toggle-on' : ''}" type="button" data-action="toggle-s33-standalone">D: Losse Dezi-login</button>`);
     }
 
+    const varRow = document.getElementById('pb-var-row');
     const varEl = document.getElementById('pb-variants');
-    const sepEl = document.getElementById('pb-var-sep');
     if (vars.length) {
       varEl.innerHTML = `<span class="pb-label">Varianten</span>` + vars.join('');
-      varEl.classList.remove('hidden');
-      sepEl.classList.remove('hidden');
+      varRow.classList.remove('hidden');
+      document.body.classList.add('presenter-has-vars');
     } else {
       varEl.innerHTML = '';
-      varEl.classList.add('hidden');
-      sepEl.classList.add('hidden');
+      varRow.classList.add('hidden');
+      document.body.classList.remove('presenter-has-vars');
     }
 
     document.getElementById('pb-helper').classList.toggle('toggle-on', state.showHelper);
