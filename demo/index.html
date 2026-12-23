@@ -401,6 +401,19 @@
   }
   .vit-nav-item:hover { background: #f0f3f7; }
   .vit-nav-item.active { background: #e4e7ec; font-weight: 700; }
+  .vit-step-item {
+    display: flex; align-items: flex-start; gap: 9px;
+    padding: 11px 18px; border-bottom: 1px solid #eef0f4;
+    font-size: 13px; color: var(--vit-text); cursor: default; user-select: none;
+  }
+  .vit-step-item .vit-step-sub { font-size: 11px; color: var(--vit-muted); margin-top: 2px; line-height: 1.3; }
+  .vit-step-dot {
+    width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; background: #cbd5e1; color: #334155;
+  }
+  .vit-step-dot.done { background: #047857; color: #fff; }
+  .vit-step-dot.curr { background: #0b6efd; color: #fff; }
   .vit-nav-heading {
     font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
     color: var(--vit-muted); padding: 16px 18px 8px;
@@ -1987,10 +2000,19 @@
             <div class="vit-side-title">eOverdracht verzenden</div>
             <div class="vit-side-meta">SEH Streekziekenhuis Gelre</div>
           </div>
-          <div class="vit-nav-heading">Overdrachtsstappen</div>
-          <button class="vit-nav-item active" type="button"><span><span class="vit-check">1</span>Ontvanger selecteren</span><span>›</span></button>
-          <button class="vit-nav-item" type="button"><span><span class="vit-check">2</span>Wondbehandelplan</span><span>›</span></button>
-          <button class="vit-nav-item" type="button"><span><span class="vit-check">${state.s12Sent ? '✓' : '3'}</span>Verzenden</span><span>›</span></button>
+          <div class="vit-nav-heading">Status overdracht</div>
+          <div class="vit-step-item" aria-label="Stap 1: Ontvanger geselecteerd">
+            <span class="vit-step-dot done">✓</span>
+            <div><b>Ontvanger selecteren</b><div class="vit-step-sub" id="s12-step-recipient">${esc(selectedOrg.name)} · ${esc(selectedSvc.shortName)}</div></div>
+          </div>
+          <div class="vit-step-item" aria-label="Stap 2: Wondbehandelplan bijgevoegd">
+            <span class="vit-step-dot done">✓</span>
+            <div><b>Wondbehandelplan</b><div class="vit-step-sub">PDF bijgevoegd</div></div>
+          </div>
+          <div class="vit-step-item" aria-label="Stap 3: Verzenden">
+            <span class="vit-step-dot ${state.s12Sent && !selectionChangedAfterSend ? 'done' : 'curr'}" id="s12-step-send-dot">${state.s12Sent && !selectionChangedAfterSend ? '✓' : '3'}</span>
+            <div><b>Verzenden</b><div class="vit-step-sub" id="s12-step-send-sub">${state.s12Sent ? (selectionChangedAfterSend ? 'Nieuwe ontvanger gekozen' : 'Verzonden') : 'Gereed om te verzenden'}</div></div>
+          </div>
           <div class="vit-side-foot">
             <span class="vit-brand">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" stroke="#00a3cf" stroke-width="3"/></svg>
@@ -4397,6 +4419,17 @@
       if (sendBtn && state.s12SentTarget) {
         const changed = state.s12SentTarget.orgUra !== org.ura || state.s12SentTarget.svcId !== svc.id;
         sendBtn.textContent = changed ? 'Verzenden naar nieuwe ontvanger →' : '✓ Opnieuw verzenden';
+      }
+      const stepRec = document.getElementById('s12-step-recipient');
+      if (stepRec) stepRec.textContent = `${org.name} · ${svc.shortName}`;
+      const stepSendDot = document.getElementById('s12-step-send-dot');
+      const stepSendSub = document.getElementById('s12-step-send-sub');
+      if (stepSendDot && stepSendSub && state.s12SentTarget) {
+        const changed = state.s12SentTarget.orgUra !== org.ura || state.s12SentTarget.svcId !== svc.id;
+        stepSendDot.classList.toggle('done', !changed);
+        stepSendDot.classList.toggle('curr', changed);
+        stepSendDot.textContent = changed ? '3' : '✓';
+        stepSendSub.textContent = changed ? 'Nieuwe ontvanger gekozen' : 'Verzonden';
       }
       renderHood(false);
     } else if (inp === 's12-note') state.s12Note = e.target.value;
