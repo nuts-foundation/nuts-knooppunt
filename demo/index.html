@@ -726,12 +726,16 @@
   .hood-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; min-height: 0; }
   .hood-map-wrap { padding: 10px 14px 4px; border-bottom: 1px solid rgba(240,235,225,0.1); flex-shrink: 0; }
   .hood-map-wrap svg { width: 100%; height: auto; max-height: min(295px, 36vh); display: block; margin: 0 auto; }
-  .hood-map-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 6px; font-size: 11.5px; color: var(--hood-muted); }
+  .hood-map-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 6px; font-size: 11.5px; color: var(--hood-muted); flex-wrap: wrap; }
+  .hood-map-bar > span { flex: 1 1 180px; min-width: 0; }
+  .hood-map-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .hood-replay-btn {
     background: rgba(240,235,225,0.08); border: 1px solid rgba(240,235,225,0.2);
     color: var(--hood-ink); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600;
+    white-space: nowrap; transition: background 0.14s, border-color 0.14s, color 0.14s;
   }
   .hood-replay-btn:hover { background: rgba(127,199,188,0.18); border-color: var(--hood-teal); }
+  .hood-replay-btn.on { background: rgba(230,168,60,0.22); border-color: #e6a83c; color: #fde68a; }
 
   .hood-head {
     padding: 12px 20px 10px; border-bottom: 1px solid rgba(240,235,225,0.1);
@@ -803,20 +807,33 @@
   .jm-lbl { font-family: var(--font-ui); font-size: 12px; font-weight: 700; fill: #f0ebe1; }
   .jm-lbl2 { font-family: var(--font-ui); font-size: 9.5px; font-weight: 600; fill: #c8bfb2; }
   .jm-band { font-family: var(--font-ui); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; fill: rgba(147,180,240,0.9); }
-  .jm-path { fill: none; stroke-width: 2; opacity: 0.14; stroke-dasharray: 4 3; transition: opacity 0.25s; }
+  .jm-path { fill: none; stroke-width: 2; opacity: 0.14; stroke-dasharray: 4 3; transition: opacity 0.25s, stroke-width 0.2s; }
   .jm-path.lit { opacity: 0.85; stroke-dasharray: none; }
+  .jm-path.slow-active { opacity: 1; stroke-width: 3.2; }
   .jm-path.deny { stroke: #e59ab8 !important; stroke-dasharray: 4 3; }
   .jm-pkt { opacity: 0; }
   .jm-pkt.go { animation: pktTravel var(--dur, 1.8s) ease-in-out var(--delay, 0s) 1 both; }
+  .jm-pkt.go.slow { animation-name: pktTravelSlow; animation-timing-function: linear; }
   @keyframes pktTravel {
     0% { offset-distance: 0%; opacity: 0; }
     14%, 86% { opacity: 1; }
     100% { offset-distance: 100%; opacity: 0; }
   }
+  @keyframes pktTravelSlow {
+    0% { offset-distance: 0%; opacity: 0; }
+    5%, 95% { opacity: 1; }
+    100% { offset-distance: 100%; opacity: 0; }
+  }
   .jm-pkt.rev { animation-name: pktTravelRev; }
+  .jm-pkt.rev.slow { animation-name: pktTravelRevSlow; animation-timing-function: linear; }
   @keyframes pktTravelRev {
     0% { offset-distance: 100%; opacity: 0; }
     14%, 86% { opacity: 1; }
+    100% { offset-distance: 0%; opacity: 0; }
+  }
+  @keyframes pktTravelRevSlow {
+    0% { offset-distance: 100%; opacity: 0; }
+    5%, 95% { opacity: 1; }
     100% { offset-distance: 0%; opacity: 0; }
   }
   .jm-lock rect, .jm-lock path { stroke: #9f9688; stroke-width: 1.8; fill: none; }
@@ -1080,7 +1097,10 @@
     </svg>
     <div class="hood-map-bar">
       <span id="hood-map-caption">Klik op een actie op het scherm of speel opnieuw af.</span>
-      <button class="hood-replay-btn" id="hood-replay-btn" type="button">↻ Opnieuw</button>
+      <div class="hood-map-actions">
+        <button class="hood-replay-btn" id="hood-slow-btn" type="button" title="Speel elk verzoek stap-voor-stap op 5 seconden af (S)">🐢 Langzaam (5s)</button>
+        <button class="hood-replay-btn" id="hood-replay-btn" type="button">↻ Opnieuw</button>
+      </div>
     </div>
     </div>
 
@@ -1319,6 +1339,7 @@
       stepId: '1.1',
       hoodOpen: false,
       hoodTech: false,
+      hoodSlow: false,
       barPinned: false,
       showHelper: false,
       bsnRevealed: false,
@@ -1333,10 +1354,18 @@
   let state = freshState();
   let asyncEpoch = 0;
   let activeAsyncTimer = null;
+  let slowTimers = [];
+
+  function clearSlowTimers() {
+    slowTimers.forEach((t) => clearTimeout(t));
+    slowTimers = [];
+    document.querySelectorAll('#gf-svg .jm-path.slow-active').forEach((el) => el.classList.remove('slow-active'));
+  }
 
   function cancelPendingAsync() {
     asyncEpoch += 1;
     if (activeAsyncTimer) { clearTimeout(activeAsyncTimer); activeAsyncTimer = null; }
+    clearSlowTimers();
     state.s11PullLoading = false;
     state.s24Loading = false;
     state.s35Refetching = false;
@@ -3671,32 +3700,70 @@
       if (m.svg.locks[k]) el.classList.add(m.svg.locks[k]);
     });
 
-    // Animated packets (4 slots for full round-trips incl. Mitz)
+    // Animated packets (4 slots for full round-trips incl. Mitz; 5s sequential in slow mode)
+    clearSlowTimers();
+    const slowBtn = document.getElementById('hood-slow-btn');
+    if (slowBtn) {
+      slowBtn.classList.toggle('on', state.hoodSlow);
+      slowBtn.setAttribute('aria-pressed', state.hoodSlow ? 'true' : 'false');
+    }
     const pathStrokeMap = {
       '#p-dezi': '#c4a7f5', '#p-nvi': '#93b4f0',
       '#p-lrza': '#7fc7bc', '#p-mitz-left': '#e59ab8', '#p-mitz-right': '#e59ab8',
       '#p-exchange': '#b5d18f'
     };
+    const slowStepDesc = (spec) => {
+      if (spec.path === '#p-dezi') return 'Authenticatie via Dezi';
+      if (spec.path === '#p-nvi') return 'Lokalisatie via NVI';
+      if (spec.path === '#p-lrza') return 'Adressering via LRZa';
+      if (spec.path === '#p-mitz-left') return spec.rev ? 'Antwoord van Mitz' : 'Toestemming via Mitz';
+      if (spec.path === '#p-mitz-right') return spec.rev ? 'Antwoord van Mitz aan bron' : 'Bron vraagt toestemming aan Mitz';
+      if (spec.path === '#p-exchange') return spec.rev ? 'Bron levert gegevens aan vrager' : 'Verzending naar ontvanger';
+      return 'Verzoek';
+    };
+    const isSlow = state.hoodSlow;
+    const durSec = isSlow ? 5 : 1.65;
+    const totalPkts = Math.min(4, m.svg.packets.length);
+    const shouldAnimate = state.hoodOpen || replayPackets;
     [1,2,3,4].forEach((idx) => {
       const el = document.getElementById('pkt-' + idx);
       const lbl = document.getElementById('pkt-' + idx + '-lbl');
       const rect = el ? el.querySelector('rect') : null;
       if (!el) return;
-      el.classList.remove('go', 'rev');
+      el.classList.remove('go', 'rev', 'slow');
       const spec = m.svg.packets[idx - 1];
-      if (spec && (state.hoodOpen || replayPackets)) {
+      if (spec && shouldAnimate) {
         const pathEl = document.querySelector(spec.path);
         const d = pathEl ? pathEl.getAttribute('d') : '';
         el.style.offsetPath = `path("${d}")`;
-        el.style.setProperty('--delay', spec.delay || '0s');
-        el.style.setProperty('--dur', '1.65s');
+        el.style.setProperty('--delay', isSlow ? `${(idx - 1) * durSec}s` : (spec.delay || '0s'));
+        el.style.setProperty('--dur', `${durSec}s`);
         if (rect && pathStrokeMap[spec.path]) rect.setAttribute('stroke', pathStrokeMap[spec.path]);
         lbl.textContent = spec.lbl;
         void el.getBoundingClientRect();
         el.classList.add('go');
         if (spec.rev) el.classList.add('rev');
+        if (isSlow) {
+          el.classList.add('slow');
+          const startMs = (idx - 1) * durSec * 1000;
+          const capEl = document.getElementById('hood-map-caption');
+          const t = setTimeout(() => {
+            document.querySelectorAll('#gf-svg .jm-path.slow-active').forEach((pe) => pe.classList.remove('slow-active'));
+            if (pathEl) pathEl.classList.add('slow-active');
+            if (capEl) capEl.textContent = `🐢 Stap ${idx}/${totalPkts}: ${slowStepDesc(spec)} (${spec.lbl})…`;
+          }, startMs);
+          slowTimers.push(t);
+        }
       }
     });
+    if (isSlow && shouldAnimate && totalPkts > 0) {
+      const endT = setTimeout(() => {
+        document.querySelectorAll('#gf-svg .jm-path.slow-active').forEach((pe) => pe.classList.remove('slow-active'));
+        const capEl = document.getElementById('hood-map-caption');
+        if (capEl) capEl.textContent = m.svg.caption;
+      }, totalPkts * durSec * 1000);
+      slowTimers.push(endT);
+    }
 
     // Mode toggle state
     document.getElementById('hm-func').classList.toggle('on', !state.hoodTech);
@@ -4341,10 +4408,21 @@
   // GF Viewer controls (updates independently without wiping stage input)
   const toggleHood = () => {
     state.hoodOpen = !state.hoodOpen;
+    if (!state.hoodOpen) clearSlowTimers();
     document.getElementById('hood-dock').classList.toggle('open', state.hoodOpen);
     document.body.classList.toggle('hood-open', state.hoodOpen);
     renderHood(state.hoodOpen);
     renderPresenterBar();
+  };
+  const toggleSlow = () => {
+    state.hoodSlow = !state.hoodSlow;
+    if (state.hoodSlow && !state.hoodOpen) {
+      state.hoodOpen = true;
+      document.getElementById('hood-dock').classList.add('open');
+      document.body.classList.add('hood-open');
+      renderPresenterBar();
+    }
+    renderHood(true);
   };
   const toggleHelper = () => {
     state.showHelper = !state.showHelper;
@@ -4357,6 +4435,7 @@
   document.getElementById('pb-helper').addEventListener('click', toggleHelper);
   document.getElementById('hm-func').addEventListener('click', () => { state.hoodTech = false; renderHood(false); });
   document.getElementById('hm-tech').addEventListener('click', () => { state.hoodTech = true; renderHood(false); });
+  document.getElementById('hood-slow-btn').addEventListener('click', toggleSlow);
   document.getElementById('hood-replay-btn').addEventListener('click', () => renderHood(true));
 
   // Bottom presenter bar nav & hover reveal
@@ -4427,6 +4506,8 @@
       toggleHood();
     } else if (e.key === 'h' || e.key === 'H') {
       toggleHelper();
+    } else if (e.key === 's' || e.key === 'S') {
+      toggleSlow();
     } else if (e.key === 'p' || e.key === 'P') {
       state.barPinned = !state.barPinned;
       renderPresenterBar();
@@ -4447,6 +4528,7 @@
         }
       }
       if (params.get('gf') === '1') state.hoodOpen = true;
+      if (params.get('slow') === '1') { state.hoodSlow = true; state.hoodOpen = true; }
       if (params.get('help') === '1') state.showHelper = true;
       const tab = params.get('tab');
       if (tab && ['samenvatting', 'grenzen', 'wensen', 'cardio', 'wijk', 'historie'].includes(tab)) {
