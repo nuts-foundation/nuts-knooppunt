@@ -1005,7 +1005,7 @@
     color: var(--hood-ink); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600;
     white-space: nowrap; transition: background 0.14s, border-color 0.14s, color 0.14s;
   }
-  .hood-replay-btn:hover { background: rgba(127,199,188,0.18); border-color: var(--hood-teal); }
+  .hood-replay-btn:hover:not(:disabled) { background: rgba(127,199,188,0.18); border-color: var(--hood-teal); }
   .hood-replay-btn.on { background: rgba(230,168,60,0.22); border-color: #e6a83c; color: #fde68a; }
   .hood-replay-btn:disabled { opacity: 0.35; }
   .hood-tl-bar {
@@ -1823,19 +1823,27 @@
         ].filter(Boolean);
     const deniedAll = no || choice === 'geen' || allowedLabels.length === 0;
     const nviActive = !no && state.s21NviOptIn;
-    // Effective downstream Mitz rules (only restrict when explicitly refused or saved with restrictions)
+    // Effective downstream Mitz + NVI rules (single source of truth for EHR & GF Viewer)
     const enforced = no || state.s21MitzSaved;
-    const allowGpShare = !enforced || (!deniedAll && hasHuisarts);
     const allowGgzFromGp = !enforced || (!deniedAll && hasHuisarts);
-    const allowGgzFromWmo = !enforced || (!deniedAll && hasWmo);
+    const allowGgzFromWmoMitz = !enforced || (!deniedAll && hasWmo);
+    const allowGgzFromWmo = nviActive && allowGgzFromWmoMitz;
+    const ggzWmoUnlisted = !nviActive && !no;
     const allowGgzExternal = allowGgzFromGp || allowGgzFromWmo;
+    const ggzAllowedSources = [allowGgzFromGp ? 'Huisarts' : null, allowGgzFromWmo ? 'Wmo' : null].filter(Boolean);
+    const ggzDeniedSources = [!allowGgzFromGp ? 'Huisarts' : null, !allowGgzFromWmo ? 'Wmo' : null].filter(Boolean);
+
     const allowWmoFromGp = !enforced || (!deniedAll && hasHuisarts);
     const allowWmoFromGgz = !enforced || (!deniedAll && hasGgz);
     const allowWmoAnyExternal = allowWmoFromGp || allowWmoFromGgz;
+    const wmoAllowedSources = [allowWmoFromGp ? 'Huisarts' : null, allowWmoFromGgz ? 'GGZ Midden' : null].filter(Boolean);
+    const wmoDeniedSources = [!allowWmoFromGp ? 'Huisarts' : null, !allowWmoFromGgz ? 'GGZ Midden' : null].filter(Boolean);
+    const wmoAllowedUras = [allowWmoFromGp ? '00000599 (Huisarts)' : null, allowWmoFromGgz ? '00000511 (GGZ Midden)' : null].filter(Boolean);
+
     return {
       no, choice, hasHuisarts, hasGgz, hasWmo, allowedLabels, deniedAll, nviActive,
-      allowGpShare, allowGgzFromGp, allowGgzFromWmo, allowGgzExternal,
-      allowWmoFromGp, allowWmoFromGgz, allowWmoAnyExternal
+      allowGgzFromGp, allowGgzFromWmo, ggzWmoUnlisted, allowGgzExternal, ggzAllowedSources, ggzDeniedSources,
+      allowWmoFromGp, allowWmoFromGgz, allowWmoAnyExternal, wmoAllowedSources, wmoDeniedSources, wmoAllowedUras
     };
   }
 
@@ -2528,7 +2536,7 @@
               ${target.isFrontDoor ? `
                 <div class="ons-alert warn">
                   ${IC.warn}
-                  <div><b>Binnengekomen bij de centrale voordeur (${esc(target.svcName)})!</b> Omdat in stap 1.2 niet het afdelingsadres is gekozen, moet een administratief medewerker dit bericht nu eerst handmatig doorzetten naar Woonlocatie De Berk.</div>
+                  <div><b>Binnengekomen bij de centrale voordeur (${esc(target.svcName)})!</b> Dit bericht is zonder specifiek team- of locatieadres verzonden naar ${esc(target.orgName)} en moet eerst handmatig worden doorgezet naar de juiste woonlocatie.</div>
                 </div>` : ''}
               <div class="ons-card">
                 <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:12.5px; color:var(--ons-muted)">
@@ -2712,7 +2720,7 @@
 
             <div class="ons-grid-eq">
               <div class="ons-card" style="border-top:4px solid var(--mitz-teal)">
-                <h3>${isSamen ? '1. Toestemming vastleggen (Samen naar MijnMitz) <span class="mitz-demo-tag">Demo-aanname Wmo</span>' : '1. Toestemming gegevensdeling (MijnMitz)'}</h3>
+                <h3>${isSamen ? '1. Toestemming vastleggen (Samen naar MijnMitz)' : '1. Toestemming gegevensdeling (MijnMitz)'}</h3>
                 <div class="ons-sub">${isSamen
                   ? 'Help cliënt direct vanuit Nedap Ons via VZVZ Samen naar MijnMitz (zorgverlener-SSO, BSN automatisch mee — geen DigiD nodig).'
                   : 'Bespreek bij start van de begeleiding met Jan of gegevens gedeeld mogen worden met huisarts en GGZ. De cliënt legt dit zelf vast in MijnMitz.'}</div>
@@ -2722,7 +2730,7 @@
                 </div>
                 ${isSamen
                   ? `<button class="ons-btn mitz" type="button" data-action="open-mitz-s21" ${denied ? 'disabled' : ''}>${IC.lock} Samen naar MijnMitz openen</button>`
-                  : `<div style="font-size:11.5px; color:var(--ons-muted)">In deze standaardroute zit er geen toestemmingsknop in het ECD — de cliënt opent zelf <b>MijnMitz.nl</b>.</div>`}
+                  : `<div style="font-size:11.5px; color:var(--ons-muted)">Cliënt regelt toestemming zelf via <b>MijnMitz.nl</b> (met DigiD).</div>`}
               </div>
 
               <div class="ons-card" style="border-top:4px solid var(--ons-indigo)">
@@ -3341,6 +3349,7 @@
 
     const sync = getSyncState();
     const isArts = state.s33Role === 'arts';
+    const holdClinical = !!(!isAfter && sync && !sync.isFinal);
     const holdNewWijk = !!(isAfter && sync && !sync.isFinal);
     const waitNvi = !!(sync && sync.phase === 'nvi');
     const showWijk = isAfter && state.s35Refetched && state.s34Saved && !holdNewWijk;
@@ -3355,11 +3364,13 @@
             <div style="font-size:11.5px; color:var(--vit-muted)">
               ${waitNvi
                 ? 'Stap 1 — NVI retourneert alleen URA-nummers; LRZa vertaalt deze naar organisatienamen en endpoints…'
-                : (showWijk
-                  ? 'Bijgewerkt: <b>3 bronnen</b> beschikbaar.'
-                  : (refetchedWithoutConsent
-                    ? 'Opnieuw bevraagd: nog steeds <b>2 bronnen</b> beschikbaar.'
-                    : 'Overzicht van geraadpleegde zorgaanbieders voor Mevr. Anna Jansen.'))}
+                : (holdClinical
+                  ? (sync.phase === 'mitz' ? 'Bronnen controleren toestemming bij Mitz…' : 'LRZa vertaalt URA’s naar organisatienamen en endpoints…')
+                  : (showWijk
+                    ? 'Bijgewerkt: <b>3 bronnen</b> beschikbaar.'
+                    : (refetchedWithoutConsent
+                      ? 'Opnieuw bevraagd: nog steeds <b>2 bronnen</b> beschikbaar.'
+                      : 'Overzicht van geraadpleegde zorgaanbieders voor Mevr. Anna Jansen.')))}
             </div>
           </div>
           ${isAfter ? `
@@ -3375,39 +3386,44 @@
             <span class="origin-badge muted mono">URA 00000810</span>
             <span class="origin-badge muted mono">URA 00000701</span>
             ${isAfter && state.s34Saved ? '<span class="origin-badge muted mono">URA 00000820</span>' : ''}
+          ` : (holdClinical ? `
+            <span class="origin-badge muted">Huisartsenpraktijk Heerlen (${sync.phase === 'mitz' ? 'Mitz controleren…' : 'via LRZa…'})</span>
+            <span class="origin-badge muted">Catharina Ziekenhuis Eindhoven (${sync.phase === 'mitz' ? 'Mitz controleren…' : 'via LRZa…'})</span>
           ` : `
             <span class="origin-badge rso">✓ Huisartsenpraktijk Heerlen</span>
             <span class="origin-badge zuy">✓ Catharina Ziekenhuis Eindhoven</span>
             ${showWijk ? `<span class="origin-badge mon">✓ Thuiszorg Zuid-Limburg</span>` : ''}
             ${isAfter && state.s34Saved && holdNewWijk && !waitNvi ? `<span class="origin-badge muted">Thuiszorg Zuid-Limburg (${sync.phase === 'mitz' ? 'Mitz controleren…' : 'via LRZa…'})</span>` : ''}
             ${!showWijk && !isAfter && state.s33ShowGeenReactie ? `<span class="origin-badge muted">${IC.warn} Thuiszorg Zuid-Limburg — Geen reactie</span>` : ''}
-          `}
+          `)}
         </div>
       </div>`;
 
     const topActions = `
       <button class="vit-btn" type="button" data-action="s33-edit" ${!isArts ? 'disabled title="Alleen SEH-arts mag behandelgrenzen en toelichting bewerken"' : ''}>${state.s33Editing && isArts ? '✓ Opslaan' : '✎ Bewerken'}</button>`;
 
-    const activeTab = (state.s33Tab === 'wijk' && !showWijk) ? 'samenvatting' : state.s33Tab;
+    const activeTab = ((state.s33Tab === 'wijk' && !showWijk) || (state.s33Tab === 'cardio' && holdClinical)) ? 'samenvatting' : state.s33Tab;
 
     return vitalyPzpShell({
       activeTab,
       profile: p,
       topExtraHtml: topActions,
       bannerHtml: fedBox,
-      showCardioTab: true,
+      showCardioTab: !holdClinical,
       showWijkTab: showWijk,
-      bodyHtml: vitalyPzpTabBody({
-        tab: activeTab,
-        isEditing: isArts && state.s33Editing,
-        draftToelichting: state.s33ToelichtingDraft,
-        inputKey: 's33-toelichting',
-        showFullWensen: isArts,
-        showCardio: true,
-        showCardioDetail: isArts,
-        showWijk,
-        showOriginBadges: true
-      })
+      bodyHtml: holdClinical
+        ? `<div class="ons-card"><div class="ons-alert info" style="margin:0"><span class="spin"></span><div>${esc(sync.cur.desc || 'Externe PZP-bronnen ophalen…')}</div></div></div>`
+        : vitalyPzpTabBody({
+            tab: activeTab,
+            isEditing: isArts && state.s33Editing,
+            draftToelichting: state.s33ToelichtingDraft,
+            inputKey: 's33-toelichting',
+            showFullWensen: isArts,
+            showCardio: true,
+            showCardioDetail: isArts,
+            showWijk,
+            showOriginBadges: true
+          })
     });
   }
 
@@ -3553,6 +3569,8 @@
     }
 
     if (state.modal.type === 'pdf') {
+      const target = getS13Target();
+      const recipientLbl = target.isFrontDoor ? target.orgName : `${target.orgName} — ${target.shortName}`;
       root.innerHTML = `
         <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Wondbehandelplan PDF">
           <div class="pdf-modal" tabindex="-1">
@@ -3597,7 +3615,7 @@
                 <div class="pdf-sec-title">2. Uitgevoerde behandeling op de SEH</div>
                 <p>Wond uitvoerig geïrrigeerd met NaCl 0,9% onder lokale infiltratieanesthesie (lidocaïne 1%). Wondranden geapproximeerd met hechtstrips (Steri-Strips). Tetanusvaccinatie (DTP) toegediend (laatste vaccinatie &gt; 10 jaar geleden). Verbonden met niet-verklevend siliconen wondcontactmateriaal + steriel absorberend verband en zwachtel.</p>
 
-                <div class="pdf-sec-title">3. Wondzorgschema voor woonlocatie (De Berk)</div>
+                <div class="pdf-sec-title">3. Wondzorgschema voor ${esc(recipientLbl)}</div>
                 <table class="pdf-table">
                   <thead>
                     <tr><th style="width:24%">Periode</th><th>Instructie verzorging / begeleiding</th></tr>
@@ -3895,25 +3913,25 @@
     if (id === '2.1') {
       const s21 = getS21Status();
       const mitzDenied = s21.deniedAll;
-      const mitzActive = s21.no || state.s21MitzSaved;
+      const mitzSaved = !s21.no && state.s21MitzSaved;
       const activeNodes = [
         ...(s21.nviActive ? ['nvi'] : []),
-        ...(mitzActive ? ['mitz'] : [])
+        ...(mitzSaved ? ['mitz'] : [])
       ];
       const activePaths = [
         ...(s21.nviActive ? ['nvi'] : []),
-        ...(mitzActive ? ['mitz-left'] : [])
+        ...(mitzSaved ? ['mitz-left'] : [])
       ];
       const isSamen = state.s21MitzMode === 'samen';
       const packets = [
-        ...(mitzActive ? [{ phase:'mitz', path:'#p-mitz-left', lbl: mitzDenied ? 'NOTIFY: NEE' : (isSamen ? 'SAMEN ✓' : 'NOTIFY ✓'), short: isSamen ? '1. Samen Mitz' : '1. Mitz-notificatie', desc: isSamen ? 'Zorgverlener legde via Samen naar MijnMitz (XIS-SSO) de toestemming vast.' : 'Cliënt sloeg keuze op in MijnMitz; Ons ontving via abonnement (Subscription) een Mitz-notificatie (Consent-Mitz-Notify 3.8.0).', delay:'0s', rev: !isSamen }] : []),
-        ...(s21.nviActive ? [{ phase:'nvi', path:'#p-nvi', lbl:'NVI PATIENT', short: mitzActive ? '2. NVI' : '1. NVI', desc:'Welzijn Midden registreert een Patient-verwijzing op pseudoniem in de NVI (GF-LOC-1, zonder datacategorieën).', delay: mitzActive ? '0.8s' : '0s' }] : [])
+        ...(mitzSaved ? [{ phase:'mitz', path:'#p-mitz-left', lbl: mitzDenied ? 'NOTIFY: NEE' : (isSamen ? 'SAMEN ✓' : 'NOTIFY ✓'), short: isSamen ? '1. Samen Mitz' : '1. Mitz-notificatie', desc: isSamen ? 'Zorgverlener legde via Samen naar MijnMitz (XIS-SSO) de toestemming vast.' : 'Cliënt sloeg keuze op in MijnMitz; Ons ontving via abonnement (Subscription) een Mitz-notificatie (Consent-Mitz-Notify 3.8.0).', delay:'0s', rev: !isSamen }] : []),
+        ...(s21.nviActive ? [{ phase:'nvi', path:'#p-nvi', lbl:'NVI PATIENT', short: mitzSaved ? '2. NVI' : '1. NVI', desc:'Welzijn Midden registreert een Patient-verwijzing op pseudoniem in de NVI (GF-LOC-1, zonder datacategorieën).', delay: mitzSaved ? '0.8s' : '0s' }] : [])
       ];
       const mitzRouteNote = isSamen
         ? 'Route: Samen naar MijnMitz (via XIS-SSO met BSN, zonder DigiD van cliënt).'
         : 'Route: Cliënt op eigen telefoon (MijnMitz.nl met DigiD). Ons ontvangt de wijziging alleen via een actief Mitz-abonnement (Consent-Mitz-Notify Bundle 3.8.0).';
       const mitzDesc = s21.no
-        ? 'Cliënt zegt nee: toestemming blijft blanco in Mitz.'
+        ? 'Cliënt zegt nee: toestemming blijft blanco in Mitz en er wordt geen Mitz-notificatie verstuurd.'
         : (mitzDenied
           ? `Cliënt koos voor geen enkele zorgaanbieder. ${mitzRouteNote}`
           : (state.s21MitzSaved
@@ -3922,23 +3940,23 @@
       return {
         eyebrow: 'Scenario 2 · Stap 2.1',
         title: s21.no ? 'Variant: cliënt weigert toestemming & vindbaarheid' : 'Toestemming (Mitz) & vindbaarheid (NVI) bij start',
-        summary: s21.nviActive ? 'Toestemming + Lokalisatie' : 'Toestemming (NVI uit)',
+        summary: s21.no ? 'Geen registratie (Mitz & NVI uit)' : (s21.nviActive ? 'Toestemming + Lokalisatie' : 'Toestemming (NVI uit)'),
         svg: {
           leftName: 'Welzijn Midden (Wmo)', leftSys: isSamen ? 'Nedap Ons → Samen naar MijnMitz' : 'Nedap Ons + telefoon cliënt', leftActor: 'S. Vermeer + cliënt', leftUra: 'URA 00000501',
           rightName: 'Huisarts / GGZ', rightSys: 'Toekomstige vragers',
           nodes: activeNodes,
           paths: activePaths,
-          locks: { mitz: mitzDenied ? 'deny' : (state.s21MitzSaved ? 'open' : '') },
-          mitzState: mitzDenied ? 'no' : (state.s21MitzSaved ? 'ok' : 'mid'),
+          locks: { mitz: mitzDenied ? 'deny' : (mitzSaved ? 'open' : '') },
+          mitzState: mitzDenied ? 'no' : (mitzSaved ? 'ok' : 'mid'),
           caption: s21.no
-            ? 'Geen Mitz-toestemming en geen NVI-record: cliënt blijft onvindbaar.'
+            ? 'Geen Mitz-registratie en geen NVI-record: cliënt blijft onvindbaar.'
             : (s21.nviActive
               ? (mitzDenied ? 'NVI-registratie staat aan, maar Mitz-notificatie meldt geen toestemming.' : 'Mitz-toestemming en NVI-registratie zijn afgestemd op de gekozen instellingen.')
               : 'Geen NVI-registratie aangemeld: andere zorgverleners vinden deze organisatie niet automatisch.'),
           packets
         },
         nodes: [
-          { cls:'mitz', ic:'T', name: isSamen ? 'Toestemming vastleggen (Samen naar MijnMitz)' : 'Toestemming (MijnMitz) & Mitz-notificatie', desc: mitzDesc, tech: mitzDenied ? `POST /mitz/notify (Consent-Mitz-Notify|3.8.0: status=inactive, geen toestemming)` : `${isSamen ? 'SSO XIS → samen.mijnmitz.nl (BSN)' : 'DigiD → profiel.mijnmitz.nl → POST /mitz/notify (via Subscription)'} · permit=[${s21.allowedLabels.join(', ')}]`, stateCls: mitzDenied ? 'deny' : '' },
+          { cls:'mitz', ic:'T', name: isSamen ? 'Toestemming vastleggen (Samen naar MijnMitz)' : 'Toestemming (MijnMitz) & Mitz-notificatie', desc: mitzDesc, tech: s21.no ? `Geen registratie in MijnMitz (toestemming blanco; geen Consent-Mitz-Notify verzonden)` : (mitzDenied ? `POST /mitz/notify (Consent-Mitz-Notify|3.8.0: status=inactive, geen toestemming)` : `${isSamen ? 'SSO XIS → samen.mijnmitz.nl (BSN)' : 'DigiD → profiel.mijnmitz.nl → POST /mitz/notify (via Subscription)'} · permit=[${s21.allowedLabels.join(', ')}]`), stateCls: mitzDenied ? 'deny' : '' },
           { cls:'nvi', ic:'L', name:'Lokalisatie aanmelden (NVI v26.2.0)', desc: s21.nviActive ? 'Er wordt uitsluitend één Patient-verwijzing op pseudoniem aangemeld (GF-LOC-1) — géén dossierinhoud, géén datacategorieën en geen Mitz-check bij registratie.' : 'Geen NVI-registratie aangemeld: niemand kan zien dat deze GGZ/Wmo-relatie bestaat.', tech: s21.nviActive ? `POST /nvi/Patient (identifier=pseu-[geredigeerd], managingOrganization=URA|00000501) → 201 Created` : `NVI Patient: niet geregistreerd`, stateCls: s21.nviActive ? '' : 'warn' }
         ],
         assumption: '<b>Aannames & bespreekpunten GGZ / Mitz:</b> (1) Via <b>Mitz</b> in de presentatiebalk wissel je tussen <b>Eigen telefoon (cutscene)</b> en <b>Samen naar MijnMitz (XIS)</b>; bij eigen telefoon ziet het ECD de keuze pas na een Mitz-abonnement (<code>POST /mitz/Subscription</code> → <code>Consent-Mitz-Notify</code>). (2) Gemeentelijke <b>Wmo / ambulante begeleiding</b> valt nu buiten de 7 officiële Mitz-categorieën (demo-aanname). (3) NVI-registratie vereist geen Mitz-check, maar is gevoelig in de GGZ.'
@@ -3992,11 +4010,12 @@
       const mismatch = !state.s23LoggedIn && !!state.s23MismatchProfile;
       const mitzDeniedAll = state.s23LoggedIn && !s21.allowGgzExternal;
       const mitzPartial = state.s23LoggedIn && s21.allowGgzExternal && (!s21.allowGgzFromGp || !s21.allowGgzFromWmo);
-      const allowedSources = [s21.allowGgzFromGp ? 'Huisarts' : null, s21.allowGgzFromWmo ? 'Wmo' : null].filter(Boolean);
-      const deniedSources = [!s21.allowGgzFromGp ? 'Huisarts' : null, !s21.allowGgzFromWmo ? 'Wmo' : null].filter(Boolean);
+      const allowedSources = s21.ggzAllowedSources;
+      const deniedSources = s21.ggzDeniedSources;
+      const wmoOnlyUnlisted = mitzPartial && s21.allowGgzFromGp && s21.ggzWmoUnlisted;
       return {
         eyebrow: 'Scenario 2 · Stap 2.3',
-        title: mismatch ? 'URA-mismatch geblokkeerd door Ons (Optie 1)' : (mitzDeniedAll ? 'Ingelogd onder GGZ Midden — externe bronnen geweigerd door Mitz' : (mitzPartial ? `Ingelogd onder GGZ Midden — gedeeltelijke Mitz-toestemming (${allowedSources.join(', ')})` : 'Freelance verpleegkundige: Dezi ‘Kies profiel’')),
+        title: mismatch ? 'URA-mismatch geblokkeerd door Ons (Optie 1)' : (mitzDeniedAll ? 'Ingelogd onder GGZ Midden — externe bronnen geweigerd door Mitz' : (wmoOnlyUnlisted ? 'Ingelogd onder GGZ Midden — Wmo niet vindbaar (NVI uit in 2.1)' : (mitzPartial ? `Ingelogd onder GGZ Midden — gedeeltelijke bronontsluiting (${allowedSources.join(', ')})` : 'Freelance verpleegkundige: Dezi ‘Kies profiel’'))),
         summary: 'Dezi v0.9 (multi-org) + NVI + LRZa + Mitz',
         svg: {
           leftName: state.s23LoggedIn ? 'GGZ Midden' : (mismatch ? 'GGZ Noord (MISMATCH!)' : 'Ons login (GGZ Midden)'),
@@ -4008,14 +4027,14 @@
           nodes: state.s23LoggedIn ? ['dezi','nvi','lrza','mitz'] : ['dezi'],
           paths: state.s23LoggedIn ? (mitzDeniedAll ? ['dezi','nvi','lrza','mitz-right'] : ['dezi','nvi','lrza','mitz-right','exchange']) : ['dezi'],
           locks: state.s23LoggedIn ? (mitzDeniedAll ? { id:'open', rol:'open', mitz:'deny', query:'deny' } : { id:'open', rol:'open', mitz:'open', query:'open' }) : (mismatch ? { id:'deny' } : {}),
-          mitzState: mismatch || mitzDeniedAll ? 'no' : (state.s23LoggedIn ? (mitzPartial ? 'mid' : 'ok') : 'mid'),
-          caption: mismatch ? 'Optie 1 mismatch-blokkade: URA 00000522 past niet bij GGZ Midden (00000511).' : (mitzDeniedAll ? 'Mitz-toestemming uit stap 2.1 staat uit: alleen eigen instellingsgegevens zichtbaar.' : (mitzPartial ? `Gedeeltelijke toestemming (stap 2.1): ${allowedSources.join(', ')} toegestaan; ${deniedSources.join(', ')} geweigerd door Mitz.` : (state.s23LoggedIn ? 'Profiel GGZ Midden actief; actuele informatie via NVI → LRZa → Mitz opgehaald.' : 'Klik ‘Inloggen met Dezi’ → neutraal auth.dezi.nl → Kies profiel (2 werkgevers).'))),
+          mitzState: mismatch || mitzDeniedAll ? 'no' : (state.s23LoggedIn ? (mitzPartial && !wmoOnlyUnlisted ? 'mid' : 'ok') : 'mid'),
+          caption: mismatch ? 'Optie 1 mismatch-blokkade: URA 00000522 past niet bij GGZ Midden (00000511).' : (mitzDeniedAll ? 'Externe bronnen niet beschikbaar (Mitz/NVI uit in stap 2.1): alleen eigen instellingsgegevens zichtbaar.' : (wmoOnlyUnlisted ? 'Vindbaarheid (NVI) stond uit voor Wmo in stap 2.1: NVI vindt alleen Huisarts, Wmo-crisisplan blijft onvindbaar.' : (mitzPartial ? `Gedeeltelijke beschikbaarheid (stap 2.1): ${allowedSources.join(', ')} opgehaald; ${deniedSources.join(', ')} ontbreekt.` : (state.s23LoggedIn ? 'Profiel GGZ Midden actief; actuele informatie via NVI → LRZa → Mitz opgehaald.' : 'Klik ‘Inloggen met Dezi’ → neutraal auth.dezi.nl → Kies profiel (2 werkgevers).')))),
           packets: state.s23LoggedIn && !mitzDeniedAll
             ? [
-                { phase:'nvi', path:'#p-nvi', lbl:'NVI WAAR?', short:'1. NVI', desc:'NVI vindt URA’s van betrokken organisaties op pseudoniem.', delay:'0s' },
-                { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:'LRZa vertaalt de URA’s naar namen en FHIR-endpoints.', delay:'0.55s' },
-                { phase:'mitz', path:'#p-mitz-right', lbl: mitzPartial ? 'DEELS ✓' : 'MITZ ✓', short:'3. Mitz', desc:'Bronnen controleren toestemming bij Mitz (gesloten vraag).', delay:'1.1s', rev:true },
-                { phase:'data', path:'#p-exchange', lbl: mitzPartial ? allowedSources[0].toUpperCase() : 'DOSSIER', short:'4. Dossier', desc:'Toegestane actuele informatie wordt getoond in Nedap Ons.', delay:'1.65s', rev:true }
+                { phase:'nvi', path:'#p-nvi', lbl:'NVI WAAR?', short:'1. NVI', desc: wmoOnlyUnlisted ? 'NVI vindt alleen URA 00000599 (Huisarts); Welzijn Midden (Wmo) is niet in NVI geregistreerd.' : `NVI vindt URA’s voor ${allowedSources.join(' en ')} op pseudoniem.`, delay:'0s' },
+                { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:`LRZa vertaalt gevonden URA’s (${allowedSources.join(', ')}) naar namen en FHIR-endpoints.`, delay:'0.55s' },
+                { phase:'mitz', path:'#p-mitz-right', lbl: mitzPartial && !wmoOnlyUnlisted ? 'DEELS ✓' : 'MITZ ✓', short:'3. Mitz', desc: wmoOnlyUnlisted ? 'Huisarts controleert Mitz (Permit); Wmo is niet bevraagd omdat NVI-vindbaarheid uit staat.' : 'Bronnen controleren toestemming bij Mitz (gesloten vraag).', delay:'1.1s', rev:true },
+                { phase:'data', path:'#p-exchange', lbl: mitzPartial ? allowedSources[0].toUpperCase() : 'DOSSIER', short:'4. Dossier', desc:`Toegestane actuele informatie (${allowedSources.join(', ')}) wordt getoond in Nedap Ons.`, delay:'1.65s', rev:true }
               ]
             : (mitzDeniedAll
               ? [
@@ -4026,7 +4045,7 @@
         },
         nodes: [
           { cls:'dezi', ic:'D', name:'Dezi v0.9 profielselectie (‘Kies profiel’)', desc:'N. de Groot werkt voor 2 werkgevers (GGZ Midden en GGZ Noord). Dezi v0.9 kent geen login_hint of URA-parameter op /authorize; de gebruiker kiest daarom zelf in auth.dezi.nl (alleen echte verklaring-velden, geen afdeling of patiënt).', tech: state.s23LoggedIn ? `OIDC /authorize → auth.dezi.nl Kies profiel → verklaring(ura=00000511, rol_code=30.000)` : (mismatch ? `OIDC /userinfo → abonnee_nummer=00000522 ≠ verwachte URA 00000511 → geblokkeerd` : `Wacht op OIDC /authorize (zonder login_hint)`), stateCls: mismatch ? 'deny' : '' },
-          { cls:'auth', ic:'A', name: mismatch ? 'Client-side URA-controle (Optie 1 — afgeleide beveiliging)' : 'Lokalisatie (NVI), Adressering (LRZa) & Toestemming (Mitz)', desc: mismatch ? 'Nedap Ons valideert abonnee_nummer bij terugkomst en blokkeert toegang bij een mismatch. Dit is een afgeleide beveiliging (gesignaleerd door Rein Krul en Openline), geen officieel CIBG-foutscherm.' : (mitzDeniedAll ? 'Organisatiecontext klopt, maar door geweigerde toestemming in stap 2.1 geven huisarts en Wmo geen externe gegevens vrij.' : (mitzPartial ? `Gedeeltelijke toestemming in Mitz (stap 2.1): bron ${allowedSources.join(', ')} levert gegevens aan; bron ${deniedSources.join(', ')} weigert op basis van ontbrekende toestemming.` : (state.s23LoggedIn ? 'Met URA van GGZ Midden en BIG-rol Verpleegkundige (30.000) worden via NVI + LRZa + Mitz de huisartsen- en Wmo-gegevens opgehaald.' : 'Na keuze van GGZ Midden worden toegestane gegevens bij huisarts en Wmo opgehaald.'))), tech: mismatch ? `Client check: verklaring.abonnee_nummer ("00000522") !== expected ("00000511") → Block` : (mitzDeniedAll ? `POST /mitz/xacml (Huisarts, Wmo) → Deny (stap 2.1)` : (mitzPartial ? `POST /mitz/xacml: ${allowedSources.join(',')}=Permit · ${deniedSources.join(',')}=Deny` : (state.s23LoggedIn ? `NVI → LRZa → Mitz(Permit) + FHIR GET → 200 OK` : `In afwachting van Dezi-authenticatie`))), stateCls: mismatch || mitzDeniedAll ? 'deny' : (mitzPartial ? 'warn' : '') }
+          { cls:'auth', ic:'A', name: mismatch ? 'Client-side URA-controle (Optie 1 — afgeleide beveiliging)' : 'Lokalisatie (NVI), Adressering (LRZa) & Toestemming (Mitz)', desc: mismatch ? 'Nedap Ons valideert abonnee_nummer bij terugkomst en blokkeert toegang bij een mismatch. Dit is een afgeleide beveiliging (gesignaleerd door Rein Krul en Openline), geen officieel CIBG-foutscherm.' : (mitzDeniedAll ? 'Organisatiecontext klopt, maar door geweigerde toestemming/vindbaarheid in stap 2.1 geven huisarts en Wmo geen externe gegevens vrij.' : (wmoOnlyUnlisted ? 'Huisartsgegevens worden opgehaald via NVI + LRZa + Mitz. Het Wmo-crisisplan verschijnt niet omdat vindbaarheid (NVI) voor Welzijn Midden in stap 2.1 is uitgezet.' : (mitzPartial ? `Gedeeltelijke beschikbaarheid (stap 2.1): bron ${allowedSources.join(', ')} levert gegevens aan; ${deniedSources.join(', ')} ontbreekt (${s21.ggzWmoUnlisted ? 'NVI uit' : 'Mitz weigert'}).` : (state.s23LoggedIn ? 'Met URA van GGZ Midden en BIG-rol Verpleegkundige (30.000) worden via NVI + LRZa + Mitz de huisartsen- en Wmo-gegevens opgehaald.' : 'Na keuze van GGZ Midden worden toegestane gegevens bij huisarts en Wmo opgehaald.')))), tech: mismatch ? `Client check: verklaring.abonnee_nummer ("00000522") !== expected ("00000511") → Block` : (mitzDeniedAll ? `POST /mitz/xacml (Huisarts, Wmo) → Deny (stap 2.1)` : (wmoOnlyUnlisted ? `POST /nvi/Patient/_search → alleen 00000599 (00000501 niet aangemeld) · Mitz(Huisarts)=Permit` : (mitzPartial ? `NVI/Mitz: ${allowedSources.join(',')}=Permit · ${deniedSources.join(',')}=${s21.ggzWmoUnlisted ? 'NVI-absent' : 'Deny'}` : (state.s23LoggedIn ? `NVI → LRZa → Mitz(Permit) + FHIR GET → 200 OK` : `In afwachting van Dezi-authenticatie`)))), stateCls: mismatch || mitzDeniedAll ? 'deny' : (mitzPartial ? 'warn' : '') }
         ],
         assumption: '<b>Aannames (Dezi v0.9 + Test Suite v1.1, dec 2026):</b> (1) Dezi heeft geen login_hint/URA-scoping op /authorize; we laten het mismatch-gedrag bewust in de demo om werkveld-feedback op dit anti-pattern op te halen (incl. mogelijke edge case met 2 rollen in één systeem). (2) Dezi authenticeert alleen lokale inlog; ketenauthenticatie gebruikt in Knooppunt v0.12.0 voorlopig NutsEmployeeCredential.'
       };
@@ -4037,19 +4056,24 @@
       const noBig = state.s24NoBig;
       const fetched = state.s24Fetched;
       const consentDenied = !s21.allowWmoAnyExternal;
+      const partial = !consentDenied && (!s21.allowWmoFromGp || !s21.allowWmoFromGgz);
       const blocked = noBig || consentDenied;
+      const allowedStr = s21.wmoAllowedSources.join(', ');
+      const deniedStr = s21.wmoDeniedSources.join(', ');
+      const urasStr = s21.wmoAllowedUras.join(' en ');
+      const hasGgz = s21.allowWmoFromGgz;
       return {
         eyebrow: 'Scenario 2 · Stap 2.4',
-        title: !fetched ? 'Begeleider staat klaar om zorginformatie op te halen' : (noBig ? 'Toggle A: Geen BIG-rol in Dezi (rol_code: null)' : (consentDenied ? 'Opvraag geweigerd door ontbrekende Mitz-toestemming (stap 2.1)' : 'Begeleider inzage & lokale rolfiltering')),
-        summary: 'Dezi v0.9 + NVI + LRZa + Mitz + Lokale rolfiltering',
+        title: !fetched ? 'Begeleider staat klaar om zorginformatie op te halen' : (noBig ? 'Toggle A: Geen BIG-rol in Dezi (rol_code: null)' : (consentDenied ? 'Opvraag geweigerd door ontbrekende Mitz-toestemming (stap 2.1)' : (partial ? `Begeleider inzage — gedeeltelijke Mitz-toestemming (${allowedStr})` : 'Begeleider inzage & lokale rolfiltering'))),
+        summary: hasGgz ? 'Dezi v0.9 + NVI + LRZa + Mitz + Lokale rolfiltering' : 'Dezi v0.9 + NVI + LRZa + Mitz',
         svg: {
           leftName: 'Welzijn Midden (Wmo)', leftSys: 'Nedap Ons · Netwerkzorg', leftActor: 'S. Vermeer (begeleider)', leftUra: noBig ? 'rol_code: null (geen BIG)' : 'URA 00000501 · 30.000',
-          rightName: 'Huisarts & GGZ Midden', rightSys: 'Bronnen (NVI → LRZa)',
+          rightName: partial ? `${allowedStr} (${deniedStr} ✕)` : 'Huisarts & GGZ Midden', rightSys: 'Bronnen (NVI → LRZa)',
           nodes: !fetched ? ['dezi'] : (noBig ? ['dezi','mitz'] : ['dezi','nvi','lrza','mitz']),
           paths: !fetched ? ['dezi'] : (noBig ? ['dezi','mitz-right','exchange'] : (consentDenied ? ['dezi','nvi','lrza','mitz-right'] : ['dezi','nvi','lrza','mitz-right','exchange'])),
           locks: !fetched ? { id:'open' } : (noBig ? { id:'open', rol:'deny', mitz:'deny', query:'deny' } : (consentDenied ? { id:'open', rol:'open', mitz:'deny', query:'deny' } : { id:'open', rol:'open', mitz:'open', query:'open' })),
-          mitzState: !fetched ? 'mid' : (blocked ? 'no' : 'ok'),
-          caption: !fetched ? 'Klik op ‘Zorginformatie ophalen’ om de netwerkopvraag te starten.' : (noBig ? 'Lokaal Ons blijft werken via dezi_nummer, maar Mitz/Knooppunt vereist een rolcode (validateMitzInput).' : (consentDenied ? 'Bron vroeg Mitz om toestemming en kreeg Nee (stap 2.1).' : 'NVI vond URA’s → LRZa gaf endpoints → Mitz akkoord (✓) → Ons filtert psychiaterverslag lokaal op rol.')),
+          mitzState: !fetched ? 'mid' : (blocked ? 'no' : (partial ? 'mid' : 'ok')),
+          caption: !fetched ? 'Klik op ‘Zorginformatie ophalen’ om de netwerkopvraag te starten.' : (noBig ? 'Lokaal Ons blijft werken via dezi_nummer, maar Mitz/Knooppunt vereist een rolcode (validateMitzInput).' : (consentDenied ? 'Bron vroeg Mitz om toestemming en kreeg Nee (stap 2.1).' : (partial ? `Gedeeltelijke toestemming (stap 2.1): alleen ${allowedStr} vrijgegeven; ${deniedStr} geweigerd door Mitz.` : 'NVI vond URA’s → LRZa gaf endpoints → Mitz akkoord (✓) → Ons filtert psychiaterverslag lokaal op rol.'))),
           packets: !fetched ? [] : (noBig
             ? [
                 { phase:'mitz', path:'#p-mitz-right', lbl:'ROL ONTBREEKT', short:'1. Mitz-rolcheck', desc:'Knooppunt/Mitz (gesloten vraag) vereist een niet-lege rolcode (SubjectRole) — zonder BIG-rol of mandaat mislukt de check.', delay:'0s' },
@@ -4062,15 +4086,15 @@
                   { phase:'mitz', path:'#p-mitz-right', lbl:'MITZ NEE ✕', short:'3. Mitz (Nee)', desc:'Bron controleert Mitz en krijgt Nee (stap 2.1) — geen gegevens vrijgegeven.', delay:'1.2s', rev:true }
                 ]
               : [
-                  { phase:'nvi', path:'#p-nvi', lbl:'NVI WAAR?', short:'1. NVI', desc:'NVI vindt URA 00000599 (Huisarts) en 00000511 (GGZ Midden) op pseudoniem.', delay:'0s' },
-                  { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:'LRZa koppelt organisatienamen en FHIR-endpoints aan de URA’s.', delay:'0.55s' },
-                  { phase:'mitz', path:'#p-mitz-right', lbl:'MITZ ✓', short:'3. Mitz', desc:'Bronnen controleren toestemming bij Mitz (gesloten vraag → Permit).', delay:'1.1s', rev:true },
-                  { phase:'data', path:'#p-exchange', lbl:'DOSSIER', short:'4. Lokaal filter', desc:'Gegevens komen binnen in Ons; het psychiaterverslag wordt lokaal op rol gefilterd (niet in Knooppunt-PDP).', delay:'1.65s', rev:true }
+                  { phase:'nvi', path:'#p-nvi', lbl:'NVI WAAR?', short:'1. NVI', desc:`NVI vindt URA ${urasStr} op pseudoniem${partial ? ` (${deniedStr} niet vrijgegeven door Mitz)` : ''}.`, delay:'0s' },
+                  { phase:'lrza', path:'#p-lrza', lbl:'URA→LRZa', short:'2. LRZa', desc:`LRZa koppelt organisatienamen en FHIR-endpoints aan ${allowedStr}.`, delay:'0.55s' },
+                  { phase:'mitz', path:'#p-mitz-right', lbl: partial ? 'DEELS ✓' : 'MITZ ✓', short:'3. Mitz', desc: partial ? `${allowedStr} krijgt Permit; ${deniedStr} weigert op basis van Mitz (stap 2.1).` : 'Bronnen controleren toestemming bij Mitz (gesloten vraag → Permit).', delay:'1.1s', rev:true },
+                  { phase:'data', path:'#p-exchange', lbl: partial ? s21.wmoAllowedSources[0].toUpperCase() : 'DOSSIER', short: hasGgz ? '4. Lokaal filter' : '4. Dossier', desc: hasGgz ? `Gegevens van ${allowedStr} komen binnen in Ons; het psychiaterverslag wordt lokaal op rol gefilterd (niet in Knooppunt-PDP).` : `Alleen toegestane gegevens van ${allowedStr} komen binnen in Ons (${deniedStr} is door Mitz geweigerd).`, delay:'1.65s', rev:true }
                 ]))
         },
         nodes: [
           { cls:'dezi', ic:'D', name:'Dezi v0.9 verklaring (optionele BIG-rolcode)', desc: noBig ? 'In Dezi v0.9 is rol_code optioneel (alleen BIG / beschermde titels). Lokale toegang in Ons blijft normaal werken via dezi_nummer, maar Mitz (gesloten vraag) vereist in Knooppunt een rolcode (of mandaat via delegation_role_code).' : 'Identiteit (dezi_nummer), organisatie (URA) en BIG-rolcode worden meegestuurd in de aanvraag.', tech: noBig ? `verklaring: { dezi_nummer: "900050112", abonnee_nummer: "00000501", rol_code: null } → Mitz Missing subject user role` : `verklaring: { dezi_nummer: "900050112", abonnee_nummer: "00000501", rol_code: "30.000" }`, stateCls: noBig ? 'warn' : '' },
-          { cls:'auth', ic:'A', name:'Toestemming (Mitz) & lokale rolfiltering in het ECD', desc: !fetched ? 'Klik op ‘Zorginformatie ophalen’ om te zien wat de begeleider wél en niet ziet.' : (noBig ? 'Zonder erkende rolcode (of mandaat) blokkeert de Mitz-rolvereiste in Knooppunt de externe opvraag.' : (consentDenied ? 'De cliënt heeft in stap 2.1 geen Mitz-toestemming gegeven voor deze bronnen; er worden dus geen externe gegevens opgehaald.' : (state.s24ShowShielded && s21.allowWmoFromGgz ? 'Discussievariant (Toggle B): Ons toont nu een melding dat 1 rapportage lokaal buiten het rolprofiel valt. Knooppunt-PDP filtert namelijk géén losse documenten op rol aan de bron — dit is lokale ECD-filtering.' : 'Standaard: Knooppunt/Mitz geeft organisatie-toegang, en het ontvangende ECD (Ons) filtert het psychiaterverslag lokaal weg voor de rol begeleider (geen bron-PDP-regel in Knooppunt).'))), tech: !fetched ? `Wacht op opvraag (Zorginformatie ophalen)` : (noBig ? `component/pdp/mitz.go: Missing subject user role → Deny (403)` : (consentDenied ? `POST /mitz/xacml → Deny (geen toestemming in stap 2.1)` : `NVI → LRZa → Mitz(Permit) → 200 OK · lokale ECD-rolfiltering verbergt PsychiatristReport`)), stateCls: fetched && blocked ? 'deny' : '' }
+          { cls:'auth', ic:'A', name: hasGgz ? 'Toestemming (Mitz) & lokale rolfiltering in het ECD' : 'Toestemming (Mitz) — gedeeltelijke bronontsluiting', desc: !fetched ? 'Klik op ‘Zorginformatie ophalen’ om te zien wat de begeleider wél en niet ziet.' : (noBig ? 'Zonder erkende rolcode (of mandaat) blokkeert de Mitz-rolvereiste in Knooppunt de externe opvraag.' : (consentDenied ? 'De cliënt heeft in stap 2.1 geen Mitz-toestemming gegeven voor deze bronnen; er worden dus geen externe gegevens opgehaald.' : (!hasGgz ? `Gedeeltelijke Mitz-toestemming (stap 2.1): alleen ${allowedStr} levert gegevens aan. ${deniedStr} geeft vanwege ontbrekende Mitz-toestemming niets vrij (er wordt dus ook geen GGZ-psychiaterverslag opgehaald of lokaal gefilterd).` : (state.s24ShowShielded ? 'Discussievariant (Toggle B): Ons toont nu een melding dat 1 rapportage lokaal buiten het rolprofiel valt. Knooppunt-PDP filtert namelijk géén losse documenten op rol aan de bron — dit is lokale ECD-filtering.' : `${partial ? `Gedeeltelijke Mitz-toestemming: ${allowedStr} toegestaan, ${deniedStr} geweigerd. ` : ''}Knooppunt/Mitz geeft organisatie-toegang, en het ontvangende ECD (Ons) filtert het psychiaterverslag lokaal weg voor de rol begeleider (geen bron-PDP-regel in Knooppunt).`)))), tech: !fetched ? `Wacht op opvraag (Zorginformatie ophalen)` : (noBig ? `component/pdp/mitz.go: Missing subject user role → Deny (403)` : (consentDenied ? `POST /mitz/xacml → Deny (geen toestemming in stap 2.1)` : (!hasGgz ? `POST /mitz/xacml: ${allowedStr}=Permit · ${deniedStr}=Deny` : `NVI → LRZa → Mitz(${partial ? `${allowedStr}=Permit, ${deniedStr}=Deny` : 'Permit'}) → 200 OK · lokale ECD-rolfiltering verbergt PsychiatristReport`))), stateCls: fetched && blocked ? 'deny' : (fetched && partial ? 'warn' : '') }
         ],
         assumption: '<b>Aannames & vervolg (review Joris + Bastienne):</b> (1) Knooppunt-PDP filtert géén individuele documenten op rol aan de bron; het verbergen van het psychiaterverslag is dus lokale rolfiltering in het ECD (nog verifiëren bij Bastienne). (2) Toggle B (“1 rapportage buiten uw rolprofiel”) is een open UX-vraag: moet je melden dat er iets niet zichtbaar is als het voor jouw rol niet relevant zou moeten zijn? (3) Afsluiting in AI-video: Huisarts ontvangt psychiaterverslag; POH-GGZ bekijkt afspraken.'
       };
@@ -4238,6 +4262,45 @@
     };
   }
 
+  function playHoodPackets(pkts, isStepped, curPkt, replayPackets) {
+    const pathStrokeMap = {
+      '#p-dezi': '#c4a7f5', '#p-nvi': '#93b4f0',
+      '#p-lrza': '#7fc7bc', '#p-mitz-left': '#e59ab8', '#p-mitz-right': '#e59ab8',
+      '#p-exchange': '#b5d18f'
+    };
+    const animateOne = (idx, spec, delayStr, durSec, slowCls) => {
+      const el = document.getElementById('pkt-' + idx);
+      const lbl = document.getElementById('pkt-' + idx + '-lbl');
+      const rect = el ? el.querySelector('rect') : null;
+      if (!el || !spec) return;
+      const pathEl = document.querySelector(spec.path);
+      const d = pathEl ? pathEl.getAttribute('d') : '';
+      el.style.offsetPath = `path("${d}")`;
+      el.style.setProperty('--delay', delayStr);
+      el.style.setProperty('--dur', `${durSec}s`);
+      if (rect && pathStrokeMap[spec.path]) rect.setAttribute('stroke', pathStrokeMap[spec.path]);
+      lbl.textContent = spec.lbl;
+      void el.getBoundingClientRect();
+      el.classList.add('go');
+      if (spec.rev) el.classList.add('rev');
+      if (slowCls) el.classList.add('slow');
+    };
+    [1,2,3,4].forEach((idx) => {
+      const el = document.getElementById('pkt-' + idx);
+      if (el) el.classList.remove('go', 'rev', 'slow');
+    });
+    if (!replayPackets) return;
+    if (isStepped && curPkt) {
+      const stepDur = (state.timelinePlaying || state.hoodSlow) ? state.hoodSpeedSec : 1.35;
+      animateOne(1, curPkt, '0s', stepDur, state.timelinePlaying || state.hoodSlow);
+    } else if (!isStepped) {
+      [1,2,3,4].forEach((idx) => {
+        const spec = pkts[idx - 1];
+        if (spec) animateOne(idx, spec, spec.delay || '0s', 1.65, false);
+      });
+    }
+  }
+
   function renderHood(replayPackets = false) {
     const m = getGfModel();
     const idMeta = getIdentityMeta();
@@ -4367,47 +4430,14 @@
       slowBtn.classList.toggle('on', state.hoodSlow);
       slowBtn.setAttribute('aria-pressed', state.hoodSlow ? 'true' : 'false');
     }
+    const replayBtn = document.getElementById('hood-replay-btn');
+    if (replayBtn) replayBtn.disabled = !tlAvail;
     const speedSlider = document.getElementById('hood-speed-slider');
     const speedVal = document.getElementById('hood-speed-val');
     if (speedSlider) speedSlider.value = String(state.hoodSpeedSec);
     if (speedVal) speedVal.textContent = `${state.hoodSpeedSec}s`;
 
-    // Animated packet sprites
-    const pathStrokeMap = {
-      '#p-dezi': '#c4a7f5', '#p-nvi': '#93b4f0',
-      '#p-lrza': '#7fc7bc', '#p-mitz-left': '#e59ab8', '#p-mitz-right': '#e59ab8',
-      '#p-exchange': '#b5d18f'
-    };
-    const animateOne = (idx, spec, delayStr, durSec, slowCls) => {
-      const el = document.getElementById('pkt-' + idx);
-      const lbl = document.getElementById('pkt-' + idx + '-lbl');
-      const rect = el ? el.querySelector('rect') : null;
-      if (!el || !spec) return;
-      const pathEl = document.querySelector(spec.path);
-      const d = pathEl ? pathEl.getAttribute('d') : '';
-      el.style.offsetPath = `path("${d}")`;
-      el.style.setProperty('--delay', delayStr);
-      el.style.setProperty('--dur', `${durSec}s`);
-      if (rect && pathStrokeMap[spec.path]) rect.setAttribute('stroke', pathStrokeMap[spec.path]);
-      lbl.textContent = spec.lbl;
-      void el.getBoundingClientRect();
-      el.classList.add('go');
-      if (spec.rev) el.classList.add('rev');
-      if (slowCls) el.classList.add('slow');
-    };
-    [1,2,3,4].forEach((idx) => {
-      const el = document.getElementById('pkt-' + idx);
-      if (el) el.classList.remove('go', 'rev', 'slow');
-    });
-    if (isStepped && curPkt && replayPackets) {
-      const stepDur = (state.timelinePlaying || state.hoodSlow) ? state.hoodSpeedSec : 1.35;
-      animateOne(1, curPkt, '0s', stepDur, state.timelinePlaying || state.hoodSlow);
-    } else if (!isStepped && (state.hoodOpen || replayPackets)) {
-      [1,2,3,4].forEach((idx) => {
-        const spec = pkts[idx - 1];
-        if (spec) animateOne(idx, spec, spec.delay || '0s', 1.65, false);
-      });
-    }
+    playHoodPackets(pkts, isStepped, curPkt, replayPackets);
 
     // Mode toggle state
     document.getElementById('hm-func').classList.toggle('on', !state.hoodTech);
@@ -4955,7 +4985,10 @@
         render();
         break;
       case 's31-save':
-        state.s31ToelichtingSaved = state.s31ToelichtingDraft;
+        if (state.s31Editing) {
+          state.s31ToelichtingSaved = state.s31ToelichtingDraft;
+          state.s33ToelichtingDraft = state.s31ToelichtingSaved;
+        }
         state.s31Saved = true;
         state.s31Editing = false;
         render(true);
@@ -4981,6 +5014,7 @@
         if (state.s33Role === 'arts') {
           if (state.s33Editing) {
             state.s31ToelichtingSaved = state.s33ToelichtingDraft;
+            state.s31ToelichtingDraft = state.s31ToelichtingSaved;
             state.s33Editing = false;
           } else {
             state.s33ToelichtingDraft = state.s31ToelichtingSaved;
@@ -5125,17 +5159,38 @@
   document.addEventListener('input', (e) => {
     const inp = e.target.dataset.input;
     if (!inp) return;
+    let savedFlipped = false;
     if (inp === 's12-note') state.s12Note = e.target.value;
-    else if (inp === 's31-toelichting') { state.s31ToelichtingDraft = e.target.value; state.s31Saved = false; }
-    else if (inp === 's33-toelichting') { state.s33ToelichtingDraft = e.target.value; }
-    else if (inp === 's32-comfort') { state.s32ComfortDraft = e.target.value; state.s32Saved = false; }
-    else if (inp === 's32-contact') { state.s32ContactDraft = e.target.value; state.s32Saved = false; }
-    else return;
-    if (state.timelinePlaying || state.timelineIdx !== null) {
-      clearSlowTimers();
-      state.timelineIdx = null;
-      document.querySelectorAll('#stage .gf-sync-banner').forEach((b) => b.remove());
+    else if (inp === 's31-toelichting') {
+      state.s31ToelichtingDraft = e.target.value;
+      if (state.s31Saved) { state.s31Saved = false; savedFlipped = true; }
+    } else if (inp === 's33-toelichting') {
+      state.s33ToelichtingDraft = e.target.value;
+    } else if (inp === 's32-comfort') {
+      state.s32ComfortDraft = e.target.value;
+      if (state.s32Saved) { state.s32Saved = false; savedFlipped = true; }
+    } else if (inp === 's32-contact') {
+      state.s32ContactDraft = e.target.value;
+      if (state.s32Saved) { state.s32Saved = false; savedFlipped = true; }
+    } else return;
+
+    const wasStepped = state.timelinePlaying || state.timelineIdx !== null;
+    if (wasStepped || savedFlipped) {
+      const selStart = e.target.selectionStart;
+      const selEnd = e.target.selectionEnd;
+      if (wasStepped) {
+        clearSlowTimers();
+        state.timelineIdx = null;
+      }
+      renderStageOnly();
       renderHood(false);
+      const restored = document.querySelector(`#stage [data-input="${inp}"]`);
+      if (restored) {
+        restored.focus();
+        if (typeof selStart === 'number' && typeof selEnd === 'number' && restored.setSelectionRange) {
+          try { restored.setSelectionRange(selStart, selEnd); } catch (_) {}
+        }
+      }
     }
   });
 
@@ -5268,9 +5323,22 @@
       return;
     }
 
-    if (e.key === 'Escape' && state.stepId === '3.4' && state.s34SheetOpen) {
-      state.s34SheetOpen = false;
-      render(false);
+    if (state.stepId === '3.4' && state.s34SheetOpen) {
+      if (e.key === 'Escape') {
+        state.s34SheetOpen = false;
+        render(false);
+      } else if (e.key === 'Tab') {
+        const sheet = document.querySelector('#stage .mitz-sheet');
+        if (sheet) {
+          const focusables = [...sheet.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+          if (focusables.length) {
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          }
+        }
+      }
       return;
     }
 
