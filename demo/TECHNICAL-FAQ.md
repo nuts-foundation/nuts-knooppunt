@@ -15,6 +15,7 @@ Beknopt technisch naslagwerk per generieke functie voor de gebruikersbeproeving 
 - **Vastgesteld:** Dezi v0.9 kent **geen** `login_hint`- of URA-parameter op `/authorize`. Een gebruiker met meer dan één werkgeversprofiel kiest daarom altijd zelf in het neutrale Dezi-scherm (`Kies profiel`, Test Suite v1.1 §3.2). Bij precies één werkgeversprofiel slaat Dezi `Kies profiel` automatisch over.
 - **Gevolg voor EPD/ECD (Optie 1 mismatch-blokkade):** Een multi-org gebruiker kan een verkeerde organisatie aanklikken in Dezi. Het doelsysteem moet daarom na terugkomst `verklaring.abonnee_nummer` (URA) valideren tegen de verwachte organisatie en toegang blokkeren met een heldere foutmelding.
 - **Aanname in de demo:** Deze client-side URA-controle (gesignaleerd door Rein Krul en Openline) is een afgeleide beveiliging in het EPD/ECD — géén officieel CIBG-foutscherm.
+- **Twee functies binnen één organisatie (advies Joris, 24 dec):** Geen apart Dezi-scherm toevoegen voor meerdere rollen binnen één organisatie (een Dezi-profiel koppelt medewerker aan zorgaanbieder; functies binnen GGZ Midden worden in *Ons Autorisatie* ingericht). Gebruik dit in stap `2.3` als verbale bespreekvraag: *"Stel dat je bij GGZ Midden als verpleegkundige én als teamcoördinator werkt. Welke informatie heb je per functie nodig? Hoe werkt dat nu in Ons?"*
 
 ### 1.3 Geen native SSO en geen uitlog (logout)
 - **Vastgesteld:** Dezi levert **geen SSO** tussen applicaties en ondersteunt geen logout (`frontchannel_logout_supported: false`).
@@ -81,8 +82,9 @@ Beknopt technisch naslagwerk per generieke functie voor de gebruikersbeproeving 
 ### 4.1 Granulariteit & twee registratieroutes (Eigen telefoon vs. Samen naar MijnMitz)
 - In MijnMitz legt de burger één van drie keuzes vast: **Al jouw zorgaanbieders**, **Bepaalde zorgaanbieders** (per officiële categorie zoals *Huisartsen en huisartsenposten*, *Apotheken*, *Ziekenhuizen*, *Verpleging en verzorging*, *Laboratoria*, *GGZ*, *Overige zorg*) of **Geen enkele zorgaanbieder**.
 - **Twee echte VZVZ-routes (omschakelbaar in stap 2.1):**
-  1. **Standaard (eigen telefoon + DigiD):** Cliënt logt zelf in op `profiel.mijnmitz.nl` — er zit geen knop in het ECD (getoond als donkere cutscene met telefoon).
+  1. **Standaard (eigen telefoon + DigiD):** Cliënt logt zelf in op `profiel.mijnmitz.nl` — er zit geen knop in het ECD (getoond als donkere cutscene met telefoon). Voor volwassenen (16+) geldt in MijnMitz inloggen met **eigen DigiD** (in stap `3.4` helpt de dochter Mevr. Jansen dus met haar eigen DigiD).
   2. **Samen naar MijnMitz (XIS-knop via SSO):** Voor minder digitaal vaardige cliënten opent de zorgverlener vanuit het XIS via UZI/SSO direct dezelfde MijnMitz-schermen met vooraf ingevuld BSN (geen DigiD van cliënt nodig, altijd in diens aanwezigheid). Vandaag vooral beschikbaar bij apotheken en huisartsen; inzet in Nedap Ons / Wmo is in de demo als aanname gemarkeerd.
+- **Delen vs. ontvangen:** In MijnMitz legt de burger vast welke zorgaanbieders gegevens **mogen delen** (*beschikbaar stellen*), niet wie ze mag ontvangen. In stap `2.1` toont Ons daarom expliciet of begeleiding (Welzijn Midden) gegevens van Jan mag delen.
 - Toestemming werkt direct door bij de eerstvolgende opvraag (stappen 3.4 → 3.5).
 
 ### 4.2 Abonneren (`POST /mitz/Subscription`) en Mitz-notificaties (`Consent-Mitz-Notify|3.8.0`)
@@ -91,6 +93,7 @@ Beknopt technisch naslagwerk per generieke functie voor de gebruikersbeproeving 
 
 ### 4.3 Veronderstelde toestemming bij eOverdracht en terugkoppeling op verwijzing
 - Binnen het VWS-kader voor afgesproken **eOverdracht** (stappen 1.2–1.3) én voor **terugkoppeling van een consultverslag op een gerichte verwijzing** (stap 2.2, psychiater → huisarts) geldt veronderstelde toestemming binnen de behandel-/verwijsrelatie; er is geen losse Mitz-toestemmingscheck of handmatig toestemmingsvinkje op het verzendscherm vereist.
+- **Open punt (stap 2.2, review Joris):** Nog te verifiëren of terugkoppeling van het consultverslag naar de huisarts als directe push of via notified pull (melding → HIS haalt op) verloopt; de scherminteractie in de demo blijft gelijk.
 
 ### 4.4 Rolvereiste bij Mitz-bevraging (*gesloten vraag*)
 - In `nuts-knooppunt` (`component/pdp/mitz.go`) vereist een Mitz *gesloten vraag* verplicht een niet-lege `Subject.User.Role` (erkende rolcode). Wat dit betekent voor niet-BIG begeleiders (`rol_code: null`) wordt getoond via *Toggle A* in stap 2.4.
