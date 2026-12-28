@@ -69,7 +69,18 @@ func TestDeleteEntryKey(t *testing.T) {
 	}
 }
 
-func TestDeduplicateHistoryEntries(t *testing.T) {
+func TestHistoryDeduplicator(t *testing.T) {
+	// dedup feeds entries through one deduplicator and returns those it keeps.
+	dedup := func(entries []fhir.BundleEntry) []fhir.BundleEntry {
+		d := NewHistoryDeduplicator()
+		var kept []fhir.BundleEntry
+		for _, entry := range entries {
+			if d.Keep(entry) {
+				kept = append(kept, entry)
+			}
+		}
+		return kept
+	}
 	// orgVersion builds a history entry for Organization/id at a given version, with the resource
 	// body carrying the id. Ordering of entries in these tests is newest-first, as the FHIR spec
 	// guarantees for _history results.
@@ -95,7 +106,7 @@ func TestDeduplicateHistoryEntries(t *testing.T) {
 			orgVersion("1", "2"),
 			orgVersion("1", "1"), // oldest
 		}
-		result := DeduplicateHistoryEntries(entries)
+		result := dedup(entries)
 		require.Len(t, result, 1)
 		require.Equal(t, orgVersion("1", "3"), result[0])
 	})
@@ -106,7 +117,7 @@ func TestDeduplicateHistoryEntries(t *testing.T) {
 			orgVersion("1", "2"),
 			orgVersion("1", "1"),
 		}
-		result := DeduplicateHistoryEntries(entries)
+		result := dedup(entries)
 		require.Len(t, result, 1)
 		require.Equal(t, orgDelete("1"), result[0])
 	})
@@ -118,7 +129,7 @@ func TestDeduplicateHistoryEntries(t *testing.T) {
 			orgVersion("1", "1"), // older version of org 1, dropped
 			orgVersion("3", "1"),
 		}
-		result := DeduplicateHistoryEntries(entries)
+		result := dedup(entries)
 		require.Equal(t, []fhir.BundleEntry{
 			orgVersion("2", "1"),
 			orgVersion("1", "2"),
@@ -134,18 +145,14 @@ func TestDeduplicateHistoryEntries(t *testing.T) {
 			Resource: []byte(`{"resourceType":"Endpoint","id":"1"}`),
 		}
 		entries := []fhir.BundleEntry{orgVersion("1", "1"), endpointV1}
-		result := DeduplicateHistoryEntries(entries)
+		result := dedup(entries)
 		require.Equal(t, []fhir.BundleEntry{orgVersion("1", "1"), endpointV1}, result)
 	})
 
 	t.Run("keeps entries that have no identifiable resource id", func(t *testing.T) {
 		noID := fhir.BundleEntry{Resource: []byte(`{invalid json}`)}
 		entries := []fhir.BundleEntry{noID, noID}
-		result := DeduplicateHistoryEntries(entries)
+		result := dedup(entries)
 		require.Len(t, result, 2)
-	})
-
-	t.Run("empty input yields empty output", func(t *testing.T) {
-		require.Empty(t, DeduplicateHistoryEntries(nil))
 	})
 }

@@ -250,25 +250,6 @@ config:
   #   pip:
   #     url: "http://fhir:8080/fhir/policy-information-point"
 
-  # mCSD update client. Disabled by default. Requires query.fhirbaseurl.
-  # mcsd:
-  #   enabled: true
-  #   # Administration directories to synchronize from
-  #   admin:
-  #     "example-org":
-  #       fhirbaseurl: "https://fhir.example.org/fhir"
-  #   # Local FHIR directory configuration (query directory)
-  #   query:
-  #     fhirbaseurl: "http://fhir:8080/fhir"
-  #   # Exclude administration directories from being registered, e.g. your own
-  #   # query directory, so your own resources aren't synced back to yourself
-  #   adminexclude:
-  #     - "http://fhir:8080/fhir"
-  #   # Resource types to synchronize from discovered mCSD directories. Defaults to:
-  #   # Organization, Endpoint, Location, HealthcareService, PractitionerRole, Practitioner
-  #   directoryresourcetypes:
-  #     - "Organization"
-
   # mCSD admin web interface. Disabled by default. Requires fhirbaseurl.
   # mcsdadmin:
   #   enabled: true
@@ -334,7 +315,7 @@ fhir:
   configExtra:
     # Lets the server generate UUIDs for resources instead of integers
     "hapi.fhir.server_id_strategy": "UUID"
-    # Allow storing of meta.source as provided by the client (used by mCSD to reference the originating resource)
+    # Allow storing of meta.source as provided by the client (the LRZA sync uses it to reference the originating resource)
     "hapi.fhir.store_meta_source_information": "SOURCE_URI"
     # The mCSD Query Directory receives resources before resources they reference (Organization <->
     # Endpoint are circular, and the LRZA sync writes one transaction per page), so it must accept
@@ -509,8 +490,8 @@ seed:
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
     tag: ""
-  # FHIR base URL the seed loads test data into. Matches
-  # config.mcsd.query.fhirbaseurl above.
+  # FHIR base URL the seed loads test data into: the FHIR server behind
+  # config.lrza.querybaseurl.
   fhirBaseURL: "http://fhir:8080/fhir"
   # Addresses advertised on discovery and in the mCSD directory for each demo
   # organization - the PEPs, so a resolved address leads through the

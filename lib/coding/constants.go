@@ -1,10 +1,5 @@
 package coding
 
-import (
-	"github.com/zorgbijjou/golang-fhir-models/fhir-models/caramel/to"
-	"github.com/zorgbijjou/golang-fhir-models/fhir-models/fhir"
-)
-
 const URANamingSystem = "http://fhir.nl/fhir/NamingSystem/ura"
 
 // URAOIDNamingSystem is the URA identifier system the GF Care Service Directory
@@ -18,11 +13,3 @@ const KVKNamingSystem = "http://fhir.nl/fhir/NamingSystem/kvk"
 const BSNNamingSystem = "http://fhir.nl/fhir/NamingSystem/bsn"
 const BSNTransportTokenNamingSystem = "http://minvws.github.io/generiekefuncties-docs/NamingSystem/nvi-identifier"
 const NVICustodianExtensionURL = "http://minvws.github.io/generiekefuncties-docs/StructureDefinition/nl-gf-localization-custodian"
-const MCSDPayloadTypeSystem = "http://nuts-foundation.github.io/nl-generic-functions-ig/CodeSystem/nl-gf-data-exchange-capabilities"
-const MCSDPayloadTypeDirectoryCode = "http://nuts-foundation.github.io/nl-generic-functions-ig/CapabilityStatement/nl-gf-admin-directory-update-client"
-const MCSDPayloadTypeConsentNotify = "consent-notify"
-
-var PayloadCoding = fhir.Coding{
-	System: to.Ptr(MCSDPayloadTypeSystem),
-	Code:   to.Ptr(MCSDPayloadTypeDirectoryCode),
-}

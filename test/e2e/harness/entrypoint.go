@@ -152,11 +152,8 @@ func start(t *testing.T, options startOptions) Details {
 
 	config := cmd.DefaultConfig()
 	config.HTTP = http.TestConfig()
-	// The seeded central addressing directory is synced wholesale by the LRZA
-	// client, matching docker-compose.yml. The mCSD update client stays disabled
-	// (the default): component/mcsd only syncs a root directory's discovery
-	// pointers (mcsd-directory-payload Endpoints), and this directory holds
-	// each organization's own Organization/Endpoint resources instead.
+	// Addressing is synced from the seeded central directory (the LRZA) by
+	// component/lrza, matching docker-compose.yml.
 	//
 	// The registration proxy (the write path) uses the seeded directory as the LRZA too.
 	config.LRZA = lrza.DefaultConfig()

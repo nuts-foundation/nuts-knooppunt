@@ -15,7 +15,7 @@ workspace "Knooppunt" "Description" {
         group "External Systems" {
             group "National Systems" {
                 group "Generic Functions" {
-                    lrza = softwareSystem "LRZa mCSD Administration Directory" "Authority of combination URA and mCSD Directory" {
+                    lrza = softwareSystem "LRZa Directory" "National directory of care providers' Organizations, Locations, HealthcareServices and Endpoints" {
                         tags "External System,addressing"
                     }
                     nvi = softwareSystem "NVI" "Nationale Verwijs Index, contains entries with URA and patient" {
@@ -39,15 +39,7 @@ workspace "Knooppunt" "Description" {
 
             group "External XIS" {
                 remoteXIS = softwareSystem "Remote XIS\nimplementing Generic Functions" {
-                    tags "External System" "addressing"
-                    mcsdUpdateClient = container "mCSD Update Client" "Syncing data from mCSD directory" {
-                        tags "External System,addressing"
-                    }
-
-                    mcsdDirectory = container "Organization mCSD Administration Directory" "Authority of Organization Endpoints, HealthcareServices and PractitionerRoles" {
-                        tags "External System,addressing"
-                    }
-
+                    tags "External System"
                     viewer = container "Viewer" "Request healthcare data from other Care Providers" {
                         tags "External System,dataexchange"
                     }
@@ -79,13 +71,13 @@ workspace "Knooppunt" "Description" {
                 }
 
                 pep = container "Policy Enforcement Point" "Proxy that enforces access policies on data exchanges." "NGINX" {
-                    tags "dataexchange,addressing,authorization"
+                    tags "dataexchange,authorization"
                 }
 
                 kp = container "Knooppunt" {
                     tags "addressing,localization,consent,dataexchange,authentication,authorization"
 
-                    mcsdSyncer = component "mCSD Update client" "Syncing data from remote mCSD directory and consolidate into a Query Directory" {
+                    lrzaSync = component "LRZA Update Client" "Syncs (replicates) the LRZA into the local Query Directory" {
                         tags "addressing"
                     }
                     lrzaRegistration = component "LRZA Registration Proxy" "Registers the care provider's addressable entities in the LRZA, checking tenant ownership, enriching and validating them" {
@@ -123,7 +115,7 @@ workspace "Knooppunt" "Description" {
                     tags "addressing"
                 }
 
-                fhirAdminDir = fhirServer "mCSD Administration Directory" "Stores mCSD resources for synchronization" {
+                fhirAdminDir = fhirServer "mCSD Administration Directory" "Stores mCSD resources managed with the mCSD Administration Application" {
                     tags "addressing"
                 }
             }
@@ -132,9 +124,12 @@ workspace "Knooppunt" "Description" {
         #
         # GF Addressing transactions
         #
-        xis.kp.mcsdSyncer -> xis.fhirQueryDir "ITI-130: Update mCSD Resources from remote Administration Directories" FHIR {
+        xis.kp.lrzaSync -> lrza "ITI-90-NL / ITI-91-NL: Sync addressing resources\n(initial load, then incremental history)" "FHIR R4, mTLS" {
             tags "addressing"
-            url "https://profiles.ihe.net/ITI/mCSD/ITI-130.html"
+            url "https://minvws.github.io/generiekefuncties-docs/en/csd.html"
+        }
+        xis.kp.lrzaSync -> xis.fhirQueryDir "Store synced resources" "FHIR R4" {
+            tags "addressing"
         }
         xis.kp.mcsdAdminApp -> xis.fhirAdminDir "Manage mCSD resources" {
             tags "addressing"
@@ -143,24 +138,8 @@ workspace "Knooppunt" "Description" {
             tags "addressing"
             url "https://profiles.ihe.net/ITI/mCSD/ITI-90.html"
         }
-        remoteXIS -> xis.pep "Accesses\n(addressing, data exchange)" "FHIR STU3/R4" {
-            tags "addressing,dataexchange"
-        }
-        remoteXIS.mcsdUpdateClient -> xis.pep "ITI-91: Query mCSD resources" "FHIR R4" {
-            tags "addressing"
-            url "https://profiles.ihe.net/ITI/mCSD/ITI-91.html"
-        }
-        xis.pep -> xis.fhirAdminDir "ITI-91: Query mCSD resources\n(forward)" "FHIR R4" {
-            tags "addressing"
-            url "https://profiles.ihe.net/ITI/mCSD/ITI-91.html"
-        }
-        xis.kp.mcsdSyncer -> lrza "ITI-91: Query Organizations with their URA and mCSD Directory endpoints" FHIR {
-            tags "addressing"
-            url "https://profiles.ihe.net/ITI/mCSD/ITI-91.html"
-        }
-        xis.kp.mcsdSyncer -> remoteXIS.mcsdDirectory "ITI-91: Query mCSD resources" FHIR {
-            tags "addressing"
-            url "https://profiles.ihe.net/ITI/mCSD/ITI-91.html"
+        remoteXIS -> xis.pep "Accesses\n(data exchange)" "FHIR STU3/R4" {
+            tags "dataexchange"
         }
 
         #
@@ -197,11 +176,11 @@ workspace "Knooppunt" "Description" {
         }
         xis.kp.lrzaRegistration -> lrza "ITI-130-NL: Create/update addressable entities (as authorized IT vendor)" "FHIR R4, mTLS" {
             tags "addressing"
-            url "https://build.fhir.org/ig/minvws/generiekefuncties-docs/branches/1.0.0/en/csd.html"
+            url "https://minvws.github.io/generiekefuncties-docs/en/csd.html"
         }
         xis.kp -> lrza "ITI-130-NL: Create/update addressable entities (as authorized IT vendor)" "FHIR R4, mTLS" {
             tags "addressing"
-            url "https://build.fhir.org/ig/minvws/generiekefuncties-docs/branches/1.0.0/en/csd.html"
+            url "https://minvws.github.io/generiekefuncties-docs/en/csd.html"
         }
 
         #

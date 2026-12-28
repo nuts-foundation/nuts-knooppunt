@@ -286,27 +286,23 @@ nvi:
   baseurl: "http://localhost:7050/fhir/nvi"
 ```
 
-#### mCSD Configuration
+#### Addressing (LRZA) Configuration
 
-Configure mCSD directories for organization discovery and routing:
+The Knooppunt syncs the LRZA into the local mCSD Query Directory, which the demo-ehr searches for organizations and
+endpoints:
 
 ```yaml
-mcsd:
-  # The mCSD update client is disabled by default
-  enabled: true
-  # Root directories to synchronize from
-  admin:
-    "lrza":
-      fhirbaseurl: "https://knooppunt-test.nuts-services.nl/lrza/mcsd"
-
-  # Local FHIR directory configuration
-  query:
-    fhirbaseurl: "http://localhost:7050/fhir/knpt-mcsd-query"
+lrza:
+  # The LRZA to synchronize from
+  lrzabaseurl: "https://adressering.proeftuin.gf.irealisatie.nl/poc/FHIR/fhir"
+  # Local mCSD Query Directory to synchronize into
+  querybaseurl: "http://localhost:7050/fhir/knpt-mcsd-query"
 ```
 
 **Key Points:**
-- `mcsd.admin` - Configures external mCSD directories to synchronize from (e.g., LRZA national registry)
-- `mcsd.query.fhirbaseurl` - Local query endpoint for organization and endpoint lookups
+- `lrza.lrzabaseurl` - The LRZA, the national directory to synchronize from. It requires a client certificate
+  (`lrza.tlscertfile`, see `config/knooppunt.yml`)
+- `lrza.querybaseurl` - Local query endpoint for organization and endpoint lookups
 - The query endpoint is used by the demo-ehr app via `REACT_APP_FHIR_MCSD_QUERY_BASE_URL`
 
 #### mCSD Admin Configuration
@@ -331,22 +327,9 @@ nvi:
   enabled: true
   baseurl: "http://localhost:7050/fhir/nvi"
 
-# This example synchronizes through the mCSD update client instead of the LRZA component.
-# Remove the other lrza settings, otherwise the Knooppunt warns that LRZA has settings but is disabled.
 lrza:
-  enabled: false
-
-mcsd:
-  enabled: true
-  admin:
-    "lrza":
-      fhirbaseurl: "https://knooppunt-test.nuts-services.nl/lrza/mcsd"
-
-  query:
-    fhirbaseurl: "http://localhost:7050/fhir/knpt-mcsd-query"
-
-  exclude_admin_directories:
-    - "http://localhost:7050/fhir/knpt-mcsd-admin"
+  lrzabaseurl: "https://adressering.proeftuin.gf.irealisatie.nl/poc/FHIR/fhir"
+  querybaseurl: "http://localhost:7050/fhir/knpt-mcsd-query"
 
 mcsdadmin:
   enabled: true

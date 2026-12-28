@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 
@@ -14,7 +15,6 @@ import (
 	"github.com/nuts-foundation/nuts-knooppunt/component/authn"
 	"github.com/nuts-foundation/nuts-knooppunt/component/http"
 	"github.com/nuts-foundation/nuts-knooppunt/component/lrza"
-	"github.com/nuts-foundation/nuts-knooppunt/component/mcsd"
 	"github.com/nuts-foundation/nuts-knooppunt/component/mcsdadmin"
 	"github.com/nuts-foundation/nuts-knooppunt/component/mitz"
 	"github.com/nuts-foundation/nuts-knooppunt/component/nutsnode"
@@ -26,7 +26,6 @@ import (
 
 type Config struct {
 	core.Config      `koanf:",squash"`
-	MCSD             mcsd.Config             `koanf:"mcsd"`
 	LRZA             lrza.Config             `koanf:"lrza"`
 	MCSDAdmin        mcsdadmin.Config        `koanf:"mcsdadmin"`
 	Nuts             nutsnode.Config         `koanf:"nuts"`
@@ -42,7 +41,6 @@ type Config struct {
 func DefaultConfig() Config {
 	return Config{
 		Config: core.DefaultConfig(),
-		MCSD:   mcsd.DefaultConfig(),
 		LRZA:   lrza.DefaultConfig(),
 		Nuts: nutsnode.Config{
 			Enabled: false,
@@ -81,7 +79,7 @@ func LoadConfig() (Config, error) {
 
 	// Load environment variables with KNPT_ prefix
 	if err := k.Load(env.Provider("KNPT_", ".", func(s string) string {
-		// Convert KNPT_MCSD_LOCALDIRECTORY_FHIRBASEURL to mcsd.localdirectory.fhirbaseurl
+		// Convert KNPT_LRZA_QUERYBASEURL to lrza.querybaseurl
 		// First remove the prefix and convert to lowercase
 		key := strings.TrimPrefix(s, "KNPT_")
 		parts := strings.Split(key, "_")
@@ -100,6 +98,12 @@ func LoadConfig() (Config, error) {
 	var config Config
 	if err := k.Unmarshal("", &config); err != nil {
 		return Config{}, fmt.Errorf("failed to unmarshal config: %w", err)
+	}
+
+	// koanf ignores unknown keys, so the settings of the removed mCSD update client would be
+	// dropped silently.
+	if k.Exists("mcsd") {
+		slog.Warn("The mCSD update client (mcsd) was removed; addressing is synced from the LRZA (lrza.*). Remove the mcsd settings.")
 	}
 
 	return config, nil

@@ -37,7 +37,7 @@ The Knooppunt is provided as a Docker image: `docker pull ghcr.io/nuts-foundatio
 
 Refer to the Nuts node documentation for details on how to set up and configure the embedded Nuts node.
 
-The Knooppunt requires a FHIR server for the mCSD Directories, you can use HAPI FHIR server for this.
+The Knooppunt requires a FHIR server for the mCSD Query Directory, you can use HAPI FHIR server for this.
 
 ## Generic Functions
 
@@ -48,19 +48,17 @@ Only GF Addressing (LRZA) is enabled by default; see [Components](./CONFIGURATIO
 
 ### Addressing
 
-To participate in the addressing generic function Knooppunt will connect to several FHIR APIs to synchronize data, according to the mCSD profile:
-- a Root Administration Directory, authoritative on care organizations and their Administration Directory endpoints,
-- Administration Directories of care organizations, discovered through the Root Administration Directory.
-- a local Query Directory where the synchronisation process will put data received from other organisations
+Addressing follows the [GF Care Services Directory IG](https://minvws.github.io/generiekefuncties-docs/en/csd.html).
+Care providers' addressing data lives in the LRZA, the national directory. The Knooppunt:
 
-For your own Knooppunt, you need to:
-- provide a FHIR API for the Query Directory
-- provide a FHIR API for the Administration Directory, containing your care organization registrations, that other Knooppunt instances can query.
-    - You can use the embedded mCSD Admin Editor web application (`/mcsdadmin`) to maintain this directory.
-- configure the Root Administration Directory
+- syncs the LRZA into a local Query Directory, which your EHR applications search, and
+- registers your care providers' own Organizations, Locations, HealthcareServices and Endpoints in the LRZA, on behalf
+  of your EHR (see [INTEGRATION.md](./INTEGRATION.md#registering-addressing-resources-in-the-lrza)).
 
-A multi tenant HAPI server can be used for hosting both the admin and query directory. We recommend to keep this data
-separate, but you can choose to combine the data in a single tenant if so desired.
+Both are on by default (`lrza.enabled`). You need to:
+
+- provide a FHIR server for the Query Directory, and set `lrza.querybaseurl` to it;
+- set `lrza.lrzabaseurl` and the mTLS certificate for the LRZA (see [CONFIGURATION.md](./CONFIGURATION.md)).
 
 The Query Directory receives resources before the resources they reference, so its FHIR server must accept and index
 unresolved references. For HAPI FHIR, set:
@@ -76,18 +74,11 @@ same server.
 
 #### Using the mCSD Administration Application
 
-The Knooppunt contains a web-application to manually manage the mCSD Administration Directory entries (e.g. create organizations and endpoints).
-This web-application uses the mCSD Administration Directory FHIR API to create/update/delete these resources.
+The Knooppunt still contains the mCSD Admin application, a web application to manually manage organizations and
+endpoints in an mCSD Directory. It is off by default and isn't part of the GF Care Services Directory IG.
 
-Set [`mcsdadmin.enabled`](./CONFIGURATION.md) to `true` and [`mcsdadmin.fhirbaseurl`](./CONFIGURATION.md) to the FHIR base URL of the mCSD Administration Directory to use the embedded mCSD Admin (web-)Application.
-
-> **_NOTE:_**
-> Alternatively, the vendor can choose to manage the mCSD Administration Directory outside the Knooppunt,
-> for example through an existing care organization/endpoint database or API.
->
-> Examples when a vendor doesn't manage the mCSD Administration Directory through the embedded mCSD Admin (web-)Application include:
-> - the vendor manages its mCSD information directly in a database (e.g. an SQL database)
-> - the vendor syncs its mCSD information from another system (e.g. an ERP system) to the mCSD Administration Directory
+Set [`mcsdadmin.enabled`](./CONFIGURATION.md) to `true` and [`mcsdadmin.fhirbaseurl`](./CONFIGURATION.md) to the FHIR
+base URL of the directory to use it.
 
 ### Localization
 
@@ -122,6 +113,6 @@ The Knooppunt supports distributed tracing using OpenTelemetry. Traces can be se
 
 To enable tracing, set [`tracing.otlpendpoint`](./CONFIGURATION.md) to the address of your OTLP collector.
 
-Span names are formatted as `METHOD /path` (e.g. `POST /mcsd/update`). The component can be identified from the path prefix (`/mcsd/*`, `/nvi/*`, `/pdp/*`) and filtered using the `http.target` tag.
+Span names are formatted as `METHOD /path` (e.g. `POST /lrza/update`). The component can be identified from the path prefix (`/lrza/*`, `/nvi/*`, `/pdp/*`) and filtered using the `http.target` tag.
 
 See [CONFIGURATION.md](./CONFIGURATION.md) for all tracing options.

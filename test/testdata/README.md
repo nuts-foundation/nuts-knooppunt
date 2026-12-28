@@ -52,16 +52,7 @@ the operator (`X-Mock-Operator: true`, see `hapi.Tenant.Operator`), whom its rul
 (`KNPT_LRZA_LRZABASEURL`) and the Go e2e harness (`test/e2e/harness`), via
 `POST /lrza/update`.
 
-`component/mcsd` is **not** used for this directory and has no administration
-directory configured in either. It syncs only a root directory's *discovery
-pointers* — the `mcsd-directory`-payload Endpoints that point at further admin
-directories — and deliberately never syncs a discoverable directory's own
-Organizations (see `buildUpdateTransaction`'s `isDiscoverableDirectory` gate).
-That makes it structurally unable to serve a flattened directory like this one.
-Its decentralized e2e coverage has been retired accordingly; the sync mechanics
-remain covered by the `httptest`-based unit tests in
-`component/mcsd/component_test.go`. `component/lrza` is covered end to end by
-`test/e2e/lrza`.
+`component/lrza` is covered end to end by `test/e2e/lrza`.
 
 ### Query Directory
 The directory that contains the synced addressing resources after

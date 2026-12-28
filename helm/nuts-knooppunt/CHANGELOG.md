@@ -30,12 +30,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   OperationOutcome. `application/json` is accepted wherever `application/fhir+json` is declared.
 - Knooppunt components are turned on or off with `config.<component>.enabled`. Only GF Addressing (`config.lrza`) is
   enabled by default, and it requires `config.lrza.lrzabaseurl`: a default install fails to start until this is set.
-- GF Localization (NVI), Mitz, PDP, the mCSD update client and the mCSD admin web interface are disabled by default.
-  Set `config.nvi.enabled`, `config.mitz.enabled`, `config.pdp.enabled`, `config.mcsd.enabled` or
-  `config.mcsdadmin.enabled` to `true` to use them.
-- `config.mcsd` is no longer set by default.
+- GF Localization (NVI), Mitz, PDP and the mCSD admin web interface are disabled by default.
+  Set `config.nvi.enabled`, `config.mitz.enabled`, `config.pdp.enabled` or `config.mcsdadmin.enabled` to `true` to use
+  them.
 - The bundled PEPs (`pep-zonnebloem`, `pep-plataan`) ask the Knooppunt's PDP for decisions, so they now also need
   `config.pdp.enabled: true`.
+
+### Removed
+- `config.mcsd`: the mCSD update client, which synced addressing data from per-organization Administration
+  Directories. The GF Care Services Directory IG has no such federation: addressing is synced from the LRZA via
+  `config.lrza`. The internal `POST /mcsd/update` endpoint is gone too (it now returns `404`). The Knooppunt logs a
+  warning at startup when `mcsd` settings are still configured.
 
 ## [0.1.3] - 2025-01-12
 

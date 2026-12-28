@@ -22,12 +22,7 @@ func TestLoadConfig_Default(t *testing.T) {
 	assert.False(t, config.NVI.Enabled)
 	assert.False(t, config.MITZ.Enabled)
 	assert.False(t, config.PDP.Enabled)
-	assert.False(t, config.MCSD.Enabled)
 	assert.False(t, config.MCSDAdmin.Enabled)
-
-	// MCSD should have default DirectoryResourceTypes
-	expectedResourceTypes := []string{"Organization", "Endpoint", "Location", "HealthcareService", "PractitionerRole", "Practitioner"}
-	assert.Equal(t, expectedResourceTypes, config.MCSD.DirectoryResourceTypes)
 
 	// HTTP body limits: 1 MiB public, 10 MiB internal
 	assert.Equal(t, int64(1<<20), config.HTTP.PublicInterface.MaxBodySize)
@@ -53,13 +48,6 @@ func TestLoadConfig_FromYAML(t *testing.T) {
 	require.NoError(t, err)
 
 	yamlContent := `
-mcsd:
-  admin:
-    "test-org":
-      fhirbaseurl: "https://test.example.org/fhir"
-  query:
-    fhirbaseurl: "http://localhost:9090/fhir"
-
 mcsdadmin:
   fhirbaseurl: "http://localhost:9090/fhir"
 
@@ -85,11 +73,6 @@ nuts:
 	// Check loaded values
 	assert.True(t, config.Nuts.Enabled)
 	assert.Equal(t, "http://localhost:9090/fhir", config.MCSDAdmin.FHIRBaseURL)
-	assert.Equal(t, "http://localhost:9090/fhir", config.MCSD.QueryDirectory.FHIRBaseURL)
-
-	// Check map values
-	require.Contains(t, config.MCSD.AdministrationDirectories, "test-org")
-	assert.Equal(t, "https://test.example.org/fhir", config.MCSD.AdministrationDirectories["test-org"].FHIRBaseURL)
 }
 
 func TestLoadConfig_FromEnvironmentVariables(t *testing.T) {

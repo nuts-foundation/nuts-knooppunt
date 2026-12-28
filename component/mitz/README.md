@@ -155,5 +155,4 @@ URL via configuration.
 
 ## See Also
 
-- [mCSD Component](../mcsd/README.md)
 - [XACML Library](./xacml/README.md)
