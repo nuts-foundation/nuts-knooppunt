@@ -2455,7 +2455,7 @@
                 ${sent.isFrontDoor ? IC.warn : IC.check}
                 <div>
                   <b>eOverdracht + Wondbehandelplan verzonden!</b><br>
-                  Notificatie afgeleverd bij <b>${esc(sent.orgName)}</b> met routeringskenmerk <b>${esc(sent.svcName)}</b>.
+                  Notificatie afgeleverd op het zorgdienst-endpoint van <b>${esc(sent.svcName)}</b> (${esc(sent.orgName)}) met routeringskenmerken op de taak.
                   ${sent.isFrontDoor ? '<div style="margin-top:4px"><i>Let op: geadresseerd op de centrale voordeur — het ontvangende systeem kan dit niet direct naar Team Wonen routeren.</i></div>' : ''}
                   ${selectionChangedAfterSend ? '<div style="margin-top:4px"><i>U heeft hieronder een andere ontvanger gekozen; klik op verzenden om ook daarnaar te sturen.</i></div>' : ''}
                 </div>
@@ -3862,18 +3862,18 @@
           paths: state.s12Sent ? ['dezi','lrza','exchange'] : ['dezi','lrza'],
           locks: state.s12Sent ? { id:'open', rol:'open', query:'open' } : { id:'open' },
           mitzState: 'mid',
-          caption: state.s12Sent ? `Notificatie verzonden naar ${target.orgName}; HealthcareService/Location meegegeven voor automatische routering naar ${target.shortName}.` : `LRZa levert HealthcareService, Location en het Twiin-TA-notification endpoint voor ${org.name}.`,
+          caption: state.s12Sent ? `Notificatie verzonden naar het zorgdienst-endpoint van ${target.shortName} (${target.orgName}); HealthcareService/Location meegegeven voor interne routering.` : `LRZa levert HealthcareService, Location en het bijbehorende Twiin-TA-notification endpoint voor ${target.shortName} (${org.name}).`,
           packets: state.s12Sent ? [
-            { phase:'lrza', path:'#p-lrza', lbl:'LRZa?', short:'1. LRZa', desc:`LRZa zoekt Twiin-TA-notification endpoint van ${target.orgName} en koppelt HealthcareService + Location op de Workflow Task (stap 1–2).`, delay:'0s' },
-            { phase:'data', path:'#p-exchange', lbl:'NOTIFICATIE', short:'2. Notified Pull', desc:`Pull-notificatie bezorgd bij ${target.orgName}; ontvanger haalt automatisch Task + PDF op en routeert naar ${target.shortName} (stap 3–7).`, delay:'0.9s' }
+            { phase:'lrza', path:'#p-lrza', lbl:'LRZa?', short:'1. LRZa', desc:`LRZa levert het Twiin-TA-notification endpoint van de gekozen zorgdienst (${target.shortName}); zender zet HealthcareService + Location op de Workflow Task (stap 1–2).`, delay:'0s' },
+            { phase:'data', path:'#p-exchange', lbl:'NOTIFICATIE', short:'2. Notified Pull', desc:`Pull-notificatie bezorgd op het zorgdienst-endpoint van ${target.shortName} (${target.orgName}); ontvanger haalt Task + PDF op en routeert intern op de meegegeven kenmerken (stap 3–7).`, delay:'0.9s' }
           ] : [{ phase:'lrza', path:'#p-lrza', lbl:'LRZa?', short:'1. LRZa', desc:`LRZa zoekt organisaties, HealthcareServices en Locations voor ${org.name}.`, delay:'0s' }]
         },
         nodes: [
           { cls:'dezi', ic:'D', name:'Authenticatie via lokale ZIS-SSO (geen native Dezi-SSO)', desc:'SEH-verpleegkundige opent Vitaly direct vanuit het ZIS zonder apart inlogscherm. Omdat Dezi zelf geen SSO of uitlog ondersteunt, draagt een lokale IdP/broker (bijv. Entra of Bastion in de PoC) de ochtendsessie over.', tech:`ZIS IdP/Broker (ochtend-Dezi) → Vitaly sessie (ura=00000310, rol_code=30.000); frontchannel_logout_supported=false` },
-          { cls:'lrza', ic:'Ad', name:'Adressering (LRZa / mCSD — Stap 1 & 2 eOverdracht)', desc:`De verzender kiest ${target.orgName} en plaatst HealthcareService + Location (${target.svcName}) als routeringskenmerk op de eOverdracht Workflow Task. De notificatie gaat naar het Twiin-TA-notification endpoint van de organisatie.`, tech:`GET /mcsd/HealthcareService?organization=URA|${target.orgUra} → Endpoint(Twiin-TA-notification): ${target.endpoint} + task-stu3-healthcareservice/location`, stateCls: target.isFrontDoor ? 'warn' : '' },
-          { cls:'auth', ic:'→', name:'Notified Pull eOverdracht (veronderstelde toestemming)', desc: state.s12Sent ? `Notificatie-Task verzonden naar ${target.orgName}. De ontvangende Ons haalt automatisch de Workflow Task + Wondbehandelplan.pdf op en routeert op HealthcareService/Location naar ${target.shortName} (stap 7). Geen losse Mitz-check vereist.` : 'Verstuurt pull-notificatie + lokale eOverdracht-consent (veronderstelde toestemming; geen losse Mitz-check).', tech: state.s12Sent ? `POST https://${target.endpoint}/Task (pull-notification) → receiver pulls Task + Composition + PDF → 201 Created` : `Gereed voor POST https://${target.endpoint}/Task (pull-notification)` }
+          { cls:'lrza', ic:'Ad', name:'Adressering (LRZa / mCSD — Stap 1 & 2 eOverdracht)', desc:`De verzender kiest ${target.orgName} en plaatst HealthcareService + Location (${target.svcName}) als routeringskenmerk op de eOverdracht Workflow Task. De notificatie gaat naar het Twiin-TA-notification endpoint van de geselecteerde zorgdienst (HealthcareService.endpoint).`, tech:`GET /mcsd/HealthcareService?organization=URA|${target.orgUra} → HealthcareService.endpoint (Twiin-TA-notification): ${target.endpoint} + task-stu3-healthcareservice/location`, stateCls: target.isFrontDoor ? 'warn' : '' },
+          { cls:'auth', ic:'→', name:'Notified Pull eOverdracht (veronderstelde toestemming)', desc: state.s12Sent ? `Notificatie-Task verzonden naar het zorgdienst-endpoint van ${target.shortName} (${target.orgName}). De ontvangende Ons haalt de Workflow Task + Wondbehandelplan.pdf op en verzorgt zelf de interne routering naar ${target.shortName} op basis van HealthcareService/Location (stap 7). Geen losse Mitz-check vereist.` : 'Verstuurt pull-notificatie naar het zorgdienst-endpoint + lokale eOverdracht-consent (veronderstelde toestemming; geen losse Mitz-check).', tech: state.s12Sent ? `POST https://${target.endpoint}/Task (pull-notification) → receiver pulls Task + Composition + PDF → 201 Created` : `Gereed voor POST https://${target.endpoint}/Task (pull-notification)` }
         ],
-        assumption: '<b>Aannames & afstemming eOverdracht (docs/eoverdracht-sd.puml):</b> (1) Conform stap 1 en stap 7 van het eOverdracht Notified Pull-diagram zet de verzender HealthcareService en Location op de Workflow Task, en routeert het ontvangende ECD automatisch naar het juiste team (nog dubbelchecken met Joris/Nedap). (2) Dezi v0.9 biedt geen native SSO/logout; broker is nog niet formeel door CIBG goedgekeurd.'
+        assumption: '<b>Aannames & afstemming eOverdracht (docs/eoverdracht-sd.puml):</b> (1) Conform TA routering voor STU3 (bevestigd door Joris) gaat de notificatie naar het Twiin-TA-notification endpoint van de geselecteerde zorgdienst en zet de verzender HealthcareService/Location op de Workflow Task; nog te bevestigen bij Nedap of Ons intern automatisch routeert naar Locatietaken. (2) Dezi v0.9 biedt geen native SSO/logout; broker is nog niet formeel door CIBG goedgekeurd.'
       };
     }
 
@@ -3881,8 +3881,8 @@
       const target = getS13Target();
       return {
         eyebrow: 'Scenario 1 · Stap 1.3',
-        title: target.isFrontDoor ? 'eOverdracht geland bij centrale voordeur' : 'eOverdracht automatisch gerouteerd naar juiste team',
-        summary: 'Bestaande sessie + LRZa routering (stap 7)',
+        title: target.isFrontDoor ? 'eOverdracht geland bij centrale voordeur' : 'eOverdracht intern gerouteerd naar juiste team',
+        summary: 'Bestaande sessie + interne routering (stap 7)',
         svg: {
           leftName: 'SEH Ziekenhuis Gelre', leftSys: 'Verzender · Vitaly', leftActor: 'M. van den Berg', leftUra: 'URA 00000310',
           rightName: target.shortName, rightSys: `${target.orgName} · Ons`,
@@ -3892,21 +3892,21 @@
           mitzState: 'mid',
           caption: target.isFrontDoor
             ? `Bericht landde bij ${target.shortName} en moet nog intern worden doorgezet.`
-            : `Ons haalde Task + PDF automatisch op en routeerde via LRZa HealthcareService/Location direct naar ${target.shortName} (stap 7).`,
+            : `Ons haalde Task + PDF op en verzorgde interne routering naar ${target.shortName} op basis van HealthcareService/Location (stap 7).`,
           packets: [
-            { phase:'data', path:'#p-exchange', lbl:'TASK + PDF', short:'1. Ophalen', desc:'Ontvangende Ons haalt geautomatiseerd de Workflow Task en Composition/PDF op bij SEH Gelre (stap 5–6).', delay:'0s', rev:true },
-            { phase:'lrza', path:'#p-lrza', lbl:'ROUTE ✓', short:'2. Routeren (stap 7)', desc:`Ons leest HealthcareService en Location van de Task en routeert via LRZa direct naar ${target.shortName}.`, delay:'0.75s' }
+            { phase:'data', path:'#p-exchange', lbl:'TASK + PDF', short:'1. Ophalen', desc:'Ontvangende Ons haalt de Workflow Task en Composition/PDF op bij SEH Gelre (stap 5–6).', delay:'0s', rev:true },
+            { phase:'lrza', path:'#p-lrza', lbl:'ROUTE ✓', short:'2. Routeren (stap 7)', desc:`Ons leest HealthcareService en Location van de Task uit via LRZa en routeert intern naar ${target.shortName}.`, delay:'0.75s' }
           ]
         },
         nodes: [
           { cls:'dezi', ic:'D', name:'Bestaande sessie (Dezi v0.9)', desc:`Begeleiding werkt al ingelogd in Ons onder ${target.orgName} (geen nieuwe Dezi-login nodig). Afdeling ‘${target.shortName}’ zit lokaal in Ons, niet in Dezi.`, tech:`Actieve sessie: L. Bakker (dezi=${p.dezi_nummer}, ura=${target.orgUra}, rol_code=30.000)` },
-          { cls:'lrza', ic:'Ad', name:'Automatisch ophalen & routeren bij ontvanger (stap 4–7)', desc: target.isFrontDoor
+          { cls:'lrza', ic:'Ad', name:'Ophalen & interne routering bij ontvanger (stap 4–7)', desc: target.isFrontDoor
             ? `In stap 1.2 is de centrale voordeur (${target.svcName}) meegegeven; de eOverdracht landt dus niet automatisch bij Team Wonen.`
-            : `Ons haalde de Workflow Task + PDF geautomatiseerd op en las task-stu3-healthcareservice + task-stu3-location via LRZa uit, waardoor de taak direct in Locatietaken van ${target.shortName} verscheen.`,
+            : `Ons haalde de Workflow Task + PDF op en las task-stu3-healthcareservice + task-stu3-location uit via LRZa, waarna het ontvangende ECD zelf intern routeerde naar Locatietaken van ${target.shortName}.`,
             tech:`GET /Task/{id} + GET /Composition/{id} → GET /mcsd/HealthcareService + /Location → Locatietaak (${target.shortName})`,
             stateCls: target.isFrontDoor ? 'warn' : '' }
         ],
-        assumption: ''
+        assumption: '<b>Demo-aanname (stap 7):</b> De ontvangende applicatie verzorgt zelf de interne routering op basis van <code>HealthcareService</code>/<code>Location</code>; nog te bevestigen bij Nedap of Ons de taak zo automatisch in <i>Locatietaken</i> plaatst.'
       };
     }
 

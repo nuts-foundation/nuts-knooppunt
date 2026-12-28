@@ -66,9 +66,9 @@ Beknopt technisch naslagwerk per generieke functie voor de gebruikersbeproeving 
 ### 3.1 Organisaties, locaties en zorgdiensten (`HealthcareService` + `Location`)
 - Het Landelijk Adresboek (LRZa / IHE mCSD) ontsluit **zorgorganisaties (URA)**, **zorgdiensten (`HealthcareService`)**, **locaties (`Location`)** en bijbehorende technische **endpoints** — geen individuele medewerkers.
 - **eOverdracht Notified Pull (`docs/eoverdracht-sd.puml` stap 1–7):**
-  1. De zender (SEH, stap 1.2) selecteert organisatie + zorgdienst/locatie uit het LRZa en zet de `task-stu3-healthcareservice`- en `task-stu3-location`-extensies op de Workflow `Task` (stap 1).
-  2. De zender stuurt een pull-notificatie naar het `Twiin-TA-notification`-endpoint van de ontvangende organisatie (stap 2–3).
-  3. Het ontvangende ECD (Nedap Ons, stap 1.3) haalt de `Task` en bijbehorende `Composition`/PDF automatisch op (stap 4–6), leest de meegegeven `HealthcareService`/`Location`-extensies uit via LRZa en routeert de taak naar de juiste team- of locatie-inbox (stap 7).
+  1. De zender (SEH, stap 1.2) selecteert organisatie + zorgdienst/locatie uit het LRZa (technisch via de lokale mCSD query directory; in de UI bewust vereenvoudigd als *LRZa*) en zet de TA-routeringskenmerken `task-stu3-healthcareservice` en `task-stu3-location` op de Workflow `Task` (stap 1).
+  2. De zender stuurt een pull-notificatie naar het `Twiin-TA-notification`-endpoint van de **geselecteerde zorgdienst** (`HealthcareService.endpoint`, stap 2–3).
+  3. Het ontvangende ECD (Nedap Ons, stap 1.3) haalt de `Task` en bijbehorende `Composition`/PDF op (stap 4–6) en verzorgt zelf de interne routering naar de juiste team- of locatie-inbox op basis van de meegegeven `HealthcareService`/`Location`-kenmerken (stap 7; nog te bevestigen met Nedap voor Ons).
 - In stap 1.2–1.3 toont de demo het verschil tussen adresseren op een specifieke locatie (*Woonlocatie De Berk — Team Wonen*) versus de centrale voordeur (*Centrale administratie*), waar overdrachten handmatig moeten worden uitgezet.
 
 ### 3.2 Regio vs. landelijk zoeken
