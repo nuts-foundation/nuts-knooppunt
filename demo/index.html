@@ -1300,6 +1300,7 @@
   /* ===== GUIDED REVIEW MODE (Tineke walkthrough — default ON, 1-click toggle) ===== */
   .review-dock {
     position: fixed; left: 18px; bottom: 52px; width: 416px; max-width: calc(100vw - 36px);
+    max-height: calc(100vh - 110px); display: flex; flex-direction: column;
     z-index: 255; pointer-events: auto;
     background: linear-gradient(180deg, #1b2230 0%, #141a24 100%);
     color: #eef2f7; border: 1px solid rgba(127, 199, 188, 0.42);
@@ -1307,36 +1308,89 @@
     overflow: hidden; transition: transform 0.2s ease, opacity 0.2s ease;
   }
   .review-dock.hidden { display: none; }
-  body.presenter-visible .review-dock { bottom: 92px; }
-  body.presenter-visible.presenter-has-vars .review-dock { bottom: 132px; }
-  .review-dock.minimized { width: auto; max-width: calc(100vw - 36px); border-radius: 999px; }
+  body.presenter-visible .review-dock { bottom: 92px; max-height: calc(100vh - 148px); }
+  body.presenter-visible.presenter-has-vars .review-dock { bottom: 132px; max-height: calc(100vh - 188px); }
+  .review-dock.minimized { width: auto; max-width: calc(100vw - 36px); max-height: none; border-radius: 999px; padding: 4px 6px; display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
   .rev-min-pill {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 8px 14px; font-size: 12px; font-weight: 700; color: #eef2f7;
-    background: none; border: none; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 10px; font-size: 12px; font-weight: 700; color: #eef2f7;
+    background: none; border: none; cursor: pointer; white-space: nowrap;
   }
+  .rev-min-pill:hover { color: #9be3d8; }
+  .rev-min-step-btn {
+    width: 26px; height: 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.08); color: #f1f5f9; font-size: 13px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .rev-min-step-btn:hover:not(:disabled) { background: rgba(127, 199, 188, 0.25); border-color: #7fc7bc; color: #fff; }
+  .rev-min-step-btn:disabled { opacity: 0.3; cursor: not-allowed; }
   .rev-min-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
   .rev-head {
-    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 6px; padding: 9px 12px; flex-shrink: 0;
     background: rgba(255, 255, 255, 0.04); border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   }
   .rev-badge {
     font-size: 10px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
     padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+    min-width: 0; overflow: hidden; text-overflow: ellipsis;
   }
   .rev-badge.changed { background: rgba(127, 199, 188, 0.2); color: #9be3d8; border: 1px solid rgba(127, 199, 188, 0.45); }
   .rev-badge.decision { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.5); }
   .rev-badge.intro { background: rgba(147, 180, 240, 0.2); color: #cfe0fc; border: 1px solid rgba(147, 180, 240, 0.45); }
-  .rev-counter { font-family: var(--font-mono); font-size: 11px; color: #9aa7bc; margin-left: auto; }
+  .rev-counter-btn {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;
+    background: rgba(127, 199, 188, 0.12); border: 1px solid rgba(127, 199, 188, 0.38);
+    color: #d6f5ef; white-space: nowrap;
+  }
+  .rev-counter-btn:hover, .rev-counter-btn.open { background: rgba(127, 199, 188, 0.24); border-color: #7fc7bc; color: #fff; }
+  .rev-dots {
+    display: flex; align-items: center; gap: 4px; padding: 7px 12px 6px; flex-shrink: 0;
+    background: rgba(0,0,0,0.14); border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-wrap: wrap;
+  }
+  .rev-dot-btn {
+    min-width: 24px; height: 20px; padding: 0 5px; border-radius: 999px;
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: #9fb0c7;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .rev-dot-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+  .rev-dot-btn.decision { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+  .rev-dot-btn.ok { background: rgba(34, 197, 94, 0.2); border-color: #4ade80; color: #bbf7d0; }
+  .rev-dot-btn.discuss { background: rgba(245, 158, 11, 0.22); border-color: #fbbf24; color: #fef08a; }
+  .rev-dot-btn.active { background: #7fc7bc; border-color: #9be3d8; color: #0f2421; font-weight: 800; }
+  .rev-jump-list {
+    max-height: min(200px, 32vh); overflow-y: auto; padding: 6px; flex-shrink: 0;
+    background: rgba(10, 15, 25, 0.72); border-bottom: 1px solid rgba(255,255,255,0.1);
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .rev-jump-item {
+    width: 100%; text-align: left; display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 7px; border: 1px solid transparent;
+    background: transparent; color: #dbe5f4; font-size: 11.5px; line-height: 1.3;
+  }
+  .rev-jump-item:hover { background: rgba(255,255,255,0.08); }
+  .rev-jump-item.active { background: rgba(127, 199, 188, 0.16); border-color: rgba(127, 199, 188, 0.45); color: #fff; font-weight: 700; }
+  .rev-jump-num {
+    min-width: 22px; height: 18px; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    background: rgba(255,255,255,0.09); color: #cbd5e1;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .rev-jump-item.decision .rev-jump-num { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+  .rev-jump-status { margin-left: auto; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+  .rev-jump-status.ok { color: #4ade80; }
+  .rev-jump-status.discuss { color: #fbbf24; }
+  .rev-jump-status.decision { color: #fde68a; opacity: 0.85; }
   .rev-icon-btn {
     width: 24px; height: 24px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.14);
     background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 12px; font-weight: 700;
-    display: inline-flex; align-items: center; justify-content: center;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .rev-icon-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
-  .rev-prog { height: 3px; background: rgba(255,255,255,0.08); }
+  .rev-prog { height: 3px; background: rgba(255,255,255,0.08); flex-shrink: 0; }
   .rev-prog-fill { height: 100%; background: linear-gradient(90deg, #7fc7bc, #f59e0b); transition: width 0.2s ease; }
-  .rev-body { padding: 12px 14px 10px; max-height: 52vh; overflow-y: auto; }
+  .rev-body { padding: 12px 14px 10px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   .rev-step-tag { font-size: 11px; font-weight: 700; color: #7fc7bc; margin-bottom: 3px; }
   .rev-title { font-size: 14.5px; font-weight: 700; color: #fff; line-height: 1.3; margin-bottom: 7px; }
   .rev-text { font-size: 12.2px; color: #d5deeb; line-height: 1.5; margin-bottom: 8px; }
@@ -1370,7 +1424,7 @@
   }
   .rev-note-input::placeholder { color: #8b9bb4; }
   .rev-foot {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
     padding: 9px 14px 11px; border-top: 1px solid rgba(255,255,255,0.09);
     background: rgba(0,0,0,0.16);
   }
@@ -1826,6 +1880,7 @@
       showHelper: false,
       reviewOpen: true, // Default ON for Tineke's guided review pass (?review=0 starts clean)
       reviewMinimized: false,
+      reviewMenuOpen: false,
       reviewIdx: 0,
       reviewVotes: {},
       reviewNotes: {},
@@ -5211,7 +5266,7 @@
     const clamped = Math.max(0, Math.min(idx, REVIEW_STOPS.length - 1));
     state.reviewIdx = clamped;
     state.reviewOpen = true;
-    state.reviewMinimized = false;
+    state.reviewMenuOpen = false;
     state.reviewCopyState = '';
     cancelPendingAsync();
     state.modal = null;
@@ -5232,7 +5287,8 @@
       modal: null,
       deziFlow: null,
       reviewOpen: false,
-      reviewMinimized: false
+      reviewMinimized: false,
+      reviewMenuOpen: false
     });
     window.scrollTo(0, 0);
     render(false);
@@ -5254,6 +5310,29 @@
   function renderReviewPanel() {
     const dock = document.getElementById('review-dock');
     if (!dock) return;
+    const prevFocus = document.activeElement && dock.contains(document.activeElement)
+      ? {
+          action: document.activeElement.dataset?.action || '',
+          idx: document.activeElement.dataset?.idx ?? '',
+          val: document.activeElement.dataset?.val ?? '',
+          input: document.activeElement.dataset?.input || ''
+        }
+      : null;
+    const restoreFocus = () => {
+      if (!prevFocus) return;
+      let sel = '';
+      if (prevFocus.input) sel = `[data-input="${prevFocus.input}"]`;
+      else if (prevFocus.action === 'rev-jump' && prevFocus.idx !== '') sel = `[data-action="rev-jump"][data-idx="${prevFocus.idx}"]`;
+      else if (prevFocus.action === 'rev-vote' && prevFocus.val !== '') sel = `[data-action="rev-vote"][data-val="${prevFocus.val}"]`;
+      else if (prevFocus.action === 'rev-min') sel = '[data-action="rev-expand"]';
+      else if (prevFocus.action === 'rev-expand') sel = '[data-action="rev-min"]';
+      else if (prevFocus.action) sel = `[data-action="${prevFocus.action}"]`;
+      if (!sel) return;
+      const target = dock.querySelector(sel);
+      if (target && !target.disabled && typeof target.focus === 'function') {
+        target.focus({ preventScroll: true });
+      }
+    };
     if (!state.reviewOpen) {
       dock.classList.add('hidden');
       dock.innerHTML = '';
@@ -5263,16 +5342,24 @@
     const stop = REVIEW_STOPS[state.reviewIdx] || REVIEW_STOPS[0];
     const stopStepLabel = stop.stepLabel || `Overzicht · ${REVIEW_POINT_COUNT} korte punten`;
     const total = REVIEW_STOPS.length;
+    const changeStops = REVIEW_STOPS.map((s, i) => ({ s, i })).filter(({ s }) => s.kind !== 'intro' && s.kind !== 'summary');
+    const changePos = changeStops.findIndex(({ i }) => i === state.reviewIdx);
+    const counterLabel = changePos >= 0
+      ? `Wijziging ${changePos + 1} van ${REVIEW_POINT_COUNT}`
+      : (stop.kind === 'intro' ? `Start · ${REVIEW_POINT_COUNT} wijzigingen` : `Klaar · ${REVIEW_POINT_COUNT} wijzigingen`);
     const pct = Math.round(((state.reviewIdx + 1) / total) * 100);
 
     if (state.reviewMinimized) {
       dock.classList.add('minimized');
       dock.innerHTML = `
-        <button class="rev-min-pill" type="button" data-action="rev-expand">
+        <button class="rev-min-step-btn" type="button" data-action="rev-prev" ${state.reviewIdx <= 0 ? 'disabled' : ''} title="Vorige wijziging">‹</button>
+        <button class="rev-min-pill" type="button" data-action="rev-expand" title="Open uitlegkaart en overzicht">
           <span class="rev-min-dot"></span>
-          <span>Reviewronde · ${state.reviewIdx + 1}/${total} (${esc(stopStepLabel)})</span>
+          <span>${esc(counterLabel)}</span>
           <span style="opacity:0.7">▲</span>
-        </button>`;
+        </button>
+        <button class="rev-min-step-btn" type="button" data-action="rev-next" ${state.reviewIdx >= total - 1 ? 'disabled' : ''} title="Volgende wijziging">›</button>`;
+      restoreFocus();
       return;
     }
 
@@ -5280,6 +5367,42 @@
     const badgeCls = stop.kind === 'decision' ? 'decision' : (stop.kind === 'changed' ? 'changed' : 'intro');
     const vote = state.reviewVotes[stop.id] || '';
     const noteVal = state.reviewNotes[stop.id] || '';
+
+    const dotsHtml = `
+      <div class="rev-dots" role="navigation" aria-label="Snel naar wijziging">
+        ${changeStops.map(({ s, i }, n) => {
+          const v = state.reviewVotes[s.id] || '';
+          const isCur = i === state.reviewIdx;
+          const cls = [
+            'rev-dot-btn',
+            s.kind === 'decision' ? 'decision' : '',
+            v === 'ok' ? 'ok' : (v === 'discuss' ? 'discuss' : ''),
+            isCur ? 'active' : ''
+          ].filter(Boolean).join(' ');
+          return `<button class="${cls}" type="button" data-action="rev-jump" data-idx="${i}" ${isCur ? 'aria-current="step"' : ''} title="${esc(`${n + 1}. ${s.stepLabel}: ${s.title}`)}">${n + 1}</button>`;
+        }).join('')}
+      </div>`;
+
+    const jumpListHtml = state.reviewMenuOpen ? `
+      <div class="rev-jump-list" id="rev-jump-list" role="region" aria-label="Alle wijzigingen">
+        ${REVIEW_STOPS.map((s, i) => {
+          const n = changeStops.findIndex((c) => c.i === i);
+          const numLbl = n >= 0 ? String(n + 1) : (s.kind === 'intro' ? '•' : '✓');
+          const v = state.reviewVotes[s.id] || '';
+          const isCur = i === state.reviewIdx;
+          const stHtml = v === 'ok'
+            ? '<span class="rev-jump-status ok">✓ Akkoord</span>'
+            : (v === 'discuss'
+              ? '<span class="rev-jump-status discuss">✎ Bespreken</span>'
+              : (s.kind === 'decision' ? '<span class="rev-jump-status decision">Voorstel</span>' : ''));
+          return `
+            <button class="rev-jump-item ${isCur ? 'active' : ''} ${s.kind === 'decision' ? 'decision' : ''}" type="button" data-action="rev-jump" data-idx="${i}" ${isCur ? 'aria-current="step"' : ''}>
+              <span class="rev-jump-num">${esc(numLbl)}</span>
+              <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${esc(s.stepLabel ? `${s.stepLabel} — ${s.title}` : s.title)}</span>
+              ${stHtml}
+            </button>`;
+        }).join('')}
+      </div>` : '';
 
     let middleHtml = '';
     if (stop.text) middleHtml += `<div class="rev-text">${stop.text}</div>`;
@@ -5314,11 +5437,13 @@
     dock.innerHTML = `
       <div class="rev-head">
         <span class="rev-badge ${badgeCls}">${esc(stop.badge)}</span>
-        <span class="rev-counter">${state.reviewIdx + 1} / ${total}</span>
-        <button class="rev-icon-btn" type="button" data-action="rev-min" title="Inklappen">−</button>
+        <button class="rev-counter-btn ${state.reviewMenuOpen ? 'open' : ''}" type="button" data-action="rev-toggle-menu" aria-expanded="${state.reviewMenuOpen ? 'true' : 'false'}" aria-controls="rev-jump-list" title="Klik om direct naar elke wijziging te springen">${esc(counterLabel)} ${state.reviewMenuOpen ? '▴' : '▾'}</button>
+        <button class="rev-icon-btn" type="button" data-action="rev-min" title="Inklappen tot compacte balk">−</button>
         <button class="rev-icon-btn" type="button" data-action="rev-close" title="Sluit reviewmodus">✕</button>
       </div>
       <div class="rev-prog"><div class="rev-prog-fill" style="width:${pct}%"></div></div>
+      ${dotsHtml}
+      ${jumpListHtml}
       <div class="rev-body">
         <div class="rev-step-tag">${esc(stopStepLabel)}</div>
         <div class="rev-title">${esc(stop.title)}</div>
@@ -5327,8 +5452,9 @@
       <div class="rev-foot">
         <button class="rev-nav-btn" type="button" data-action="rev-prev" ${state.reviewIdx <= 0 ? 'disabled' : ''}>‹ Vorige</button>
         <button class="rev-nav-btn" type="button" data-action="rev-close" style="font-weight:600; opacity:0.8">Schone demo</button>
-        <button class="rev-nav-btn primary" type="button" data-action="rev-next" ${state.reviewIdx >= total - 1 ? 'disabled' : ''}>${state.reviewIdx === 0 ? 'Start review ›' : 'Volgende ›'}</button>
+        <button class="rev-nav-btn primary" type="button" data-action="rev-next" ${state.reviewIdx >= total - 1 ? 'disabled' : ''}>${state.reviewIdx === 0 ? 'Start (1 van ' + REVIEW_POINT_COUNT + ') ›' : (state.reviewIdx === total - 2 ? 'Afronden ›' : 'Volgende ›')}</button>
       </div>`;
+    restoreFocus();
   }
 
   function gotoStep(stepId) {
@@ -5388,7 +5514,9 @@
       case 'tl-step': jumpTimelineStep(Number(btn.dataset.idx)); break;
       case 'rev-prev': goToReviewStop(state.reviewIdx - 1); break;
       case 'rev-next': goToReviewStop(state.reviewIdx + 1); break;
-      case 'rev-min': state.reviewMinimized = true; renderReviewPanel(); break;
+      case 'rev-jump': goToReviewStop(Number(btn.dataset.idx)); break;
+      case 'rev-toggle-menu': state.reviewMenuOpen = !state.reviewMenuOpen; renderReviewPanel(); break;
+      case 'rev-min': state.reviewMinimized = true; state.reviewMenuOpen = false; renderReviewPanel(); break;
       case 'rev-expand': state.reviewMinimized = false; renderReviewPanel(); break;
       case 'rev-close': closeReviewToCleanDemo(); break;
       case 'rev-vote': {
