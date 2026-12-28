@@ -21,7 +21,7 @@ require (
 	github.com/mitchellh/copystructure v1.2.0
 	github.com/nuts-foundation/go-did v0.22.0
 	github.com/nuts-foundation/nuts-knooppunt/test/testdata v0.5.0
-	github.com/nuts-foundation/nuts-node/v6 v6.2.23
+	github.com/nuts-foundation/nuts-node/v6 v6.2.24
 	github.com/oapi-codegen/runtime v1.8.0
 	github.com/open-policy-agent/opa v1.23.2
 	github.com/pkg/errors v0.9.1
