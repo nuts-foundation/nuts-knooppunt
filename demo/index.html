@@ -1297,150 +1297,6 @@
     100% { box-shadow: 0 0 0 12px rgba(124, 58, 237, 0), inset 0 0 0 999px rgba(124, 58, 237, 0); }
   }
 
-  /* ===== GUIDED REVIEW MODE (Tineke walkthrough — default ON, 1-click toggle) ===== */
-  .review-dock {
-    position: fixed; left: 18px; bottom: 52px; width: 416px; max-width: calc(100vw - 36px);
-    max-height: calc(100vh - 110px); display: flex; flex-direction: column;
-    z-index: 255; pointer-events: auto;
-    background: linear-gradient(180deg, #1b2230 0%, #141a24 100%);
-    color: #eef2f7; border: 1px solid rgba(127, 199, 188, 0.42);
-    border-radius: 14px; box-shadow: 0 18px 46px rgba(10, 15, 25, 0.45);
-    overflow: hidden; transition: transform 0.2s ease, opacity 0.2s ease;
-  }
-  .review-dock.hidden { display: none; }
-  body.presenter-visible .review-dock { bottom: 92px; max-height: calc(100vh - 148px); }
-  body.presenter-visible.presenter-has-vars .review-dock { bottom: 132px; max-height: calc(100vh - 188px); }
-  .review-dock.minimized { width: auto; max-width: calc(100vw - 36px); max-height: none; border-radius: 999px; padding: 4px 6px; display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }
-  .rev-min-pill {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 4px 10px; font-size: 12px; font-weight: 700; color: #eef2f7;
-    background: none; border: none; cursor: pointer; white-space: nowrap;
-  }
-  .rev-min-pill:hover { color: #9be3d8; }
-  .rev-min-step-btn {
-    width: 26px; height: 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16);
-    background: rgba(255,255,255,0.08); color: #f1f5f9; font-size: 13px; font-weight: 800;
-    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .rev-min-step-btn:hover:not(:disabled) { background: rgba(127, 199, 188, 0.25); border-color: #7fc7bc; color: #fff; }
-  .rev-min-step-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-  .rev-min-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
-  .rev-head {
-    display: flex; align-items: center; gap: 6px; padding: 9px 12px; flex-shrink: 0;
-    background: rgba(255, 255, 255, 0.04); border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-  }
-  .rev-badge {
-    font-size: 10px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
-    padding: 3px 8px; border-radius: 999px; white-space: nowrap;
-    min-width: 0; overflow: hidden; text-overflow: ellipsis;
-  }
-  .rev-badge.changed { background: rgba(127, 199, 188, 0.2); color: #9be3d8; border: 1px solid rgba(127, 199, 188, 0.45); }
-  .rev-badge.decision { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.5); }
-  .rev-badge.intro { background: rgba(147, 180, 240, 0.2); color: #cfe0fc; border: 1px solid rgba(147, 180, 240, 0.45); }
-  .rev-counter-btn {
-    margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
-    padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;
-    background: rgba(127, 199, 188, 0.12); border: 1px solid rgba(127, 199, 188, 0.38);
-    color: #d6f5ef; white-space: nowrap;
-  }
-  .rev-counter-btn:hover, .rev-counter-btn.open { background: rgba(127, 199, 188, 0.24); border-color: #7fc7bc; color: #fff; }
-  .rev-dots {
-    display: flex; align-items: center; gap: 4px; padding: 7px 12px 6px; flex-shrink: 0;
-    background: rgba(0,0,0,0.14); border-bottom: 1px solid rgba(255,255,255,0.06);
-    flex-wrap: wrap;
-  }
-  .rev-dot-btn {
-    min-width: 24px; height: 20px; padding: 0 5px; border-radius: 999px;
-    font-family: var(--font-mono); font-size: 10px; font-weight: 700;
-    border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: #9fb0c7;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  .rev-dot-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
-  .rev-dot-btn.decision { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
-  .rev-dot-btn.ok { background: rgba(34, 197, 94, 0.2); border-color: #4ade80; color: #bbf7d0; }
-  .rev-dot-btn.discuss { background: rgba(245, 158, 11, 0.22); border-color: #fbbf24; color: #fef08a; }
-  .rev-dot-btn.active { background: #7fc7bc; border-color: #9be3d8; color: #0f2421; font-weight: 800; }
-  .rev-jump-list {
-    max-height: min(200px, 32vh); overflow-y: auto; padding: 6px; flex-shrink: 0;
-    background: rgba(10, 15, 25, 0.72); border-bottom: 1px solid rgba(255,255,255,0.1);
-    display: flex; flex-direction: column; gap: 3px;
-  }
-  .rev-jump-item {
-    width: 100%; text-align: left; display: flex; align-items: center; gap: 8px;
-    padding: 6px 8px; border-radius: 7px; border: 1px solid transparent;
-    background: transparent; color: #dbe5f4; font-size: 11.5px; line-height: 1.3;
-  }
-  .rev-jump-item:hover { background: rgba(255,255,255,0.08); }
-  .rev-jump-item.active { background: rgba(127, 199, 188, 0.16); border-color: rgba(127, 199, 188, 0.45); color: #fff; font-weight: 700; }
-  .rev-jump-num {
-    min-width: 22px; height: 18px; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700;
-    background: rgba(255,255,255,0.09); color: #cbd5e1;
-    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .rev-jump-item.decision .rev-jump-num { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
-  .rev-jump-status { margin-left: auto; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
-  .rev-jump-status.ok { color: #4ade80; }
-  .rev-jump-status.discuss { color: #fbbf24; }
-  .rev-jump-status.decision { color: #fde68a; opacity: 0.85; }
-  .rev-icon-btn {
-    width: 24px; height: 24px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.14);
-    background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 12px; font-weight: 700;
-    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .rev-icon-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
-  .rev-prog { height: 3px; background: rgba(255,255,255,0.08); flex-shrink: 0; }
-  .rev-prog-fill { height: 100%; background: linear-gradient(90deg, #7fc7bc, #f59e0b); transition: width 0.2s ease; }
-  .rev-body { padding: 12px 14px 10px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-  .rev-step-tag { font-size: 11px; font-weight: 700; color: #7fc7bc; margin-bottom: 3px; }
-  .rev-title { font-size: 14.5px; font-weight: 700; color: #fff; line-height: 1.3; margin-bottom: 7px; }
-  .rev-text { font-size: 12.2px; color: #d5deeb; line-height: 1.5; margin-bottom: 8px; }
-  .rev-text b { color: #fff; }
-  .rev-list { margin: 0 0 8px 16px; font-size: 12px; color: #d5deeb; line-height: 1.48; }
-  .rev-list li { margin-bottom: 4px; }
-  .rev-list b { color: #fff; }
-  .rev-why {
-    background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35);
-    border-radius: 9px; padding: 8px 10px; font-size: 11.8px; color: #fef3c7; line-height: 1.48;
-    margin-bottom: 9px;
-  }
-  .rev-why b { color: #fde68a; }
-  .rev-q {
-    font-size: 12px; font-weight: 700; color: #fde68a; margin-bottom: 7px; line-height: 1.4;
-  }
-  .rev-vote-row {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 7px;
-  }
-  .rev-vote-btn {
-    border-radius: 999px; padding: 4px 11px; font-size: 11.5px; font-weight: 700;
-    border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); color: #e2e8f0;
-  }
-  .rev-vote-btn:hover { background: rgba(255,255,255,0.13); }
-  .rev-vote-btn.ok.on { background: rgba(34, 197, 94, 0.24); border-color: #4ade80; color: #bbf7d0; }
-  .rev-vote-btn.discuss.on { background: rgba(245, 158, 11, 0.26); border-color: #fbbf24; color: #fef08a; }
-  .rev-note-input {
-    width: 100%; border-radius: 8px; padding: 6px 9px; font-size: 11.8px;
-    border: 1px solid rgba(255,255,255,0.16); background: rgba(15, 23, 42, 0.65); color: #f8fafc;
-    font-family: var(--font-ui);
-  }
-  .rev-note-input::placeholder { color: #8b9bb4; }
-  .rev-foot {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
-    padding: 9px 14px 11px; border-top: 1px solid rgba(255,255,255,0.09);
-    background: rgba(0,0,0,0.16);
-  }
-  .rev-nav-btn {
-    border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700;
-    border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #f1f5f9;
-  }
-  .rev-nav-btn:hover:not(:disabled) { background: rgba(255,255,255,0.16); }
-  .rev-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  .rev-nav-btn.primary { background: #7fc7bc; border-color: #9be3d8; color: #0f2421; }
-  .rev-nav-btn.primary:hover:not(:disabled) { background: #93d6cc; }
-  .rev-summary-box {
-    background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 8px; padding: 8px 10px; font-size: 11.5px; color: #dbe5f4; line-height: 1.5;
-    margin-bottom: 9px; max-height: 170px; overflow-y: auto;
-  }
 </style>
 </head>
 <body>
@@ -1448,7 +1304,6 @@
 <div id="stage"></div>
 <div id="modal-root"></div>
 <div class="demo-helper-bar hidden" id="demo-helper-bar" role="region" aria-label="Presentatiehulp"></div>
-<aside class="review-dock hidden" id="review-dock" role="region" aria-label="Reviewronde Tineke"></aside>
 
 <!-- Collapsible Right-Hand GF Viewer Dock (starts closed by default) -->
 <aside class="hood-dock" id="hood-dock" aria-label="GF Viewer">
@@ -1635,7 +1490,6 @@
       </div>
       <span class="pb-sep"></span>
       <div class="pb-right">
-        <button class="pb-btn" id="pb-review" type="button" title="Open/sluit begeleide reviewronde (T)">★ Review</button>
         <button class="pb-btn" id="pb-helper" type="button" title="Toon/verberg zwevende presentatiehulp en stapknoppen (H)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><polygon points="10.5,5.5 8.8,8.8 5.5,10.5 7.2,7.2"/></svg> Hulp</button>
         <button class="pb-btn" id="pb-gf" type="button" title="Open/sluit GF Viewer (G)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8,1.5 L3.5,9 L7.4,9 L7.2,14.5 L12.5,7 L8.6,7 Z"/></svg> GF Viewer</button>
         <button class="pb-btn" id="pb-pin" type="button" title="Balk vastzetten of automatisch verbergen (P)"><svg class="ic-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5h5l-1 4.2 2 1.8v1.2H4.5V8.5l2-1.8-1-4.2zM8 9.7V14"/></svg> <span id="pb-pin-lbl">Vastzetten</span></button>
@@ -1878,13 +1732,6 @@
       timelineMode: 'normal', // 'normal' | 'slow'
       barPinned: false,
       showHelper: false,
-      reviewOpen: true, // Default ON for Tineke's guided review pass (?review=0 starts clean)
-      reviewMinimized: false,
-      reviewMenuOpen: false,
-      reviewIdx: 0,
-      reviewVotes: {},
-      reviewNotes: {},
-      reviewCopyState: '', // '' | 'ok' | 'err'
       modal: null,
       deziFlow: null, // null | { context:'s11'|'s23'|'s31'|'s33', phase:'method'|'confirm'|'profile', method:'digid'|'uzi'|'zorgid', expectedOrgName, expectedUra }
       ...freshS1(),
@@ -1948,27 +1795,6 @@
       svcId: svc.id, svcName: svc.name, shortName: svc.shortName,
       endpoint: svc.endpoint, isFrontDoor: svc.isFrontDoor, note: state.s12Note
     };
-  }
-
-  function copyTextToClipboard(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).then(() => true).catch(() => copyTextFallback(text));
-    }
-    return Promise.resolve(copyTextFallback(text));
-  }
-
-  function copyTextFallback(text) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    let ok = false;
-    try { ok = !!document.execCommand('copy'); } catch (_) { ok = false; }
-    document.body.removeChild(ta);
-    return ok;
   }
 
   function getS12Selection() {
@@ -4800,8 +4626,6 @@
       document.body.classList.remove('presenter-has-vars');
     }
 
-    const revBtn = document.getElementById('pb-review');
-    if (revBtn) revBtn.classList.toggle('toggle-on', state.reviewOpen);
     document.getElementById('pb-helper').classList.toggle('toggle-on', state.showHelper);
     document.getElementById('pb-gf').classList.toggle('gf-on', state.hoodOpen);
     document.getElementById('pb-pin').classList.toggle('active', state.barPinned);
@@ -5018,7 +4842,6 @@
     renderModal();
     renderPresenterBar();
     renderHelperBar();
-    renderReviewPanel();
     renderStageOnly();
     renderHood(false);
   }
@@ -5033,428 +4856,12 @@
     renderModal();
     renderPresenterBar();
     renderHelperBar();
-    renderReviewPanel();
     if (canSyncedPlay) {
       runTimelineStep(0, true, state.hoodSlow ? 'slow' : 'normal');
       return;
     }
     renderStageOnly();
     renderHood(false);
-  }
-
-  /* ===== GUIDED REVIEW MODE (TINEKE WALKTHROUGH) ===== */
-  const REVIEW_STOPS = [
-    {
-      id: 'intro',
-      kind: 'intro',
-      badge: 'Reviewronde · Tineke',
-      stepLabel: '', // derived dynamically from REVIEW_STOPS
-      title: 'Welkom! Alle aanpassingen van Joris & Edwin op een rij',
-      text: 'Jouw eerdere feedback (23 dec) én je 2 nieuwe punten op stap 1.1 (autorisatie-label & tetanus weg) zijn al verwerkt. Met <b>Volgende ›</b> loop je langs alles wat <b>Joris en ik</b> daarna hebben aangepast — inclusief <b>4 voorstellen</b> met onze afweging, zodat je per punt <b>Akkoord</b> of <b>Bespreken</b> kunt aanklikken.',
-      bullets: [
-        'Je kunt op elk scherm gewoon live doorklikken (of deze kaart inklappen met <b>−</b>).',
-        'Op de laatste stap kopieer je met 1 klik jouw opmerkingen voor Slack.'
-      ],
-      apply() {
-        state.scenarioId = 's1'; state.stepId = '1.1';
-        state.s11LoggedIn = true; state.s11PullOpen = true; state.s11Fetched = true; state.s11GpFetched = true;
-        state.hoodOpen = true; state.hoodSlow = false;
-      }
-    },
-    {
-      id: 'timeline',
-      kind: 'changed',
-      badge: 'Aangepast · Joris & Edwin',
-      stepLabel: 'Algemeen · GF Viewer & navigatie',
-      title: 'Interactieve GF-tijdlijn, gesynchroniseerde weergave & voortgangsbalk',
-      bullets: [
-        '<b>Klikbare tijdlijn onder het diagram:</b> klik op losse substappen (bijv. <i>1. Opvragen → 2. Mitz → 3. Antwoord</i>) of gebruik Play/Pauze + snelheidsregelaar (1s–8s).',
-        '<b>Geen vroege resultaten meer:</b> ook op normale snelheid komen gegevens pas in beeld zodra de pijlen klaar zijn (incl. eerst de vraag-pijl).',
-        '<b>Geen dubbele/onnodige animaties:</b> bij tabwissels, rolwissels en <i>Gegevens overnemen</i> blijven de pijlen stil.',
-        '<b>Voortgangsbalk</b> onderaan de pagina en in de presentatiebalk.'
-      ],
-      apply() {
-        state.scenarioId = 's1'; state.stepId = '1.1';
-        state.s11LoggedIn = true; state.s11PullOpen = true; state.s11Fetched = true; state.s11GpFetched = false;
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 's11',
-      kind: 'changed',
-      badge: 'Aangepast · Joris, Edwin & jouw 1.1',
-      stepLabel: 'Scenario 1 · Stap 1.1 (Zorgboerderij)',
-      title: 'NVI (IG v26.2.0) → LRZa, inlogmethode & jouw 2 punten',
-      bullets: [
-        '<b>NVI opgeschoond:</b> geen verouderde FHIR-datacategorieën meer; NVI levert alleen URA’s → LRZa vult namen en endpoints aan. Beide <i>Gegevens ophalen</i>-knoppen zijn nu gelijk.',
-        '<b>BSN & inlogmethode:</b> BSN altijd zichtbaar (niet-klikbaar); kiezen voor <b>UZI-pas</b> toont nu ook UZI-pas i.p.v. DigiD in de GF Viewer.',
-        '<b>Jouw 1.1-punt 1 (Autorisatie):</b> het vak staat architectonisch aan de bron (bronautorisatie), maar heet nu duidelijk <i>“Autorisatie aan de bron · Controleert: mag vrager dit zien?”</i>.',
-        '<b>Jouw 1.1-punt 2 (Tetanus):</b> kunstmatige tetanus-/wondregels weggehaald uit de huisartsdata en aandachtspunten.'
-      ],
-      apply() {
-        state.scenarioId = 's1'; state.stepId = '1.1';
-        state.s11LoggedIn = true; state.s11PullOpen = true; state.s11Fetched = true; state.s11GpFetched = true;
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 's12',
-      kind: 'changed',
-      badge: 'Aangepast · Joris & Edwin',
-      stepLabel: 'Scenario 1 · Stap 1.2 (SEH verzendt)',
-      title: 'Adresseren op zorgdienst-endpoint & los zoekveld weg',
-      bullets: [
-        '<b>Los zoekveld verwijderd:</b> de dropdowns <i>Zorgorganisatie</i> + <i>Locatie / zorgdienst</i> zijn overzichtelijker voor 4–8 opties.',
-        '<b>Juiste adressering (Joris):</b> de pull-notificatie gaat naar het <i>Twiin-TA-notification</i>-endpoint van de <b>geselecteerde zorgdienst</b> (<code>HealthcareService.endpoint</code>), niet op algemeen organisatieniveau.',
-        '<b>Geen onnodige jargon-ruis:</b> technisch loopt LRZa via de lokale mCSD query directory, maar dat houden we bewust buiten de UI.'
-      ],
-      apply() {
-        state.scenarioId = 's1'; state.stepId = '1.2';
-        state.s12Sent = true;
-        state.s12SentTarget = buildS12SentTarget();
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 's13',
-      kind: 'changed',
-      badge: 'Aangepast · Joris & Edwin',
-      stepLabel: 'Scenario 1 · Stap 1.3 (Woonlocatie ontvangt)',
-      title: 'Pijlrichting gefixt, taak verschijnt na routering & echte A4 PDF',
-      bullets: [
-        '<b>Pijlrichting (Joris):</b> 1. SEH meldt → 2. Ons vraagt op → 3. SEH levert Task + PDF → 4. Ons routeert intern via LRZa naar <i>De Berk</i>. De taak verschijnt pas nadat Ons heeft gerouteerd.',
-        '<b>Echte A4 PDF-viewer:</b> klik op de taak → tabblad <i>Documenten</i> → <i>Open PDF</i> voor het nieuwe wondbehandelplan.',
-        '<b>Open check voor Bastienne (Nedap):</b> bevestigen of Ons automatisch naar <i>Locatietaken</i> routeert en of we <i>Bericht voltooien</i> mogen overslaan.'
-      ],
-      apply() {
-        state.scenarioId = 's1'; state.stepId = '1.3';
-        state.s13Opened = false; state.s13Adopted = false;
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 's21',
-      kind: 'changed',
-      badge: 'Aangepast · Joris & Edwin',
-      stepLabel: 'Scenario 2 · Stap 2.1 (Start & Mitz/NVI)',
-      title: 'Mitz-notificatie gecorrigeerd: wie mag delen (niet ontvangen)',
-      bullets: [
-        '<b>NVI opgeschoond:</b> verouderde datacategorieën verwijderd.',
-        '<b>Realistische Mitz-notificatie:</b> bij de telefoonroute ontvangt Ons via een abonnement (<code>Consent-Mitz-Notify</code>) een melding.',
-        '<b>Delen vs. ontvangen (Joris):</b> in MijnMitz kiest Jan welke aanbieders gegevens mogen <b>delen</b>. Ons toont nu duidelijk of <i>begeleiding (Welzijn Midden)</i> gegevens van Jan mag delen.'
-      ],
-      apply() {
-        state.scenarioId = 's2'; state.stepId = '2.1';
-        state.s21ClientSaysNo = false; state.s21MitzSaved = true; state.s21MitzMode = 'phone';
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 's22',
-      kind: 'decision',
-      badge: 'Voorstel 1/4 · Graag akkoord',
-      stepLabel: 'Scenario 2 · Stap 2.2 (Psychiater consult)',
-      title: 'Veronderstelde toestemming & neutrale formulering push vs. notified pull',
-      bullets: [
-        '<b>Aangepast:</b> los toestemmingsvinkje bij <i>Opslaan en verzenden</i> weggehaald (veronderstelde toestemming op verwijzing), en verzenden herhaalt niet meer de eerdere NVI-animatie.'
-      ],
-      why: '<b>Onze afweging (vraag van Joris):</b> Joris vroeg of GGZ Midden het consultverslag rechtstreeks naar de huisarts pusht of via notified pull laat ophalen. Voor het psychiater-scherm maakt dat geen verschil; daarom hebben we het in de GF Viewer bewust neutraal gelaten (<i>push of notified pull afhankelijk van ketenprofiel</i>) i.p.v. een extra technische animatie toe te voegen.',
-      question: 'Akkoord om dit in stap 2.2 neutraal te houden voor de gebruikerssessies?',
-      apply() {
-        state.scenarioId = 's2'; state.stepId = '2.2';
-        state.s22MedSaved = true; state.s22ReportSent = true; state.s22LastAction = 'report';
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 's23',
-      kind: 'decision',
-      badge: 'Voorstel 2/4 · Graag akkoord',
-      stepLabel: 'Scenario 2 · Stap 2.3 (Freelance Dezi)',
-      title: 'Geen extra Dezi-scherm voor 2 rollen binnen één organisatie',
-      bullets: [
-        '<b>Behouden:</b> keuze <i>GGZ Midden vs. GGZ Noord</i> inclusief mismatch-blokkade om werkveld-feedback op te halen.'
-      ],
-      why: '<b>Onze afweging (advies Joris):</b> Een Dezi-profiel koppelt een medewerker aan een organisatie; twee functies binnen GGZ Midden (bijv. verpleegkundige + teamcoördinator) regelt Ons zelf via <i>Ons Autorisatie</i>. Daarom geen extra Dezi-scherm, maar Joris’ verbale vraag toegevoegd aan <i>Presentatiehulp (H)</i> en de FAQ.',
-      question: 'Akkoord om dit als verbale bespreekvraag mee te nemen i.p.v. een extra scherm?',
-      apply() {
-        state.scenarioId = 's2'; state.stepId = '2.3';
-        state.s23LoggedIn = true; state.s23MismatchProfile = null;
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 's24',
-      kind: 'changed',
-      badge: 'Aangepast · Joris & Edwin',
-      stepLabel: 'Scenario 2 · Stap 2.4 (Begeleider inzage)',
-      title: 'Lokale ECD-rolfiltering verduidelijkt & neutrale Toggle B',
-      bullets: [
-        '<b>Knooppunt-PDP vs. lokaal ECD:</b> in de GF Viewer en FAQ verduidelijkt dat Knooppunt geen losse documenten op rol filtert aan de bron — het verbergen van het psychiaterverslag is <b>lokale rolfiltering in Ons</b> (open vraag voor Bastienne).',
-        '<b>Toggle B neutraal:</b> herformuleerd als open UX-vraag (<i>“1 rapportage buiten uw rolprofiel”</i>) zonder sturende tekst.'
-      ],
-      apply() {
-        state.scenarioId = 's2'; state.stepId = '2.4';
-        state.s24NoBig = false; state.s24Fetched = true; state.s24ShowShielded = true;
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 's32',
-      kind: 'changed',
-      badge: 'Aangepast · Joris & Edwin',
-      stepLabel: 'Scenario 3 · Stap 3.2 (Wijkverpleging)',
-      title: 'Opslaan triggert Mitz abonneren (géén toestemmingscheck)',
-      bullets: [
-        '<b>Mitz-flow hersteld:</b> bij het opslaan van eigen wijkzorg-afspraken doet Ons nu een NVI-aanmelding + <b>Mitz abonneren</b> (<code>POST /mitz/Subscription</code>) i.p.v. een onterechte toestemmingscheck.'
-      ],
-      apply() {
-        state.scenarioId = 's3'; state.stepId = '3.2';
-        state.s32Saved = true;
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 's33',
-      kind: 'decision',
-      badge: 'Voorstel 3/4 · Graag akkoord',
-      stepLabel: 'Scenario 3 · Stap 3.3 (SEH vóór Mitz)',
-      title: 'Geen spoiler in GF Viewer & Vitaly dat wijkverpleging ontbreekt',
-      why: '<b>Onze afweging (advies Joris):</b> Eerder verklapte de GF Viewer (en de langzame balk in Vitaly) al dat wijkverpleging ontbrak door Mitz. Dat verpest het aha-moment richting 3.4/3.5 én botst met GF IG v26.2.0 (<i>no reason leakage</i>). Nu toont 3.3 alleen de 2 gevonden bronnen; de uitleg blijft bij de presentator (in <i>Hulp (H)</i>).',
-      question: 'Akkoord om stap 3.3 zo helemaal spoilervrij te houden (tenzij Variant B aan staat)?',
-      apply() {
-        state.scenarioId = 's3'; state.stepId = '3.3';
-        state.s33StandaloneMode = false; state.s33ShowGeenReactie = false;
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 's34_35',
-      kind: 'decision',
-      badge: 'Voorstel 4/4 · Graag akkoord',
-      stepLabel: 'Scenario 3 · Stappen 3.4 & 3.5 (MijnMitz & herbevraging)',
-      title: 'Moeder logt in met eigen DigiD (met hulp dochter) + Mitz-akkoord pas na klik',
-      bullets: [
-        '<b>Fix in 3.5 (Joris):</b> de GF Viewer meldt <i>“Mitz-controle geeft nu Akkoord ✓”</i> pas nádat je op <i>Bronnen opnieuw ophalen</i> klikt.'
-      ],
-      why: '<b>Onze afweging voor 3.4 (vraag van Joris):</b> In het echte MijnMitz logt een volwassene (16+) in met <b>eigen DigiD</b> — een volwassen kind kan niet via eigen DigiD namens een ouder toestemming geven. We hebben de tekst daarom licht bijgesteld naar: <i>“Mevr. Jansen logt met hulp van haar dochter in op MijnMitz (eigen DigiD)”</i>. De klikflow blijft exact gelijk.',
-      question: 'Akkoord met deze formulering (en past dat ook in jouw videoscript)?',
-      apply() {
-        state.scenarioId = 's3'; state.stepId = '3.4';
-        state.s34MitzWijk = false; state.s34Saved = false; state.s34SheetOpen = false;
-        state.hoodOpen = true;
-      }
-    },
-    {
-      id: 'summary',
-      kind: 'summary',
-      badge: 'Klaar · Samenvatting',
-      stepLabel: 'Afronding reviewronde',
-      title: 'Klaar om je feedback te kopiëren (of de schone demo te testen)',
-      text: 'Hieronder staan alle punten die je hebt gemarkeerd. Klik op <b>Kopieer feedback voor Slack</b> om je notities te kopiëren en in Slack naar Edwin te plakken, of sluit de reviewmodus voor een schone herstart van de demo (je notities blijven bewaard onder <b>★ Review</b>).',
-      apply() {
-        state.scenarioId = 's3'; state.stepId = '3.5';
-        state.s35Refetched = false;
-        state.hoodOpen = true;
-      }
-    }
-  ];
-
-  const REVIEW_POINT_COUNT = REVIEW_STOPS.filter((s) => s.kind !== 'intro' && s.kind !== 'summary').length;
-
-  function goToReviewStop(idx) {
-    const clamped = Math.max(0, Math.min(idx, REVIEW_STOPS.length - 1));
-    state.reviewIdx = clamped;
-    state.reviewOpen = true;
-    state.reviewMenuOpen = false;
-    state.reviewCopyState = '';
-    cancelPendingAsync();
-    state.modal = null;
-    state.deziFlow = null;
-    const stop = REVIEW_STOPS[clamped];
-    if (stop && typeof stop.apply === 'function') stop.apply();
-    window.scrollTo(0, 0);
-    render(stop && stop.id !== 'intro' && stop.id !== 'summary');
-  }
-
-  function closeReviewToCleanDemo() {
-    cancelPendingAsync();
-    Object.assign(state, freshS1(), freshS2(), freshS3(), {
-      scenarioId: 's1',
-      stepId: '1.1',
-      hoodOpen: false,
-      hoodSlow: false,
-      modal: null,
-      deziFlow: null,
-      reviewOpen: false,
-      reviewMinimized: false,
-      reviewMenuOpen: false
-    });
-    window.scrollTo(0, 0);
-    render(false);
-  }
-
-  function buildReviewSummaryText() {
-    const lines = ['Review-notities GF-demo (Tineke):'];
-    REVIEW_STOPS.forEach((s) => {
-      if (s.kind === 'intro' || s.kind === 'summary') return;
-      const v = state.reviewVotes[s.id];
-      const n = (state.reviewNotes[s.id] || '').trim();
-      if (!v && !n && s.kind !== 'decision') return;
-      const tag = v === 'ok' ? 'Akkoord' : (v === 'discuss' ? 'Bespreken' : 'Nog open');
-      lines.push(`- ${s.stepLabel} (${s.title}): ${tag}${n ? ` — ${n}` : ''}`);
-    });
-    return lines.join('\n');
-  }
-
-  function renderReviewPanel() {
-    const dock = document.getElementById('review-dock');
-    if (!dock) return;
-    const prevFocus = document.activeElement && dock.contains(document.activeElement)
-      ? {
-          action: document.activeElement.dataset?.action || '',
-          idx: document.activeElement.dataset?.idx ?? '',
-          val: document.activeElement.dataset?.val ?? '',
-          input: document.activeElement.dataset?.input || ''
-        }
-      : null;
-    const restoreFocus = () => {
-      if (!prevFocus) return;
-      let sel = '';
-      if (prevFocus.input) sel = `[data-input="${prevFocus.input}"]`;
-      else if (prevFocus.action === 'rev-jump' && prevFocus.idx !== '') sel = `[data-action="rev-jump"][data-idx="${prevFocus.idx}"]`;
-      else if (prevFocus.action === 'rev-vote' && prevFocus.val !== '') sel = `[data-action="rev-vote"][data-val="${prevFocus.val}"]`;
-      else if (prevFocus.action === 'rev-min') sel = '[data-action="rev-expand"]';
-      else if (prevFocus.action === 'rev-expand') sel = '[data-action="rev-min"]';
-      else if (prevFocus.action) sel = `[data-action="${prevFocus.action}"]`;
-      if (!sel) return;
-      const target = dock.querySelector(sel);
-      if (target && !target.disabled && typeof target.focus === 'function') {
-        target.focus({ preventScroll: true });
-      }
-    };
-    if (!state.reviewOpen) {
-      dock.classList.add('hidden');
-      dock.innerHTML = '';
-      return;
-    }
-    dock.classList.remove('hidden');
-    const stop = REVIEW_STOPS[state.reviewIdx] || REVIEW_STOPS[0];
-    const stopStepLabel = stop.stepLabel || `Overzicht · ${REVIEW_POINT_COUNT} korte punten`;
-    const total = REVIEW_STOPS.length;
-    const changeStops = REVIEW_STOPS.map((s, i) => ({ s, i })).filter(({ s }) => s.kind !== 'intro' && s.kind !== 'summary');
-    const changePos = changeStops.findIndex(({ i }) => i === state.reviewIdx);
-    const counterLabel = changePos >= 0
-      ? `Wijziging ${changePos + 1} van ${REVIEW_POINT_COUNT}`
-      : (stop.kind === 'intro' ? `Start · ${REVIEW_POINT_COUNT} wijzigingen` : `Klaar · ${REVIEW_POINT_COUNT} wijzigingen`);
-    const pct = Math.round(((state.reviewIdx + 1) / total) * 100);
-
-    if (state.reviewMinimized) {
-      dock.classList.add('minimized');
-      dock.innerHTML = `
-        <button class="rev-min-step-btn" type="button" data-action="rev-prev" ${state.reviewIdx <= 0 ? 'disabled' : ''} title="Vorige wijziging">‹</button>
-        <button class="rev-min-pill" type="button" data-action="rev-expand" title="Open uitlegkaart en overzicht">
-          <span class="rev-min-dot"></span>
-          <span>${esc(counterLabel)}</span>
-          <span style="opacity:0.7">▲</span>
-        </button>
-        <button class="rev-min-step-btn" type="button" data-action="rev-next" ${state.reviewIdx >= total - 1 ? 'disabled' : ''} title="Volgende wijziging">›</button>`;
-      restoreFocus();
-      return;
-    }
-
-    dock.classList.remove('minimized');
-    const badgeCls = stop.kind === 'decision' ? 'decision' : (stop.kind === 'changed' ? 'changed' : 'intro');
-    const vote = state.reviewVotes[stop.id] || '';
-    const noteVal = state.reviewNotes[stop.id] || '';
-
-    const dotsHtml = `
-      <div class="rev-dots" role="navigation" aria-label="Snel naar wijziging">
-        ${changeStops.map(({ s, i }, n) => {
-          const v = state.reviewVotes[s.id] || '';
-          const isCur = i === state.reviewIdx;
-          const cls = [
-            'rev-dot-btn',
-            s.kind === 'decision' ? 'decision' : '',
-            v === 'ok' ? 'ok' : (v === 'discuss' ? 'discuss' : ''),
-            isCur ? 'active' : ''
-          ].filter(Boolean).join(' ');
-          return `<button class="${cls}" type="button" data-action="rev-jump" data-idx="${i}" ${isCur ? 'aria-current="step"' : ''} title="${esc(`${n + 1}. ${s.stepLabel}: ${s.title}`)}">${n + 1}</button>`;
-        }).join('')}
-      </div>`;
-
-    const jumpListHtml = state.reviewMenuOpen ? `
-      <div class="rev-jump-list" id="rev-jump-list" role="region" aria-label="Alle wijzigingen">
-        ${REVIEW_STOPS.map((s, i) => {
-          const n = changeStops.findIndex((c) => c.i === i);
-          const numLbl = n >= 0 ? String(n + 1) : (s.kind === 'intro' ? '•' : '✓');
-          const v = state.reviewVotes[s.id] || '';
-          const isCur = i === state.reviewIdx;
-          const stHtml = v === 'ok'
-            ? '<span class="rev-jump-status ok">✓ Akkoord</span>'
-            : (v === 'discuss'
-              ? '<span class="rev-jump-status discuss">✎ Bespreken</span>'
-              : (s.kind === 'decision' ? '<span class="rev-jump-status decision">Voorstel</span>' : ''));
-          return `
-            <button class="rev-jump-item ${isCur ? 'active' : ''} ${s.kind === 'decision' ? 'decision' : ''}" type="button" data-action="rev-jump" data-idx="${i}" ${isCur ? 'aria-current="step"' : ''}>
-              <span class="rev-jump-num">${esc(numLbl)}</span>
-              <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${esc(s.stepLabel ? `${s.stepLabel} — ${s.title}` : s.title)}</span>
-              ${stHtml}
-            </button>`;
-        }).join('')}
-      </div>` : '';
-
-    let middleHtml = '';
-    if (stop.text) middleHtml += `<div class="rev-text">${stop.text}</div>`;
-    if (stop.bullets && stop.bullets.length) {
-      middleHtml += `<ul class="rev-list">${stop.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>`;
-    }
-    if (stop.why) middleHtml += `<div class="rev-why">${stop.why}</div>`;
-    if (stop.question) middleHtml += `<div class="rev-q">Vraag aan jou: ${esc(stop.question)}</div>`;
-
-    if (stop.kind === 'changed' || stop.kind === 'decision') {
-      middleHtml += `
-        <div class="rev-vote-row">
-          <button class="rev-vote-btn ok ${vote === 'ok' ? 'on' : ''}" type="button" data-action="rev-vote" data-val="ok">✓ Akkoord</button>
-          <button class="rev-vote-btn discuss ${vote === 'discuss' ? 'on' : ''}" type="button" data-action="rev-vote" data-val="discuss">✎ Bespreken / anders</button>
-        </div>
-        <input class="rev-note-input" type="text" data-input="rev-note" value="${esc(noteVal)}" placeholder="Optionele korte opmerking bij dit punt…">`;
-    }
-
-    if (stop.kind === 'summary') {
-      const summaryLines = buildReviewSummaryText().split('\n').slice(1);
-      const copyBtnLbl = state.reviewCopyState === 'ok'
-        ? '✓ Gekopieerd naar klembord'
-        : (state.reviewCopyState === 'err' ? 'Kopiëren mislukt — selecteer tekst hierboven' : 'Kopieer feedback voor Slack');
-      middleHtml += `
-        <div class="rev-summary-box">${summaryLines.map((l) => `<div>${esc(l)}</div>`).join('')}</div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap">
-          <button class="rev-nav-btn primary" type="button" data-action="rev-copy">${esc(copyBtnLbl)}</button>
-          <button class="rev-nav-btn" type="button" data-action="rev-close">Sluit reviewmodus (schone demo)</button>
-        </div>`;
-    }
-
-    dock.innerHTML = `
-      <div class="rev-head">
-        <span class="rev-badge ${badgeCls}">${esc(stop.badge)}</span>
-        <button class="rev-counter-btn ${state.reviewMenuOpen ? 'open' : ''}" type="button" data-action="rev-toggle-menu" aria-expanded="${state.reviewMenuOpen ? 'true' : 'false'}" aria-controls="rev-jump-list" title="Klik om direct naar elke wijziging te springen">${esc(counterLabel)} ${state.reviewMenuOpen ? '▴' : '▾'}</button>
-        <button class="rev-icon-btn" type="button" data-action="rev-min" title="Inklappen tot compacte balk">−</button>
-        <button class="rev-icon-btn" type="button" data-action="rev-close" title="Sluit reviewmodus">✕</button>
-      </div>
-      <div class="rev-prog"><div class="rev-prog-fill" style="width:${pct}%"></div></div>
-      ${dotsHtml}
-      ${jumpListHtml}
-      <div class="rev-body">
-        <div class="rev-step-tag">${esc(stopStepLabel)}</div>
-        <div class="rev-title">${esc(stop.title)}</div>
-        ${middleHtml}
-      </div>
-      <div class="rev-foot">
-        <button class="rev-nav-btn" type="button" data-action="rev-prev" ${state.reviewIdx <= 0 ? 'disabled' : ''}>‹ Vorige</button>
-        <button class="rev-nav-btn" type="button" data-action="rev-close" style="font-weight:600; opacity:0.8">Schone demo</button>
-        <button class="rev-nav-btn primary" type="button" data-action="rev-next" ${state.reviewIdx >= total - 1 ? 'disabled' : ''}>${state.reviewIdx === 0 ? 'Start (1 van ' + REVIEW_POINT_COUNT + ') ›' : (state.reviewIdx === total - 2 ? 'Afronden ›' : 'Volgende ›')}</button>
-      </div>`;
-    restoreFocus();
   }
 
   function gotoStep(stepId) {
@@ -5483,7 +4890,7 @@
       // Flash clickable hotspots with a brief purple overlay when clicking outside an active control
       const selText = window.getSelection ? String(window.getSelection()).trim() : '';
       if (!selText) {
-        const inControlChrome = e.target.closest('#hood-dock, #presenter-zone, #presenter-hover-strip, #demo-helper-bar, #review-dock');
+        const inControlChrome = e.target.closest('#hood-dock, #presenter-zone, #presenter-hover-strip, #demo-helper-bar');
         const inNativeField = e.target.closest('input, select, textarea, label, a');
         if (!inControlChrome && !inNativeField) {
           const modalCard = state.modal
@@ -5512,29 +4919,6 @@
 
     switch (act) {
       case 'tl-step': jumpTimelineStep(Number(btn.dataset.idx)); break;
-      case 'rev-prev': goToReviewStop(state.reviewIdx - 1); break;
-      case 'rev-next': goToReviewStop(state.reviewIdx + 1); break;
-      case 'rev-jump': goToReviewStop(Number(btn.dataset.idx)); break;
-      case 'rev-toggle-menu': state.reviewMenuOpen = !state.reviewMenuOpen; renderReviewPanel(); break;
-      case 'rev-min': state.reviewMinimized = true; state.reviewMenuOpen = false; renderReviewPanel(); break;
-      case 'rev-expand': state.reviewMinimized = false; renderReviewPanel(); break;
-      case 'rev-close': closeReviewToCleanDemo(); break;
-      case 'rev-vote': {
-        const stop = REVIEW_STOPS[state.reviewIdx];
-        if (stop) {
-          const val = btn.dataset.val;
-          state.reviewVotes[stop.id] = state.reviewVotes[stop.id] === val ? '' : val;
-          renderReviewPanel();
-        }
-        break;
-      }
-      case 'rev-copy': {
-        copyTextToClipboard(buildReviewSummaryText()).then((ok) => {
-          state.reviewCopyState = ok ? 'ok' : 'err';
-          renderReviewPanel();
-        });
-        break;
-      }
       case 'show-claims': openModal({ type: 'claims' }); break;
       case 'close-modal': closeModal(); break;
       case 'close-helper': state.showHelper = false; renderPresenterBar(); renderHelperBar(); break;
@@ -5878,11 +5262,6 @@
   document.addEventListener('input', (e) => {
     const inp = e.target.dataset.input;
     if (!inp) return;
-    if (inp === 'rev-note') {
-      const stop = REVIEW_STOPS[state.reviewIdx];
-      if (stop) state.reviewNotes[stop.id] = e.target.value;
-      return;
-    }
     let savedFlipped = false;
     if (inp === 's12-note') state.s12Note = e.target.value;
     else if (inp === 's31-toelichting') {
@@ -5961,20 +5340,10 @@
     renderPresenterBar();
     renderHelperBar();
   };
-  const toggleReview = () => {
-    if (!state.reviewOpen) {
-      state.reviewOpen = true;
-      state.reviewMinimized = false;
-      goToReviewStop(state.reviewIdx);
-    } else {
-      closeReviewToCleanDemo();
-    }
-  };
   document.getElementById('gf-edge-tab').addEventListener('click', toggleHood);
   document.getElementById('hood-close').addEventListener('click', toggleHood);
   document.getElementById('pb-gf').addEventListener('click', toggleHood);
   document.getElementById('pb-helper').addEventListener('click', toggleHelper);
-  document.getElementById('pb-review').addEventListener('click', toggleReview);
   document.getElementById('hm-func').addEventListener('click', () => { state.hoodTech = false; renderHood(false); });
   document.getElementById('hm-tech').addEventListener('click', () => { state.hoodTech = true; renderHood(false); });
   document.getElementById('hood-slow-btn').addEventListener('click', toggleSlow);
@@ -6089,8 +5458,6 @@
       toggleHood();
     } else if (e.key === 'h' || e.key === 'H') {
       toggleHelper();
-    } else if (e.key === 't' || e.key === 'T') {
-      toggleReview();
     } else if (e.key === 's' || e.key === 'S') {
       toggleSlow();
     } else if (e.key === 'p' || e.key === 'P') {
@@ -6150,25 +5517,13 @@
         state.s34Saved = true;
         state.s35Refetched = true;
       }
-      const revParam = params.get('review');
-      if (revParam === '0') {
-        state.reviewOpen = false;
-      } else if (revParam === '1') {
-        state.reviewOpen = true;
-      } else if (stepParam || params.get('view')) {
-        state.reviewOpen = false;
-      }
-      if (state.reviewOpen && !stepParam && !params.get('view')) {
-        const stop0 = REVIEW_STOPS[0];
-        if (stop0 && typeof stop0.apply === 'function') stop0.apply();
-      }
     } catch (_) {
       // Ignore malformed URLs
     }
   }
 
   applyDeepLink();
-  render(state.hoodOpen && !state.reviewOpen);
+  render(state.hoodOpen);
 })();
 </script>
 </body>
